@@ -1,0 +1,764 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Tempo fantasma: versão técnica do simulador</title>
+<style>
+/* VOICE: português simples, frases curtas, honesto sobre ser simulação; o motorista sempre decide.
+   IDEA: o sinal abre e a gente vê o atraso correr para trás na fila; depois, o que muda com informação compartilhada.
+   PICTURE: duas faixas de asfalto vistas de cima, o diagrama espaço-tempo desenhado ao vivo logo abaixo.
+   COLOUR and TYPE: asfalto domina, tinta de faixa branca e amarela apoia, âmbar do semáforo é o único destaque; fontes do sistema (nada baixado de fora), títulos estreitos quando houver.
+   LAYOUT: título curto, simulação no topo, controles, números e notas; abaixo de 600 px tudo empilha em uma coluna. */
+:root {
+  color-scheme: light dark;
+  --fundo: light-dark(#E9ECEF, #15171A);
+  --painel: light-dark(#F7F8F9, #1D2024);
+  --tinta: light-dark(#1A1C20, #E8E9EB);
+  --tinta-2: light-dark(#4A4F57, #A9AEB6);
+  --borda: light-dark(#C3C8CE, #353A40);
+  --foco: light-dark(#7A4E00, #FFB020);
+  --ambar-txt: light-dark(#7A4E00, #FFC24A);
+  --asfalto: #2B2E33;
+  --ambar: #FFB020;
+  --humano: #8F96A0;
+  --aviso: #9F7BFF;
+  --conectado: #22D3EE;
+  --fonte: system-ui, "Segoe UI", Roboto, sans-serif;
+  --fonte-titulo: "Bahnschrift SemiCondensed", "Roboto Condensed", "Arial Narrow", system-ui, sans-serif;
+}
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
+/* Navegador sem light-dark() (anterior a 2024): mesmas cores, escolhidas pelo tema do sistema ou por data-theme. */
+@supports not (color: light-dark(#000, #fff)) {
+  :root { --fundo: #E9ECEF; --painel: #F7F8F9; --tinta: #1A1C20; --tinta-2: #4A4F57; --borda: #C3C8CE; --foco: #7A4E00; --ambar-txt: #7A4E00; }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) { --fundo: #15171A; --painel: #1D2024; --tinta: #E8E9EB; --tinta-2: #A9AEB6; --borda: #353A40; --foco: #FFB020; --ambar-txt: #FFC24A; }
+  }
+  :root[data-theme="dark"] { --fundo: #15171A; --painel: #1D2024; --tinta: #E8E9EB; --tinta-2: #A9AEB6; --borda: #353A40; --foco: #FFB020; --ambar-txt: #FFC24A; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--fundo); color: var(--tinta); font: 400 17px/1.5 var(--fonte); }
+main { max-width: 1120px; margin: 0 auto; padding: 20px 16px 48px; }
+h1, h2, h3 { font-family: var(--fonte-titulo); font-weight: 600; line-height: 1.1; margin: 0; }
+h1 { font-size: clamp(36px, 7vw, 52px); letter-spacing: -0.01em; }
+h2 { font-size: clamp(32px, 5vw, 40px); margin: 40px 0 12px; }
+h3 { font-size: 22px; margin: 0 0 8px; }
+p { margin: 0 0 12px; max-width: 72ch; }
+.abertura { margin: 8px 0 18px; font-size: 17px; color: var(--tinta-2); }
+.num { font-variant-numeric: tabular-nums; }
+.aviso { font-size: 14px; color: var(--tinta-2); border-left: 4px solid var(--ambar); padding: 2px 0 2px 10px; margin: 10px 0; max-width: none; }
+[role="tablist"] { display: flex; gap: 4px; border-bottom: 1px solid var(--borda); margin-bottom: 14px; }
+[role="tab"] { font: 600 18px var(--fonte); color: var(--tinta-2); background: none; border: 0; border-bottom: 4px solid transparent; min-height: 48px; padding: 0 14px; cursor: pointer; }
+[role="tab"][aria-selected="true"] { color: var(--tinta); border-bottom-color: var(--ambar); }
+button, .seg label { font: 600 16px var(--fonte); min-height: 44px; min-width: 44px; padding: 0 16px; border-radius: 6px; border: 1px solid var(--borda); background: var(--painel); color: var(--tinta); cursor: pointer; }
+button.principal { background: var(--ambar); border-color: var(--ambar); color: #1A1C20; }
+button:disabled { opacity: .55; cursor: default; }
+:focus-visible, .seg input:focus-visible + label { outline: 3px solid var(--foco); outline-offset: 2px; }
+.palco { background: var(--asfalto); color: #E8E9EB; border-radius: 10px; padding: 12px; }
+.palco-cab { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 16px; font-size: 16px; }
+.relogio { font: 600 28px var(--fonte-titulo); }
+.lampada { display: inline-block; width: 14px; height: 14px; border-radius: 50%; margin-right: 8px; vertical-align: 1px; background: #3DDC84; }
+.faixa-cab { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-top: 10px; }
+.faixa-cab span:first-child { font-weight: 600; }
+.conta { font-size: 16px; color: #C9CDD2; }
+.conta b { font: 600 34px var(--fonte-titulo); color: #FFFFFF; margin-left: 6px; }
+canvas { display: block; width: 100%; }
+#cvHoje, #cvNovo { height: 58px; margin-top: 4px; }
+#cvDiagrama { height: 320px; }
+#cvHist { height: 200px; }
+#cvCalor { height: 260px; }
+#cvAnel { width: 100%; max-width: 440px; aspect-ratio: 1; margin: 0 auto; }
+.legenda { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 15px; margin: 8px 0 0; padding: 0; list-style: none; }
+.legenda i { display: inline-block; width: 22px; height: 11px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; position: relative; }
+.l-humano { background: var(--humano); }
+.l-aviso { background: var(--aviso); }
+.l-aviso::after { content: ""; position: absolute; left: 8px; top: 3px; width: 5px; height: 5px; border-radius: 50%; background: #fff; }
+.l-conectado { background: var(--conectado); }
+.l-conectado::after { content: ""; position: absolute; left: 10px; top: 0; width: 2px; height: 11px; background: #0B3A44; }
+.l-largada { background: none; border: 2px solid var(--ambar); }
+.controles { display: grid; gap: 14px; margin-top: 14px; }
+.botoes { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.seg { display: inline-flex; border: 0; padding: 0; margin: 0; gap: 4px; align-items: center; }
+.seg legend { float: left; margin-right: 8px; font-size: 15px; color: var(--tinta-2); }
+.seg input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.seg label { display: inline-flex; align-items: center; padding: 0 12px; }
+.seg input:checked + label { background: var(--tinta); color: var(--fundo); border-color: var(--tinta); }
+.deslizantes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 28px; }
+.deslizantes label { display: flex; justify-content: space-between; gap: 8px; font-size: 16px; }
+.deslizantes small { display: block; font-size: 14px; color: var(--tinta-2); }
+input[type="range"] { width: 100%; height: 44px; margin: 0; accent-color: var(--ambar); }
+output { font-weight: 600; font-variant-numeric: tabular-nums; }
+.resumo { font-size: 19px; font-weight: 500; min-height: 1.5em; margin: 14px 0 0; }
+.figura { background: var(--asfalto); border-radius: 10px; padding: 10px; color: #E8E9EB; }
+.figura .legenda { color: #E8E9EB; margin: 0 0 6px; }
+.eixo { font-size: 14px; color: var(--tinta-2); margin: 6px 0 0; }
+.grade-anel { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 16px; align-items: start; }
+.cartoes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 12px 0 0; }
+.cartoes div { background: var(--painel); border: 1px solid var(--borda); border-radius: 8px; padding: 10px 12px; }
+.cartoes dt { font-size: 14px; color: var(--tinta-2); }
+.cartoes dd { margin: 2px 0 0; font: 600 30px var(--fonte-titulo); font-variant-numeric: tabular-nums; }
+.cartoes dd small { display: block; font: 400 14px var(--fonte); color: var(--ambar-txt); min-height: 1.2em; }
+.escala { height: 12px; border-radius: 3px; background: linear-gradient(90deg, #F29A0E, #E9E4DA); max-width: 260px; }
+.escala-rot { display: flex; justify-content: space-between; max-width: 260px; font-size: 14px; }
+details { margin-top: 12px; }
+summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font-weight: 600; }
+.tabela { overflow-x: auto; }
+table { border-collapse: collapse; font-size: 15px; font-variant-numeric: tabular-nums; }
+th, td { padding: 4px 10px; border-bottom: 1px solid var(--borda); text-align: right; }
+th:first-child, td:first-child { text-align: left; }
+ul.limites { padding-left: 20px; max-width: 72ch; }
+ul.limites li { margin-bottom: 6px; }
+#dica { position: fixed; z-index: 5; pointer-events: none; background: #111316; color: #F0F1F2; font-size: 14px; padding: 6px 9px; border-radius: 6px; max-width: 280px; border: 1px solid #44494F; }
+.mc { margin-top: 28px; }
+.topo { display: flex; flex-wrap: wrap; gap: 4px 6px; max-width: 1180px; margin: 0 auto; padding: 12px 20px 0; }
+.topo a { text-decoration: none; font-weight: 600; padding: 10px 12px; border-radius: 8px; min-height: 44px; display: inline-flex; align-items: center; color: var(--tinta-2); }
+.topo a:hover { color: var(--tinta); background: var(--painel); }
+.topo a[aria-current="page"] { color: var(--tinta); background: var(--painel); box-shadow: inset 0 -3px 0 var(--ambar); }
+@media (max-width: 600px) {
+  main { padding: 14px 12px 40px; }
+  .deslizantes, .grade-anel, .cartoes { grid-template-columns: minmax(0, 1fr); }
+  #cvDiagrama { height: 260px; }
+  .relogio { font-size: 24px; }
+  .conta b { font-size: 28px; }
+}
+</style>
+</head>
+<body>
+<nav class="topo" aria-label="Páginas do projeto">
+  <a href="mapa.html">Mapa</a>
+  <a href="inicio.html">Início</a>
+  <a href="cruzamento.html">No semáforo</a>
+  <a href="duas-vias.html">No cruzamento</a>
+  <a href="estrada.html">Na estrada</a>
+  <a href="camera.html">Câmera real</a>
+  <a href="index.html" aria-current="page">Versão técnica</a>
+</nav>
+<main>
+  <h1>Tempo fantasma</h1>
+  <p class="abertura">Quando o sinal abre, cada motorista espera o da frente andar. Veja o atraso em cadeia e o que muda quando os carros recebem a informação ao mesmo tempo.</p>
+
+  <div role="tablist" aria-label="Cenários">
+    <button role="tab" id="abaSem" aria-selected="true" aria-controls="painelSem">No semáforo</button>
+    <button role="tab" id="abaAnel" aria-selected="false" aria-controls="painelAnel" tabindex="-1">Na estrada (anel)</button>
+  </div>
+
+  <section role="tabpanel" id="painelSem" aria-labelledby="abaSem">
+    <div class="palco">
+      <div class="palco-cab">
+        <span class="relogio num"><span class="lampada" id="lampada"></span><span id="relogio">0,0 s</span></span>
+        <span id="fase">Sinal vermelho. A fila espera.</span>
+        <span id="filaNum" class="num"></span>
+      </div>
+      <div class="faixa-cab"><span>Hoje</span><span class="conta">passaram no verde:<b id="contaHoje" class="num">0</b></span></div>
+      <canvas id="cvHoje" aria-label="Faixa Hoje: fila só de motoristas humanos" role="img"></canvas>
+      <div class="faixa-cab"><span>Com aviso e conexão</span><span class="conta">passaram no verde:<b id="contaNovo" class="num">0</b></span></div>
+      <canvas id="cvNovo" aria-label="Faixa com aviso e conexão: a mistura escolhida nos controles" role="img"></canvas>
+      <ul class="legenda">
+        <li><i class="l-humano"></i>Humano</li>
+        <li><i class="l-aviso"></i>Humano com aviso no celular</li>
+        <li><i class="l-conectado"></i>Conectado</li>
+        <li><i class="l-largada"></i>Começando a andar agora</li>
+      </ul>
+    </div>
+    <p class="aviso" data-aviso></p>
+    <p class="resumo num" id="resumo" aria-live="polite"></p>
+
+    <div class="controles">
+      <div class="botoes">
+        <button class="principal" id="btAbrir">Abrir o sinal</button>
+        <button id="btPausar" disabled>Pausar</button>
+        <button id="btPasso">Avançar 1 s</button>
+        <button id="btFim">Ir ao fim do ciclo</button>
+        <button id="btOutros">Outros motoristas</button>
+        <fieldset class="seg"><legend>Velocidade</legend>
+          <input type="radio" name="vel" id="v1" value="1" checked><label for="v1">1x</label>
+          <input type="radio" name="vel" id="v2" value="2"><label for="v2">2x</label>
+          <input type="radio" name="vel" id="v4" value="4"><label for="v4">4x</label>
+        </fieldset>
+      </div>
+      <div class="deslizantes">
+        <div><label for="con">Carros conectados <output id="conV" for="con"></output></label>
+          <input type="range" id="con" min="0" max="100" step="5" value="50"></div>
+        <div><label for="avi">Motoristas com aviso no celular <output id="aviV" for="avi"></output></label>
+          <input type="range" id="avi" min="0" max="100" step="5" value="50">
+          <small>Entre os carros sem conexão. O aviso só conta o que já aconteceu; quem decide é o motorista.</small></div>
+        <div><label for="dis">Motoristas distraídos <output id="disV" for="dis"></output></label>
+          <input type="range" id="dis" min="0" max="60" step="1" value="17">
+          <small>Entre os humanos sem aviso. Padrão: <span id="disPadrao">17%</span>, dentro dos 12% a 22% de distraídos no vermelho vistos no Texas em 2022.</small></div>
+        <div><label for="verde">Tempo de verde <output id="verdeV" for="verde"></output></label>
+          <input type="range" id="verde" min="10" max="60" step="5" value="30">
+          <small>Depois vêm 3 s de amarelo.</small></div>
+      </div>
+    </div>
+
+    <h2>A largada no tempo</h2>
+    <div class="figura" id="caixaDiagrama">
+      <ul class="legenda">
+        <li><i style="background:#8F96A0"></i>Hoje</li>
+        <li><i style="background:#22D3EE"></i>Com aviso e conexão</li>
+      </ul>
+      <canvas id="cvDiagrama" role="img" aria-label="Diagrama espaço-tempo: uma linha por carro, posição por tempo desde o verde"></canvas>
+    </div>
+    <p class="eixo">Cada linha é um carro. Altura: metros antes da linha de parada. Largura: segundos desde o verde. Onde a linha começa a subir, o carro começou a andar: essa rampa é o tempo fantasma.</p>
+    <p class="aviso" data-aviso></p>
+    <details>
+      <summary>Tabela dos carros desta fila</summary>
+      <div class="tabela"><table id="tabela"></table></div>
+    </details>
+
+    <section class="mc" aria-labelledby="tituloMc">
+      <h2 id="tituloMc">Uma fila pode ser sorte</h2>
+      <p>Rode 200 filas diferentes com os controles atuais. Cada fila tem outros motoristas; os dois cenários sempre usam os mesmos.</p>
+      <div class="botoes"><button class="principal" id="btMc">Rodar 200 vezes</button><span id="mcProgresso" class="num" aria-live="polite"></span></div>
+      <p class="resumo num" id="mcResumo"></p>
+      <p class="num" id="mcFaixa"></p>
+      <div class="figura" id="caixaHist" hidden>
+        <ul class="legenda">
+          <li><i style="background:#8F96A0"></i>Hoje</li>
+          <li><i style="background:#22D3EE"></i>Com aviso e conexão</li>
+        </ul>
+        <canvas id="cvHist" role="img" aria-label="Quantas das 200 filas tiveram cada número de carros passando no verde"></canvas>
+      </div>
+      <p class="eixo" id="mcEixo" hidden>Barras: quantas filas (de 200) tiveram cada número de carros passando no verde.</p>
+      <details id="histTexto" hidden>
+        <summary>Histograma em texto</summary>
+        <ul class="eixo" id="histLista"></ul>
+      </details>
+      <p class="aviso" data-aviso></p>
+    </section>
+  </section>
+
+  <section role="tabpanel" id="painelAnel" aria-labelledby="abaAnel" hidden>
+    <p>Inspirado no experimento japonês de 2008 (Sugiyama et al.): 22 carros num círculo, sem obstáculo, e o engarrafamento aparece sozinho.</p>
+    <div class="grade-anel">
+      <div class="figura"><canvas id="cvAnel" role="img" aria-label="Anel com 22 carros; a cor mostra a velocidade"></canvas>
+        <div class="escala" aria-hidden="true"></div>
+        <div class="escala-rot"><span>parado</span><span id="escalaMax">40 km/h ou mais</span></div>
+      </div>
+      <div>
+        <div class="figura">
+          <ul class="legenda"><li>Cada ponto: um carro num segundo. Faixas âmbar: carros parados.</li></ul>
+          <canvas id="cvCalor" role="img" aria-label="Mapa de calor: posição no anel por tempo, cor pela velocidade"></canvas>
+        </div>
+        <p class="eixo">Altura: posição no anel (0 a 230 m). Largura: os últimos 4 minutos simulados. A onda de parada anda para trás, contra o sentido dos carros.</p>
+        <details>
+          <summary>Mapa de calor em texto</summary>
+          <ul class="eixo" id="calorLista"><li>Comece a simulação para ver os números.</li></ul>
+        </details>
+        <dl class="cartoes">
+          <div><dt>Paradas por carro por km</dt><dd id="kParadas" class="num">-<small></small></dd></div>
+          <div><dt>Variação da velocidade</dt><dd id="kDesvio" class="num">-<small></small></dd></div>
+          <div><dt>Índice de energia (relativo, não é litro)</dt><dd id="kEnergia" class="num">-<small></small></dd></div>
+        </dl>
+        <p class="eixo" id="kNota">Medidas dos últimos 60 s simulados. Variação = desvio padrão da velocidade dos 22 carros. Sem amortecedor, as paradas mudam muito de um minuto para outro. A primeira parada costuma aparecer entre 1 e 2 minutos simulados.</p>
+        <p class="aviso" data-aviso></p>
+      </div>
+    </div>
+    <div class="controles">
+      <div class="botoes">
+        <button class="principal" id="btAnel">Começar</button>
+        <button id="btAmort" aria-pressed="false">Ligar carro amortecedor</button>
+        <button id="btAnelPasso">Avançar 10 s</button>
+        <button id="btAnelZero">Recomeçar</button>
+        <fieldset class="seg"><legend>Velocidade</legend>
+          <input type="radio" name="velAnel" id="a1" value="1"><label for="a1">1x</label>
+          <input type="radio" name="velAnel" id="a4" value="4" checked><label for="a4">4x</label>
+          <input type="radio" name="velAnel" id="a8" value="8"><label for="a8">8x</label>
+        </fieldset>
+      </div>
+      <p id="anelEstado" class="num" aria-live="polite"></p>
+    </div>
+  </section>
+
+  <h2>O que você está vendo</h2>
+  <p>As duas faixas têm a mesma fila: os mesmos 20 motoristas, com o mesmo tempo de reação sorteado. Só muda o equipamento do carro.</p>
+  <p>Em "Hoje", cada motorista só reage quando vê o carro da frente andar. Os atrasos pequenos se somam, e a largada corre para trás devagar. O motorista distraído só volta a olhar a rua um pouco depois do verde: se o carro da frente já andou, ele segura a fila; se não, não perde nada. Por isso a distração pesa mais no começo da fila.</p>
+  <p>Um carro conectado atrás de outro conectado recebe o verde pela rede e sai quase junto. O aviso no celular ajuda quem estava distraído, mas a pessoa ainda reage como gente e decide sozinha.</p>
+  <p>No anel, ninguém fecha a pista. Variações pequenas crescem até alguém parar, e a onda anda para trás. O modelo foi ajustado para ela andar perto dos cerca de 20 km/h medidos no experimento japonês. Um carro amortecedor, que segue a média da própria velocidade e não cola no carro da frente, desfaz a onda no modelo. No teste real de 2018, um carro assim cortou 80,8% da variação da velocidade no melhor trecho.</p>
+  <p>Em 10/12/2026, o cenário "Hoje" foi calibrado com medições de rua de outros países e décadas: headway de saturação, reação do primeiro carro, intervalo entre partidas e efeito de um distraído. Os cenários com aviso e com conexão não têm medição de rua para comparar. A tabela completa fica em docs/RESULTADOS-SIMULACAO.md.</p>
+
+  <h2>O que o modelo não tem</h2>
+  <ul class="limites">
+    <li>Uma faixa só, sem troca de faixa, conversões, pedestres, motos, ônibus ou caminhões.</li>
+    <li>Carros iguais: mesmo tamanho e mesma aceleração máxima.</li>
+    <li>Semáforo de tempo fixo. Depois do amarelo, a simulação para: o vermelho seguinte não é simulado.</li>
+    <li>A fila tem 20 carros. Com muitos conectados, o resultado bate nesse teto.</li>
+    <li>O ganho do aviso no celular vem de uma hipótese: que ele tira a distração sem criar outra. Isso precisa de teste com gente e de revisão legal (CTB, art. 252).</li>
+    <li>Nenhuma medição do Espírito Santo: a calibração usa dados dos EUA, da Turquia, da Polônia, da Arábia Saudita e do Japão.</li>
+    <li>No anel, a onda anda na velocidade do experimento real, mas fora dela os carros andam mais devagar. O amortecedor do modelo corta a onda mais do que o carro real cortou. Vale a direção do efeito, não o tamanho.</li>
+  </ul>
+  <p class="aviso" data-aviso></p>
+</main>
+<div id="dica" aria-hidden="true" hidden></div>
+<script src="nucleo.js"></script>
+<script>
+(function () {
+  'use strict';
+  var TF = window.TempoFantasma;
+  var N = 20, PASSO_AMOSTRA = 0.2;
+  var COR = { asfalto: '#2B2E33', branca: '#E9E7E1', amarela: '#E8C547', ambar: '#FFB020', verde: '#3DDC84', vermelho: '#FF5A4E',
+    humano: '#8F96A0', aviso: '#9F7BFF', conectado: '#22D3EE', tinta: '#E8E9EB', fraca: '#A9AEB6', grade: 'rgba(233,231,225,0.13)' };
+  var FONTE = '13px system-ui, "Segoe UI", Roboto, sans-serif';
+  var reduz = window.matchMedia('(prefers-reduced-motion: reduce)');
+  function $(id) { return document.getElementById(id); }
+  function fmt(x, c) { c = c === undefined ? 1 : c; return x.toLocaleString('pt-BR', { minimumFractionDigits: c, maximumFractionDigits: c }); }
+  function sinal(x, c) { return (x > 0 ? '+' : x < 0 ? '−' : '') + fmt(Math.abs(x), c); }
+
+  document.querySelectorAll('[data-aviso]').forEach(function (el) { el.textContent = TF.AVISO; });
+  // Padrão dos distraídos vem do núcleo (calibração), para a página não divergir dele.
+  var DIS_PADRAO = Math.round(TF.PARAMETROS_PADRAO.distracao.fracao * 100);
+  $('dis').value = DIS_PADRAO; $('disPadrao').textContent = DIS_PADRAO + '%';
+
+  function preparar(cv) {
+    var r = cv.getBoundingClientRect(), d = window.devicePixelRatio || 1;
+    var w = Math.max(1, Math.round(r.width * d)), h = Math.max(1, Math.round(r.height * d));
+    if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+    var g = cv.getContext('2d');
+    g.setTransform(d, 0, 0, d, 0, 0);
+    g.font = FONTE;
+    return { g: g, w: r.width, h: r.height };
+  }
+  function retangulo(g, x, y, w, h, r) {
+    r = Math.max(0, r); // canvas escondido (aba fechada) tem largura 0 e daria raio negativo
+    g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r);
+    g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath();
+  }
+
+  var dica = $('dica');
+  function mostrarDica(ev, texto) {
+    dica.textContent = texto; dica.hidden = false;
+    var x = Math.min(ev.clientX + 14, window.innerWidth - dica.offsetWidth - 8);
+    dica.style.left = Math.max(8, x) + 'px'; dica.style.top = (ev.clientY + 16) + 'px';
+  }
+  function esconderDica() { dica.hidden = true; }
+
+  // ------------------------------------------------------------ semáforo
+  var est = { semente: 1, sims: null, traj: [[], []], rodando: false, acum: 0, prox: 0, verde: 30, tFim: 33, resumido: false };
+  var GEO = TF.PARAMETROS_PADRAO.geometria;
+  var XMIN = -(N * (GEO.comprimento + GEO.s0) + GEO.s0 + 2), XMAX = 32;
+
+  function lerControles() {
+    ['con', 'avi', 'dis'].forEach(function (id) { $(id + 'V').textContent = $(id).value + '%'; });
+    $('verdeV').textContent = $('verde').value + ' s';
+    return { semente: est.semente, N: N, verde: +$('verde').value, fracaoDistraidos: +$('dis').value / 100, amostrarCada: 0,
+      conectados: +$('con').value / 100, aviso: +$('avi').value / 100 };
+  }
+  function opcoesHoje(b) { return { semente: b.semente, N: N, verde: b.verde, fracaoDistraidos: b.fracaoDistraidos, amostrarCada: 0, fracaoConectados: 0, fracaoAviso: 0 }; }
+  function opcoesNovo(b) { return { semente: b.semente, N: N, verde: b.verde, fracaoDistraidos: b.fracaoDistraidos, amostrarCada: 0, fracaoConectados: b.conectados, fracaoAviso: b.aviso }; }
+
+  function montar() {
+    var b = lerControles();
+    est.sims = [TF.criarSemaforo(opcoesHoje(b)), TF.criarSemaforo(opcoesNovo(b))];
+    est.verde = b.verde; est.tFim = est.sims[0].tFim;
+    est.traj = [[], []]; est.prox = 0; est.acum = 0; est.resumido = false;
+    amostrarFila();
+    $('resumo').textContent = '';
+    $('filaNum').textContent = 'Fila nº ' + est.semente;
+    pararSemaforo();
+    desenharSemaforo();
+    $('tabela').innerHTML = '';
+  }
+  function amostrarFila() {
+    est.sims.forEach(function (s, i) { est.traj[i].push({ t: s.t, x: s.carros.map(function (c) { return c.x; }) }); });
+    est.prox += PASSO_AMOSTRA;
+  }
+  function avancarSemaforo(passos) {
+    var s = est.sims;
+    for (var q = 0; q < passos && !s[0].terminou(); q++) {
+      s[0].passo(); s[1].passo();
+      if (s[0].t >= est.prox - 1e-9) amostrarFila();
+    }
+    if (s[0].terminou()) { if (est.traj[0][est.traj[0].length - 1].t < s[0].t) { est.prox = s[0].t; amostrarFila(); } pararSemaforo(); resumir(); }
+  }
+  function tocarSemaforo() {
+    if (est.sims[0].terminou()) montar();
+    est.rodando = true;
+    $('btPausar').disabled = false; $('btPausar').textContent = 'Pausar';
+    pedirQuadro();
+  }
+  function pararSemaforo() { est.rodando = false; $('btPausar').textContent = 'Continuar'; $('btPausar').disabled = !est.sims || est.sims[0].terminou(); }
+
+  function fase(t) { return t < est.verde ? 'verde' : t < est.tFim ? 'amarelo' : 'vermelho'; }
+  function desenharFaixa(cv, sim) {
+    var p = preparar(cv), g = p.g, w = p.w, h = p.h, t = sim.t;
+    var sx = function (m) { return (m - XMIN) / (XMAX - XMIN) * w; };
+    g.fillStyle = COR.asfalto; g.fillRect(0, 0, w, h);
+    g.strokeStyle = COR.branca; g.lineWidth = 1.5;
+    g.beginPath(); g.moveTo(0, 3); g.lineTo(w, 3); g.stroke();
+    g.setLineDash([10, 10]); g.strokeStyle = COR.amarela;
+    g.beginPath(); g.moveTo(0, h - 3); g.lineTo(w, h - 3); g.stroke(); g.setLineDash([]);
+    g.fillStyle = 'rgba(233,231,225,0.35)';
+    for (var z = 1.5; z < 5; z += 1) g.fillRect(sx(z), 8, Math.max(1, sx(z + 0.5) - sx(z)), h - 16);
+    g.fillStyle = COR.branca; g.fillRect(sx(0) - 3, 6, 3, h - 12);
+    var f = fase(t), lx = sx(0) + 8;
+    retangulo(g, lx, 6, 40, 14, 7); g.fillStyle = '#121416'; g.fill();
+    [['vermelho', COR.vermelho], ['amarelo', COR.ambar], ['verde', COR.verde]].forEach(function (l, i) {
+      g.beginPath(); g.arc(lx + 8 + i * 12, 13, 4.5, 0, 7);
+      g.fillStyle = l[0] === f ? l[1] : 'rgba(255,255,255,0.12)'; g.fill();
+    });
+    var alt = Math.min(22, h * 0.4), y = h / 2 - alt / 2 + 4;
+    sim.carros.forEach(function (c) {
+      var x0 = sx(c.x - GEO.comprimento), x1 = sx(c.x);
+      if (x1 < -2 || x0 > w + 2) return;
+      retangulo(g, x0, y, x1 - x0, alt, 3);
+      g.fillStyle = COR[c.tipo]; g.fill();
+      var meio = (x0 + x1) / 2;
+      if (c.tipo === 'aviso') { g.beginPath(); g.arc(meio, y + alt / 2, 2.4, 0, 7); g.fillStyle = '#FFFFFF'; g.fill(); }
+      if (c.tipo === 'conectado') { g.fillStyle = '#0B3A44'; g.fillRect(meio - 1, y + 2, 2, alt - 4); }
+      if (c.inicio !== null && t - c.inicio < 1.0) {
+        retangulo(g, x0 - 3, y - 3, x1 - x0 + 6, alt + 6, 5); g.strokeStyle = COR.ambar; g.lineWidth = 2.5; g.stroke();
+      }
+    });
+    return sim.carros.filter(function (c) { return c.cruzou !== null && c.cruzou <= est.tFim; }).length;
+  }
+  function desenharSemaforo() {
+    var s = est.sims, t = s[0].t, f = fase(t);
+    $('contaHoje').textContent = desenharFaixa($('cvHoje'), s[0]);
+    $('contaNovo').textContent = desenharFaixa($('cvNovo'), s[1]);
+    $('relogio').textContent = fmt(t) + ' s desde o verde';
+    $('lampada').style.background = f === 'verde' ? COR.verde : f === 'amarelo' ? COR.ambar : COR.vermelho;
+    $('fase').textContent = t === 0 && !est.rodando ? 'Sinal vermelho. A fila espera você abrir o sinal.' :
+      f === 'verde' ? 'Sinal verde.' : f === 'amarelo' ? 'Sinal amarelo.' : 'Sinal vermelho: fim do ciclo.';
+    desenharDiagrama();
+  }
+
+  var D = { l: 56, r: 12, t: 10, b: 42 };
+  function escalasDiagrama(w, h) {
+    var pw = w - D.l - D.r, ph = h - D.t - D.b;
+    return { pw: pw, ph: ph, xT: function (t) { return D.l + t / est.tFim * pw; }, yX: function (x) { return D.t + (XMAX - x) / (XMAX - XMIN) * ph; } };
+  }
+  function desenharDiagrama() {
+    var p = preparar($('cvDiagrama')), g = p.g, w = p.w, h = p.h, e = escalasDiagrama(w, h);
+    g.fillStyle = COR.asfalto; g.fillRect(0, 0, w, h);
+    g.strokeStyle = COR.grade; g.lineWidth = 1; g.fillStyle = COR.fraca; g.textAlign = 'right'; g.textBaseline = 'middle';
+    [0, -40, -80, -120].forEach(function (m) {
+      var y = e.yX(m); g.beginPath(); g.moveTo(D.l, y); g.lineTo(w - D.r, y); g.stroke();
+      g.fillText(m === 0 ? 'linha' : -m + ' m', D.l - 6, y);
+    });
+    g.textAlign = 'center'; g.textBaseline = 'top';
+    var passo = est.tFim > 40 ? 10 : 5;
+    for (var tt = 0; tt <= est.tFim + 1e-9; tt += passo) g.fillText(tt + ' s', e.xT(tt), h - D.b + 18);
+    g.fillStyle = COR.verde; g.fillRect(e.xT(0), h - D.b + 6, e.xT(est.verde) - e.xT(0), 6);
+    g.fillStyle = COR.ambar; g.fillRect(e.xT(est.verde), h - D.b + 6, e.xT(est.tFim) - e.xT(est.verde), 6);
+    g.save(); g.beginPath(); g.rect(D.l, D.t, e.pw, e.ph); g.clip();
+    g.setLineDash([6, 6]); g.strokeStyle = COR.branca; g.beginPath(); g.moveTo(D.l, e.yX(0)); g.lineTo(w - D.r, e.yX(0)); g.stroke(); g.setLineDash([]);
+    [[0, COR.humano], [1, COR.conectado]].forEach(function (par) {
+      var tr = est.traj[par[0]], sim = est.sims[par[0]];
+      g.strokeStyle = par[1]; g.lineWidth = 1.6; g.globalAlpha = 0.9;
+      for (var i = 0; i < N; i++) {
+        g.beginPath();
+        for (var k = 0; k < tr.length; k++) { var X = e.xT(tr[k].t), Y = e.yX(tr[k].x[i]); if (k) g.lineTo(X, Y); else g.moveTo(X, Y); }
+        g.stroke();
+      }
+      g.globalAlpha = 1; g.fillStyle = par[1];
+      sim.carros.forEach(function (c) { if (c.inicio !== null) { g.beginPath(); g.arc(e.xT(c.inicio), e.yX(c.x0), 3, 0, 7); g.fill(); } });
+    });
+    var tAgora = est.sims[0].t;
+    if (tAgora > 0) { g.strokeStyle = COR.ambar; g.lineWidth = 1; g.beginPath(); g.moveTo(e.xT(tAgora), D.t); g.lineTo(e.xT(tAgora), D.t + e.ph); g.stroke(); }
+    g.restore();
+  }
+  $('cvDiagrama').addEventListener('mousemove', function (ev) {
+    var r = this.getBoundingClientRect(), e = escalasDiagrama(r.width, r.height);
+    var mx = ev.clientX - r.left, my = ev.clientY - r.top, melhor = null;
+    [0, 1].forEach(function (f) {
+      var tr = est.traj[f];
+      if (!tr.length) return;
+      var k = Math.max(0, Math.min(tr.length - 1, Math.round((mx - D.l) / e.pw * est.tFim / PASSO_AMOSTRA)));
+      for (var i = 0; i < N; i++) {
+        var d = Math.abs(e.yX(tr[k].x[i]) - my);
+        if (d < 8 && (!melhor || d < melhor.d)) melhor = { d: d, f: f, i: i };
+      }
+    });
+    if (!melhor) { esconderDica(); return; }
+    var c = est.sims[melhor.f].carros[melhor.i];
+    mostrarDica(ev, (melhor.f ? 'Com aviso e conexão' : 'Hoje') + ', carro ' + (melhor.i + 1) + ': ' +
+      (c.inicio === null ? 'ainda parado.' : 'começou a andar em ' + fmt(c.inicio) + ' s') +
+      (c.cruzou !== null && c.cruzou <= est.tFim ? '; cruzou a linha em ' + fmt(c.cruzou) + ' s.' : c.inicio === null ? '' : '; não cruzou no verde.'));
+  });
+  $('cvDiagrama').addEventListener('mouseleave', esconderDica);
+
+  function resumir() {
+    if (est.resumido) return;
+    est.resumido = true;
+    var r0 = est.sims[0].resultado(), r1 = est.sims[1].resultado();
+    var dif = r1.cruzaram - r0.cruzaram;
+    var pct = r0.cruzaram > 0 ? ' (' + sinal(100 * dif / r0.cruzaram, 0) + '%)' : '';
+    var a = function (r) { return r.atrasoLargada10 === null ? 'não chegou a andar' : 'começou a andar ' + fmt(r.atrasoLargada10) + ' s depois do verde'; };
+    $('resumo').textContent = 'Hoje: ' + r0.cruzaram + ' carros; com aviso e conexão: ' + r1.cruzaram + pct + '. O 10º carro ' +
+      a(r0) + ' hoje e ' + a(r1).replace('começou a andar ', '').replace('não chegou a andar', 'não andou') + ' com aviso e conexão.';
+    var nome = { humano: 'humano', aviso: 'com aviso', conectado: 'conectado' };
+    var tempo = function (x) { return x === null ? 'não' : fmt(x); };
+    var linhas = ['<caption class="eixo">Tempos em segundos desde o verde. ' + TF.AVISO + '</caption><tr><th>Carro</th><th>Hoje: motorista</th><th>Hoje: andou</th><th>Hoje: cruzou</th><th>Novo: tipo</th><th>Novo: andou</th><th>Novo: cruzou</th></tr>'];
+    r0.carros.forEach(function (c, i) {
+      var n = r1.carros[i];
+      linhas.push('<tr><td>' + (i + 1) + '</td><td>' + (c.distraido ? 'distraído (olha em ' + fmt(c.olhaEm) + ' s)' : 'atento') + '</td><td>' + tempo(c.inicio) + '</td><td>' + tempo(c.cruzou) +
+        '</td><td>' + nome[n.tipo] + '</td><td>' + tempo(n.inicio) + '</td><td>' + tempo(n.cruzou) + '</td></tr>');
+    });
+    $('tabela').innerHTML = linhas.join('');
+  }
+
+  $('btAbrir').addEventListener('click', function () { montar(); tocarSemaforo(); });
+  $('btPausar').addEventListener('click', function () { if (est.rodando) pararSemaforo(); else tocarSemaforo(); });
+  $('btPasso').addEventListener('click', function () {
+    if (est.sims[0].terminou()) montar();
+    pararSemaforo(); avancarSemaforo(Math.round(1 / est.sims[0].dt)); desenharSemaforo();
+  });
+  $('btFim').addEventListener('click', function () { pararSemaforo(); avancarSemaforo(1e6); desenharSemaforo(); });
+  $('btOutros').addEventListener('click', function () { est.semente += 1; montar(); if (!reduz.matches) tocarSemaforo(); });
+  ['con', 'avi', 'dis', 'verde'].forEach(function (id) {
+    $(id).addEventListener('input', function () { montar(); marcarMcVelho(); });
+  });
+
+  // ------------------------------------------------------------ 200 filas
+  var mcRodando = false;
+  function marcarMcVelho() { if ($('mcResumo').textContent && !mcRodando) $('mcProgresso').textContent = 'Os controles mudaram. Rode de novo para atualizar.'; }
+  function percentil(xs, p) { var s = xs.slice().sort(function (a, b) { return a - b; }); var i = (s.length - 1) * p, lo = Math.floor(i); return s[lo] + (s[Math.min(lo + 1, s.length - 1)] - s[lo]) * (i - lo); }
+  function mediaDe(xs) { return xs.reduce(function (a, b) { return a + b; }, 0) / xs.length; }
+  var mcDados = null;
+  $('btMc').addEventListener('click', function () {
+    if (mcRodando) return;
+    mcRodando = true; $('btMc').disabled = true;
+    var b = lerControles(), res = [], s = 0, TOTAL = 200;
+    function pedaco() {
+      var fim = Math.min(TOTAL, s + 8);
+      for (; s < fim; s++) {
+        var o = Object.assign({}, b, { semente: 1001 + s });
+        var h = TF.simularSemaforo(opcoesHoje(o)), m = TF.simularSemaforo(opcoesNovo(o));
+        res.push({ h: h.cruzaram, m: m.cruzaram, ah: h.atrasoLargada10, am: m.atrasoLargada10 });
+      }
+      $('mcProgresso').textContent = 'Rodando: ' + s + ' de ' + TOTAL + ' filas.';
+      if (s < TOTAL) setTimeout(pedaco, 0); else mostrarMc(res, b);
+    }
+    setTimeout(pedaco, 0);
+  });
+  function mostrarMc(res, b) {
+    mcRodando = false; $('btMc').disabled = false;
+    var difs = res.map(function (r) { return r.m - r.h; });
+    var mh = mediaDe(res.map(function (r) { return r.h; })), mm = mediaDe(res.map(function (r) { return r.m; })), md = mediaDe(difs);
+    var dp = Math.sqrt(difs.reduce(function (a, d) { return a + (d - md) * (d - md); }, 0) / (difs.length - 1));
+    var ic = 1.96 * dp / Math.sqrt(difs.length);
+    var atr = function (k) { var xs = res.map(function (r) { return r[k]; }).filter(function (x) { return x !== null; }); return xs.length ? fmt(mediaDe(xs)) + ' s' : 'sem dado'; };
+    $('mcProgresso').textContent = '200 filas com ' + Math.round(b.conectados * 100) + '% conectados, ' + Math.round(b.aviso * 100) + '% com aviso, ' +
+      Math.round(b.fracaoDistraidos * 100) + '% distraídos e ' + b.verde + ' s de verde.';
+    $('mcResumo').textContent = 'Média: hoje ' + fmt(mh) + ' carros; com aviso e conexão ' + fmt(mm) + ' carros. Diferença ' + sinal(md) +
+      ' carros por verde (intervalo de 95% da média: ' + sinal(md - ic) + ' a ' + sinal(md + ic) + ').';
+    $('mcFaixa').textContent = 'Em 95% das filas, a diferença ficou entre ' + sinal(percentil(difs, 0.025), 0) + ' e ' + sinal(percentil(difs, 0.975), 0) +
+      ' carros. O 10º carro começou a andar, em média, ' + atr('ah') + ' depois do verde hoje e ' + atr('am') + ' com aviso e conexão.';
+    mcDados = { h: new Array(N + 1).fill(0), m: new Array(N + 1).fill(0) };
+    res.forEach(function (r) { mcDados.h[r.h] += 1; mcDados.m[r.m] += 1; });
+    $('caixaHist').hidden = false; $('mcEixo').hidden = false; $('histTexto').hidden = false;
+    $('histLista').replaceChildren.apply($('histLista'), mcDados.h.map(function (q, n) {
+      if (!q && !mcDados.m[n]) return null;
+      var li = document.createElement('li');
+      li.textContent = n + ' carros passaram: hoje em ' + q + ' filas; com aviso e conexão em ' + mcDados.m[n] + ' filas (de 200).';
+      return li;
+    }).filter(Boolean));
+    desenharHist();
+  }
+  var H = { l: 40, r: 10, t: 10, b: 34 };
+  function desenharHist() {
+    if (!mcDados) return;
+    var p = preparar($('cvHist')), g = p.g, w = p.w, h = p.h, pw = w - H.l - H.r, ph = h - H.t - H.b;
+    var max = Math.max.apply(null, mcDados.h.concat(mcDados.m)), larg = pw / (N + 1);
+    g.fillStyle = COR.asfalto; g.fillRect(0, 0, w, h);
+    g.strokeStyle = COR.grade; g.fillStyle = COR.fraca; g.textAlign = 'right'; g.textBaseline = 'middle';
+    [0, 0.5, 1].forEach(function (f) { var y = H.t + ph * (1 - f); g.beginPath(); g.moveTo(H.l, y); g.lineTo(w - H.r, y); g.stroke(); g.fillText(Math.round(max * f), H.l - 6, y); });
+    g.textAlign = 'center'; g.textBaseline = 'top';
+    for (var n = 0; n <= N; n++) {
+      var x = H.l + n * larg, bw = Math.max(1, (larg - 6) / 2);
+      [[mcDados.h[n], COR.humano, 0], [mcDados.m[n], COR.conectado, 1]].forEach(function (s) {
+        if (!s[0]) return;
+        var bh = s[0] / max * ph;
+        retangulo(g, x + 2 + s[2] * (bw + 2), H.t + ph - bh, bw, bh, Math.min(3, bw / 2, bh / 2)); g.fillStyle = s[1]; g.fill();
+      });
+      if (n % 2 === 0) { g.fillStyle = COR.fraca; g.fillText(n, x + larg / 2, h - H.b + 8); }
+    }
+  }
+  $('cvHist').addEventListener('mousemove', function (ev) {
+    if (!mcDados) return;
+    var r = this.getBoundingClientRect(), n = Math.floor((ev.clientX - r.left - H.l) / ((r.width - H.l - H.r) / (N + 1)));
+    if (n < 0 || n > N) { esconderDica(); return; }
+    mostrarDica(ev, n + ' carros passaram: hoje em ' + mcDados.h[n] + ' filas; com aviso e conexão em ' + mcDados.m[n] + ' filas (de 200).');
+  });
+  $('cvHist').addEventListener('mouseleave', esconderDica);
+
+  // ------------------------------------------------------------ anel
+  var A = TF.PARAMETROS_PADRAO.anel, JANELA = 240, VCOR = 40 / 3.6; // escala de cor: parado a 40 km/h ou mais
+  var anel = { semente: 1, sim: null, amostras: [], rodando: false, acum: 0, prox: 0, ligadoEm: null, antes: null };
+  function montarAnel() {
+    anel.sim = TF.criarAnel({ semente: anel.semente, duracao: 3600, amostrarCada: 0 });
+    anel.amostras = []; anel.prox = 0; anel.acum = 0; anel.ligadoEm = null; anel.antes = null;
+    amostrarAnel(); pararAnel();
+    $('btAmort').setAttribute('aria-pressed', 'false'); $('btAmort').textContent = 'Ligar carro amortecedor';
+    desenharAnel(); atualizarCartoes();
+  }
+  function amostrarAnel() {
+    var s = anel.sim;
+    anel.amostras.push({ t: s.t, x: s.carros.map(function (c) { return c.x; }), v: s.carros.map(function (c) { return c.v; }) });
+    while (anel.amostras.length && anel.amostras[0].t < s.t - JANELA) anel.amostras.shift();
+    anel.prox += 1;
+  }
+  function avancarAnel(passos) {
+    for (var q = 0; q < passos && !anel.sim.terminou(); q++) { anel.sim.passo(); if (anel.sim.t >= anel.prox - 1e-9) amostrarAnel(); }
+    if (anel.sim.terminou()) pararAnel();
+  }
+  function tocarAnel() { if (anel.sim.terminou()) montarAnel(); anel.rodando = true; $('btAnel').textContent = 'Pausar'; pedirQuadro(); }
+  function pararAnel() { anel.rodando = false; $('btAnel').textContent = anel.sim && anel.sim.t > 0 ? 'Continuar' : 'Começar'; }
+  function corVel(v) {
+    var f = Math.max(0, Math.min(1, v / VCOR)), a = [242, 154, 14], b = [233, 228, 218];
+    return 'rgb(' + a.map(function (x, i) { return Math.round(x + (b[i] - x) * f); }).join(',') + ')';
+  }
+  function minSeg(t) { var m = Math.floor(t / 60), s = Math.floor(t % 60); return m + ' min ' + (s < 10 ? '0' : '') + s + ' s'; }
+  function desenharAnel() {
+    var p = preparar($('cvAnel')), g = p.g, w = p.w, h = p.h, s = anel.sim;
+    var cx = w / 2, cy = h / 2, R = Math.min(w, h) * 0.38, larg = Math.max(18, R * 0.16);
+    g.fillStyle = COR.asfalto; g.fillRect(0, 0, w, h);
+    g.lineWidth = larg; g.strokeStyle = '#383C42'; g.beginPath(); g.arc(cx, cy, R, 0, 7); g.stroke();
+    g.lineWidth = 1.5; g.strokeStyle = COR.branca;
+    [R - larg / 2, R + larg / 2].forEach(function (r) { g.beginPath(); g.arc(cx, cy, r, 0, 7); g.stroke(); });
+    var comp = GEO.comprimento / s.L * 2 * Math.PI * R;
+    s.carros.forEach(function (c) {
+      var ang = c.x / s.L * 2 * Math.PI - Math.PI / 2;
+      g.save(); g.translate(cx + R * Math.cos(ang), cy + R * Math.sin(ang)); g.rotate(ang + Math.PI / 2);
+      retangulo(g, -comp / 2, -larg * 0.32, comp, larg * 0.64, 3);
+      g.fillStyle = c.tipo === 'amortecedor' ? COR.conectado : corVel(c.v); g.fill();
+      if (c.tipo === 'amortecedor') { g.strokeStyle = '#FFFFFF'; g.lineWidth = 2; g.stroke(); }
+      g.restore();
+    });
+    var vm = s.carros.reduce(function (a, c) { return a + c.v; }, 0) / s.carros.length;
+    g.fillStyle = COR.tinta; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.font = '600 ' + Math.round(R * 0.3) + 'px "Bahnschrift SemiCondensed", "Roboto Condensed", "Arial Narrow", system-ui, sans-serif';
+    g.fillText(fmt(vm * 3.6, 0) + ' km/h', cx, cy - R * 0.08);
+    g.font = FONTE; g.fillStyle = COR.fraca;
+    g.fillText('média agora', cx, cy + R * 0.16); g.fillText(minSeg(s.t), cx, cy + R * 0.32);
+    desenharCalor();
+  }
+  var C = { l: 44, r: 10, t: 10, b: 28 };
+  function desenharCalor() {
+    var p = preparar($('cvCalor')), g = p.g, w = p.w, h = p.h, pw = w - C.l - C.r, ph = h - C.t - C.b;
+    var tFim = Math.max(JANELA, anel.sim.t), t0 = tFim - JANELA;
+    var xT = function (t) { return C.l + (t - t0) / JANELA * pw; }, yX = function (x) { return C.t + ph - x / anel.sim.L * ph; };
+    g.fillStyle = COR.asfalto; g.fillRect(0, 0, w, h);
+    g.fillStyle = COR.fraca; g.textAlign = 'right'; g.textBaseline = 'middle';
+    [0, 100, 200].forEach(function (m) { g.fillText(m + ' m', C.l - 6, yX(m)); });
+    g.textAlign = 'center'; g.textBaseline = 'top';
+    for (var tm = Math.ceil(t0 / 60) * 60; tm <= tFim; tm += 60) g.fillText(tm / 60 + ' min', xT(tm), h - C.b + 8);
+    var lw = Math.max(1.5, pw / JANELA + 0.5);
+    anel.amostras.forEach(function (a) {
+      var x = xT(a.t);
+      for (var i = 0; i < a.x.length; i++) { g.fillStyle = corVel(a.v[i]); g.fillRect(x - lw / 2, yX(a.x[i]) - 1.5, lw, 3); }
+    });
+    if (anel.ligadoEm !== null && anel.ligadoEm >= t0) {
+      g.strokeStyle = COR.conectado; g.lineWidth = 2; g.beginPath(); g.moveTo(xT(anel.ligadoEm), C.t); g.lineTo(xT(anel.ligadoEm), C.t + ph); g.stroke();
+      g.fillStyle = COR.tinta; g.textAlign = 'left'; g.fillText('amortecedor ligado', Math.min(xT(anel.ligadoEm) + 4, w - 130), C.t + 2);
+    }
+  }
+  $('cvCalor').addEventListener('mousemove', function (ev) {
+    var r = this.getBoundingClientRect(), pw = r.width - C.l - C.r, ph = r.height - C.t - C.b;
+    var tFim = Math.max(JANELA, anel.sim.t), t = tFim - JANELA + (ev.clientX - r.left - C.l) / pw * JANELA;
+    var pos = (C.t + ph - (ev.clientY - r.top)) / ph * anel.sim.L, a = null;
+    anel.amostras.forEach(function (x) { if (!a || Math.abs(x.t - t) < Math.abs(a.t - t)) a = x; });
+    if (!a || pos < 0 || pos > anel.sim.L) { esconderDica(); return; }
+    var i = 0; a.x.forEach(function (x, k) { if (Math.abs(x - pos) < Math.abs(a.x[i] - pos)) i = k; });
+    mostrarDica(ev, minSeg(a.t) + ', carro a ' + fmt(a.x[i], 0) + ' m: ' + fmt(a.v[i] * 3.6, 0) + ' km/h.');
+  });
+  $('cvCalor').addEventListener('mouseleave', esconderDica);
+  function resumirCalor() {
+    var porMin = {};
+    anel.amostras.forEach(function (a) {
+      var k = Math.floor(a.t / 60), r = porMin[k] || (porMin[k] = { soma: 0, n: 0, min: Infinity, parados: 0 });
+      a.v.forEach(function (v) { r.soma += v; r.n += 1; if (v < r.min) r.min = v; if (v * 3.6 < 5) r.parados += 1; });
+    });
+    var itens = Object.keys(porMin).map(Number).sort(function (a, b) { return a - b; }).map(function (k) {
+      var r = porMin[k], li = document.createElement('li');
+      li.textContent = 'Minuto ' + (k + 1) + ': média de ' + fmt(r.soma / r.n * 3.6, 0) + ' km/h; mais lento a ' + fmt(r.min * 3.6, 0) + ' km/h; ' +
+        fmt(100 * r.parados / r.n, 0) + '% das leituras abaixo de 5 km/h.';
+      return li;
+    });
+    if (!itens.length) { itens = [document.createElement('li')]; itens[0].textContent = 'Comece a simulação para ver os números.'; }
+    $('calorLista').replaceChildren.apply($('calorLista'), itens);
+  }
+
+  function cartao(id, valor, comp) { var dd = $(id); dd.firstChild.nodeValue = valor; dd.lastChild.textContent = comp || ''; }
+  function variacao(agora, antes) { return antes ? sinal(100 * (agora - antes) / antes, 0) + '% contra os 60 s antes de ligar' : ''; }
+  function atualizarCartoes() {
+    var m = anel.sim.medidasRecentes(60), t = anel.sim.t;
+    $('anelEstado').textContent = anel.ligadoEm === null ? 'Só motoristas humanos. Tempo simulado: ' + minSeg(t) + '.' :
+      'Amortecedor ligado em ' + minSeg(anel.ligadoEm) + '. Tempo simulado: ' + minSeg(t) + '.' +
+      (anel.ligadoEm < 60 ? ' Ligado antes de 60 s simulados: não há 60 s anteriores para comparar.' :
+        t - anel.ligadoEm < 60 ? ' A comparação aparece depois de 60 s ligado.' : '');
+    resumirCalor();
+    if (m.desvioVelocidade === null) { cartao('kParadas', '-'); cartao('kDesvio', '-'); cartao('kEnergia', '-'); return; }
+    var b = anel.ligadoEm !== null && anel.antes && t - anel.ligadoEm >= 60 ? anel.antes : null;
+    cartao('kParadas', m.paradasPorCarroKm === null ? '-' : fmt(m.paradasPorCarroKm), b && variacao(m.paradasPorCarroKm, b.paradasPorCarroKm));
+    cartao('kDesvio', fmt(m.desvioVelocidade * 3.6) + ' km/h', b && variacao(m.desvioVelocidade, b.desvioVelocidade));
+    cartao('kEnergia', m.indiceEnergia === null ? '-' : fmt(m.indiceEnergia, 3), b && variacao(m.indiceEnergia, b.indiceEnergia));
+  }
+  $('btAnel').addEventListener('click', function () { if (anel.rodando) pararAnel(); else tocarAnel(); });
+  $('btAnelPasso').addEventListener('click', function () { pararAnel(); avancarAnel(Math.round(10 / anel.sim.dt)); pararAnel(); desenharAnel(); atualizarCartoes(); });
+  $('btAnelZero').addEventListener('click', function () { montarAnel(); });
+  $('btAmort').addEventListener('click', function () {
+    var ligar = this.getAttribute('aria-pressed') !== 'true';
+    anel.sim.definirAmortecedores(ligar ? 1 : 0);
+    anel.ligadoEm = ligar ? anel.sim.t : null;
+    anel.antes = ligar && anel.sim.t >= 60 ? anel.sim.medidasRecentes(60) : null;
+    this.setAttribute('aria-pressed', String(ligar));
+    this.textContent = ligar ? 'Desligar carro amortecedor' : 'Ligar carro amortecedor';
+    desenharAnel(); atualizarCartoes();
+  });
+
+  // ------------------------------------------------------------ abas e laço de animação
+  var abas = [$('abaSem'), $('abaAnel')], aba = 0;
+  function escolherAba(i, focar) {
+    aba = i;
+    abas.forEach(function (b, k) {
+      b.setAttribute('aria-selected', String(k === i)); b.tabIndex = k === i ? 0 : -1;
+      $(b.getAttribute('aria-controls')).hidden = k !== i;
+    });
+    if (focar) abas[i].focus();
+    if (i === 1) { pararSemaforo(); if (!anel.sim) montarAnel(); desenharAnel(); atualizarCartoes(); }
+    else { pararAnel(); desenharSemaforo(); desenharHist(); }
+  }
+  abas.forEach(function (b, i) {
+    b.addEventListener('click', function () { escolherAba(i, false); });
+    b.addEventListener('keydown', function (ev) {
+      if (ev.key === 'ArrowRight' || ev.key === 'ArrowLeft') { ev.preventDefault(); escolherAba((i + 1) % 2, true); }
+    });
+  });
+
+  var pedido = false, ultimo = 0, ultimoCartao = 0;
+  function pedirQuadro() { if (!pedido) { pedido = true; ultimo = 0; requestAnimationFrame(quadro); } }
+  function radio(nome) { return +document.querySelector('input[name="' + nome + '"]:checked').value; }
+  function quadro(agora) {
+    pedido = false;
+    var dtReal = ultimo ? Math.min(0.1, (agora - ultimo) / 1000) : 0;
+    ultimo = agora;
+    if (aba === 0 && est.rodando) {
+      est.acum += dtReal * radio('vel');
+      var n = Math.floor(est.acum / est.sims[0].dt + 1e-9); est.acum -= n * est.sims[0].dt;
+      avancarSemaforo(n); desenharSemaforo();
+    }
+    if (aba === 1 && anel.rodando) {
+      anel.acum += dtReal * radio('velAnel');
+      var m = Math.floor(anel.acum / anel.sim.dt + 1e-9); anel.acum -= m * anel.sim.dt;
+      avancarAnel(m); desenharAnel();
+      if (agora - ultimoCartao > 500) { ultimoCartao = agora; atualizarCartoes(); }
+    }
+    if ((aba === 0 && est.rodando) || (aba === 1 && anel.rodando)) { pedido = true; requestAnimationFrame(quadro); }
+  }
+
+  var espera = null;
+  window.addEventListener('resize', function () {
+    clearTimeout(espera);
+    espera = setTimeout(function () { if (aba === 0) { desenharSemaforo(); desenharHist(); } else desenharAnel(); }, 100);
+  });
+
+  montar();
+  if (!reduz.matches) tocarSemaforo();
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { if (aba === 0) desenharSemaforo(); else desenharAnel(); });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Mapa do projeto: o que cada página mostra</title>
+<link rel="stylesheet" href="comum.css">
+<style>
+/* Mapa de linhas de ônibus: cada foco é uma linha colorida, cada página é uma parada.
+   Quem chega escolhe a linha pela pergunta que tem, não pelo nome do arquivo. */
+/* Tema: segue o do sistema, como as outras páginas (cores de comum.css). */
+.mapa { max-width: 1120px; margin: 0 auto; padding: 8px 20px 56px; color: var(--tinta); }
+.mapa > header { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px 40px; align-items: end; margin: 14px 0 28px; }
+.mapa h1 { font-size: clamp(28px, 3.4vw, 42px); line-height: 1.08; margin: 0; }
+.mapa > header p { margin: 0; color: var(--tinta-suave); max-width: 58ch; }
+@media (max-width: 820px) { .mapa > header { grid-template-columns: 1fr; } }
+.linha { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 0 28px; padding: 22px 0; border-top: 1px solid var(--linha); }
+@media (max-width: 820px) { .linha { grid-template-columns: 1fr; } }
+.linha > div:first-child h2 { font-size: 19px; margin: 0 0 6px; display: flex; align-items: center; gap: 10px; }
+.linha > div:first-child h2::before { content: ""; width: 14px; height: 14px; border-radius: 50%; background: var(--cor); box-shadow: 0 0 0 4px color-mix(in srgb, var(--cor) 25%, transparent); flex: none; }
+.linha > div:first-child p { margin: 0 0 12px; color: var(--tinta-suave); font-size: 15px; }
+.paradas { list-style: none; margin: 0; padding: 0 0 0 22px; position: relative; display: grid; gap: 10px; }
+.paradas::before { content: ""; position: absolute; left: 6px; top: 14px; bottom: 14px; width: 3px; border-radius: 2px; background: var(--cor); opacity: .55; }
+.paradas li { position: relative; }
+.paradas li::before { content: ""; position: absolute; left: -22px; top: 20px; width: 9px; height: 9px; border-radius: 50%; background: var(--fundo); border: 3px solid var(--cor); }
+.paradas a { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 16px; padding: 14px 16px; border-radius: 12px; background: var(--cartao); border: 1px solid var(--linha); text-decoration: none; color: inherit; }
+.paradas a:hover { border-color: var(--cor); }
+.paradas a:focus-visible { outline: 3px solid var(--foco); outline-offset: 2px; }
+.paradas strong { font-size: 17px; }
+.paradas small { grid-column: 1 / -1; color: var(--tinta-suave); font-size: 14.5px; line-height: 1.45; }
+.paradas em { font-style: normal; color: var(--cor-texto); font-size: 13px; font-weight: 700; white-space: nowrap; align-self: center; }
+.pergunta { grid-column: 1 / -1; font-size: 13.5px; color: var(--tinta-suave); }
+.pergunta b { color: var(--tinta); font-weight: 600; }
+.l1 { --cor: #F2B705; --cor-texto: light-dark(#8A6500, #F2B705); } .l2 { --cor: #4FD1C5; --cor-texto: light-dark(#0F6F66, #4FD1C5); }
+.l3 { --cor: #5AA9FF; --cor-texto: light-dark(#1A63B8, #5AA9FF); } .l4 { --cor: #C792EA; --cor-texto: light-dark(#7A3FA8, #C792EA); }
+.rodape { margin-top: 28px; padding: 14px 16px; border-left: 4px solid #F2B705; background: rgba(242,183,5,.08); border-radius: 0 10px 10px 0; font-size: 14.5px; color: var(--tinta); }
+</style>
+</head>
+<body>
+<nav class="topo" aria-label="Páginas do projeto">
+  <a href="mapa.html" aria-current="page">Mapa</a>
+  <a href="inicio.html">Início</a>
+  <a href="cruzamento.html">No semáforo</a>
+  <a href="duas-vias.html">No cruzamento</a>
+  <a href="estrada.html">Na estrada</a>
+  <a href="camera.html">Câmera real</a>
+  <a href="index.html">Versão técnica</a>
+</nav>
+<main class="mapa">
+  <header>
+    <h1>O que cada página mostra e para quem serve</h1>
+    <p>Tudo fica neste mesmo endereço: o menu do topo leva a qualquer página. Escolha a linha pela pergunta que você tem. O código, os dados e as análises estão neste repositório aberto.</p>
+  </header>
+
+  <section class="linha l1" aria-labelledby="h1l">
+    <div><h2 id="h1l">Entender o problema</h2><p>Para quem nunca ouviu falar. Sem números difíceis.</p></div>
+    <ul class="paradas">
+      <li><a href="inicio.html"><strong>Início</strong><em>2 minutos</em><small>A ideia em uma tela: por que a fila demora para andar quando o sinal abre e como a informação compartilhada ajuda.</small><span class="pergunta"><b>Responde:</b> o que é o tempo fantasma?</span></a></li>
+      <li><a href="cruzamento.html"><strong>No semáforo</strong><em>interativo</em><small>Duas filas lado a lado, os mesmos motoristas. Abra o sinal e veja a de baixo, com aviso e carros conectados, andar antes.</small><span class="pergunta"><b>Responde:</b> quanto tempo se ganha na largada?</span></a></li>
+      <li><a href="duas-vias.html"><strong>No cruzamento</strong><em>interativo</em><small>A outra via acabou de fechar e alguém passa atrasado. Veja se sair mais rápido encontra esse carro e que regra para o 1º da fila mantém a folga.</small><span class="pergunta"><b>Responde:</b> ganhar tempo na largada aumenta o risco de batida de lado?</span></a></li>
+      <li><a href="estrada.html"><strong>Na estrada</strong><em>interativo</em><small>Um carro freia por um animal e a fila inteira para atrás. Compare a faixa sem ajuda com a faixa com aviso.</small><span class="pergunta"><b>Responde:</b> por que surge engarrafamento sem motivo?</span></a></li>
+    </ul>
+  </section>
+
+  <section class="linha l2" aria-labelledby="h2l">
+    <div><h2 id="h2l">Ver funcionando com dado real</h2><p>Para mostrar a quem pergunta "isso existe na rua?".</p></div>
+    <ul class="paradas">
+      <li><a href="camera.html"><strong>Câmera real</strong><em>vídeo e controles</em><small>Fila gravada do alto de prédios nos EUA (NGSIM), redesenhada sem placas nem rostos, ao lado da mesma fila no simulador. Fita de partidas mostra cada segundo perdido. Dá para voltar, avançar e trocar a ajuda.</small><span class="pergunta"><b>Responde:</b> o modelo se parece com a rua? Quanto a ajuda muda?</span></a></li>
+    </ul>
+  </section>
+
+  <section class="linha l3" aria-labelledby="h3l">
+    <div><h2 id="h3l">Dados e pesquisa</h2><p>Para prefeitura, concessionária, parceiro ou banca. Tudo com fonte e marcação.</p></div>
+    <ul class="paradas">
+      <li><a href="../docs/painel/index.html"><strong>Dados reais</strong><em>painel</em><small>Batidas traseiras no Brasil e em países desenvolvidos, trechos que concentram batidas, horário de pico, série da PRF de 2007 a 2025, semáforo real medido, motofaixa e o risco no cruzamento (batida de lado).</small><span class="pergunta"><b>Responde:</b> qual o tamanho do problema e onde atacar?</span></a></li>
+      <li><a href="index.html"><strong>Versão técnica</strong><em>todos os ajustes</em><small>O simulador com todos os controles: fração de conectados, distraídos, tempo de verde, anel de estrada. Cada parâmetro com origem.</small><span class="pergunta"><b>Responde:</b> como o modelo foi montado e calibrado?</span></a></li>
+    </ul>
+  </section>
+
+  <p class="rodape">Simulação: carros desenhados por computador. Mostra o efeito do modelo, não mede o trânsito real. As páginas de dados e a câmera usam registros reais e dizem a fonte de cada número.</p>
+</main>
+</body>
+</html>

@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Freada fantasma: um animal na pista e a fila inteira para</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<link rel="stylesheet" href="comum.css">
+</head>
+<body>
+<nav class="topo" aria-label="Páginas do projeto">
+  <a href="mapa.html">Mapa</a>
+  <a href="inicio.html">Início</a>
+  <a href="cruzamento.html">No semáforo</a>
+  <a href="duas-vias.html">No cruzamento</a>
+  <a href="estrada.html" aria-current="page">Na estrada</a>
+  <a href="camera.html">Câmera real</a>
+  <a href="index.html">Versão técnica</a>
+</nav>
+<main class="pagina">
+  <h1>Um animal cruza, um carro freia e a fila inteira para</h1>
+  <p class="abertura">Na estrada cheia, o primeiro carro freia forte por um animal e logo volta a andar. Quem vem atrás só freia depois de ver o da frente frear, e freia um pouco mais forte. Alguns carros atrás, a fila já está parada sem saber por quê. Aperte <strong>Soltar o animal</strong> e compare as duas faixas: os mesmos motoristas, na mesma ordem. A de baixo recebe ajuda.</p>
+
+  <div class="camera">
+    <canvas id="cena" tabindex="0" role="img" aria-label="Vista de cima de uma rodovia simulada com duas faixas. Na de cima, o trânsito de hoje. Na de baixo, os mesmos carros com ajuda."></canvas>
+  </div>
+  <div class="fila-toda">
+    <p class="rotulo">A fila inteira, 40 carros em cerca de 1 km (o trecho da câmera é o retângulo claro). Cor = velocidade.</p>
+    <canvas id="tira" aria-hidden="true"></canvas>
+    <ul class="legenda legenda-vel" aria-label="Cores de velocidade">
+      <li><i style="background:#34D27B"></i>acima de 40 km/h</li>
+      <li><i style="background:#F2B705"></i>de 10 a 40 km/h</li>
+      <li><i style="background:#FF4D4D"></i>quase parado (abaixo de 10 km/h)</li>
+    </ul>
+  </div>
+
+  <ul class="legenda" aria-label="Legenda da câmera">
+    <li><svg width="30" height="16" viewBox="0 0 30 16" aria-hidden="true"><rect x="1" y="2" width="28" height="12" rx="3" fill="#B9BDC2"/><rect x="18" y="4" width="5" height="8" rx="1" fill="#1d2126"/></svg>Carro comum</li>
+    <li><svg width="30" height="16" viewBox="0 0 30 16" aria-hidden="true"><rect x="1" y="2" width="28" height="12" rx="3" fill="#B9BDC2"/><rect x="0" y="2" width="3" height="4" fill="#FF3B3B"/><rect x="0" y="10" width="3" height="4" fill="#FF3B3B"/></svg>Freando (luz de freio)</li>
+    <li><svg width="30" height="16" viewBox="0 0 30 16" aria-hidden="true"><rect x="1" y="2" width="28" height="12" rx="3" fill="#B9BDC2"/><circle cx="11" cy="8" r="3.2" fill="#9B7BFF"/></svg>Com aviso no celular</li>
+    <li><svg width="30" height="16" viewBox="0 0 30 16" aria-hidden="true"><rect x="1" y="2" width="28" height="12" rx="3" fill="#B9BDC2"/><rect x="6" y="6" width="10" height="4" rx="2" fill="#2BC0D6"/></svg>Carro conectado</li>
+    <li><svg width="30" height="16" viewBox="0 0 30 22" aria-hidden="true"><rect x="5" y="5" width="20" height="12" rx="3" fill="none" stroke="#FF4D4D" stroke-width="2.5"/></svg>Parou: a freada fantasma</li>
+  </ul>
+
+  <div class="painel">
+    <div>
+      <div class="estado">
+        <span class="sinal" id="relogio"><span id="relogioTexto">Trânsito andando a 54 km/h</span></span>
+      </div>
+      <table class="placar">
+        <thead><tr><th scope="col">Faixa</th><th scope="col">Carros que pararam</th><th scope="col">Menor velocidade</th></tr></thead>
+        <tbody>
+          <tr><td class="faixa-nome">Hoje<em>motoristas sem ajuda</em></td><td class="n" id="nHoje">0</td><td class="s" id="vHoje">54 km/h</td></tr>
+          <tr><td class="faixa-nome" id="nomeOutra">Proposto<em id="descOutra"></em></td><td class="n" id="nOutra">0</td><td class="s" id="vOutra">54 km/h</td></tr>
+        </tbody>
+      </table>
+      <p class="limites" id="atrasoTexto" style="margin-top:10px"></p>
+    </div>
+    <div class="narracao">
+      <h3>O que está acontecendo</h3>
+      <ol id="narracao"></ol>
+      <p id="narracaoViva" class="so-leitor" aria-live="polite"></p>
+    </div>
+  </div>
+
+  <div class="controles">
+    <div class="grupo">
+      <button class="principal" id="btPrincipal" type="button">Soltar o animal</button>
+      <button id="btRecomecar" type="button">Recomeçar</button>
+      <button id="btOutros" type="button">Outros motoristas</button>
+    </div>
+    <div class="grupo" role="group" aria-label="Comparar hoje com">
+      <span>Comparar hoje com:</span>
+      <button type="button" data-cenario="aviso" aria-pressed="false">Aviso no celular</button>
+      <button type="button" data-cenario="proposto" aria-pressed="true">Proposto</button>
+      <button type="button" data-cenario="metade" aria-pressed="false">Metade conectados</button>
+      <button type="button" data-cenario="todos" aria-pressed="false">Todos conectados</button>
+    </div>
+    <div class="grupo" role="group" aria-label="Velocidade da animação">
+      <span>Velocidade:</span>
+      <button type="button" data-vel="1" aria-pressed="false">1x</button>
+      <button type="button" data-vel="2" aria-pressed="true">2x</button>
+      <button type="button" data-vel="4" aria-pressed="false">4x</button>
+    </div>
+  </div>
+
+  <section class="secao" aria-labelledby="t-passos">
+    <div>
+      <h2 id="t-passos">O que você acabou de ver</h2>
+      <ol class="passos">
+        <li>O primeiro carro freia forte, de 54 para 11 km/h, segura 2 s e volta a andar. Só ele viu o animal.</li>
+        <li>Cada motorista de trás só começa a frear cerca de 1 s depois de ver o da frente frear. <span class="marca">Medido numa rodovia real: mediana de 1,0 s (I-80, EUA)</span></li>
+        <li>Como chegou atrasado, ele precisa frear mais forte que o da frente. Alguns carros atrás, a freada vira parada.</li>
+        <li>A parada anda para trás na fila, contra o trânsito. <span class="marca">Medido na I-80: cerca de 22 km/h; no modelo, cerca de 17 km/h</span></li>
+        <li>Quem chega na parada perde tempo, mesmo muito depois de o animal ter ido embora.</li>
+      </ol>
+      <p><strong>O que a ajuda muda.</strong> O aviso no celular toca quando um carro à frente freia forte: "freada à frente". O motorista fica atento mais cedo e olha mais longe. Um carro conectado recebe a freada pelo rádio quase na hora. Ninguém recebe ordem: o aviso só conta o que já aconteceu.</p>
+    </div>
+    <div>
+      <h2>Em 200 filas diferentes</h2>
+      <div class="sorteios">
+        <div class="rolagem"><table class="placar" id="tabela200">
+          <thead><tr><th scope="col">Cenário</th><th scope="col">Pararam (de 39)</th><th scope="col">Atraso por carro</th></tr></thead>
+          <tbody>
+            <tr><td>Hoje</td><td>36,9</td><td>26,6 s</td></tr>
+            <tr><td>Aviso no celular para todos</td><td>8,9</td><td>15,3 s</td></tr>
+            <tr><td>Proposto: aviso para todos e 1 em cada 4 conectado</td><td>0,0</td><td>11,8 s</td></tr>
+            <tr><td>Metade conectados</td><td>0,4</td><td>12,0 s</td></tr>
+            <tr><td>Todos conectados</td><td>0,0</td><td>8,8 s</td></tr>
+          </tbody>
+        </table></div>
+        <p class="limites" style="margin-top:8px">Média de 200 sorteios, gerada por <code>node analises/cenarios.js</code>. Simulação, não medição.</p>
+      </div>
+      <p class="limites" style="margin-top:14px"><strong>O que este modelo não tem:</strong> uma faixa por vez, sem troca de faixa, caminhões ou motos. A freada do primeiro carro é sempre igual. O tempo de reação bate com a rodovia real, mas a força da onda ainda precisa de calibração com dados do Brasil, que as concessionárias têm e não publicam.</p>
+    </div>
+  </section>
+
+  <p class="aviso-sim" id="avisoSim"></p>
+</main>
+
+<script src="estrada.js"></script>
+<script>
+(function () {
+  'use strict';
+  var E = window.FreadaFantasma;
+  document.getElementById('avisoSim').textContent = E.AVISO;
+
+  var CENARIOS = {
+    aviso: { nome: 'Aviso no celular', desc: 'todos com o aviso, nenhum conectado', fracaoAviso: 1, fracaoConectados: 0 },
+    proposto: { nome: 'Proposto', desc: 'aviso para todos e 1 em cada 4 conectado', fracaoAviso: 1, fracaoConectados: 0.25 },
+    metade: { nome: 'Metade conectados', desc: 'metade conectados, o resto sem ajuda', fracaoAviso: 0, fracaoConectados: 0.5 },
+    todos: { nome: 'Todos conectados', desc: 'todos os carros conectados', fracaoAviso: 0, fracaoConectados: 1 }
+  };
+  var CORES = ['#E9EAEA', '#B9BDC2', '#24272B', '#9A3434', '#34588A', '#CFC8B6', '#62686F', '#F4F4F2', '#7A8B5E'];
+  var reduz = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var cfg = { cenario: 'proposto', vel: 2, semente: 3 };
+  var L = E.PADRAO.comprimento;
+
+  function fmt(x, c) { return x.toFixed(c).replace('.', ','); }
+  function kmh(v) { return Math.round(v * 3.6); }
+
+  var est, narr = [];
+  function novaRodada() {
+    var c = CENARIOS[cfg.cenario];
+    var base = { semente: cfg.semente };
+    var outraOp = Object.assign({}, base, { fracaoAviso: c.fracaoAviso, fracaoConectados: c.fracaoConectados });
+    est = {
+      fase: 'parado',
+      hoje: E.criarEstrada(base),
+      outra: E.criarEstrada(outraOp),
+      res: { hoje: E.compararComSemEvento(base), outra: E.compararComSemEvento(outraOp) },
+      acum: 0, marcos: {}, parouHoje: 0, parouOutra: 0, vminHoje: 99, vminOutra: 99
+    };
+    narr = [];
+    narrar('Trânsito carregado a 54 km/h, carros a cerca de 1,2 s um do outro.', null);
+    document.getElementById('nomeOutra').firstChild.textContent = c.nome;
+    document.getElementById('descOutra').textContent = c.desc;
+    document.getElementById('atrasoTexto').textContent = '';
+    atualizarPainel();
+  }
+
+  function narrar(texto, t) {
+    narr.unshift({ texto: texto, t: t });
+    if (narr.length > 5) narr.length = 5;
+    var ol = document.getElementById('narracao');
+    ol.innerHTML = '';
+    narr.forEach(function (n) {
+      var li = document.createElement('li');
+      if (n.t !== null) { var tm = document.createElement('time'); tm.textContent = fmt(n.t, 1) + ' s'; li.appendChild(tm); }
+      li.appendChild(document.createTextNode(n.texto));
+      ol.appendChild(li);
+    });
+    // Só a frase nova vai para o leitor de tela; a lista acima é visual.
+    document.getElementById('narracaoViva').textContent = (t !== null ? fmt(t, 1) + ' s: ' : '') + texto;
+  }
+
+  // ------------------------------------------------------------ desenho
+  var cena = document.getElementById('cena'), ctx = cena.getContext('2d');
+  var tira = document.getElementById('tira'), ctxT = tira.getContext('2d');
+  var altFaixa = 40, W = 0, H = 0, dpr = 1, vista = { uMin: -300, uMax: 40 }, WT = 0, HT = 0;
+  function medir() {
+    dpr = Math.min(2, window.devicePixelRatio || 1);
+    W = cena.clientWidth;
+    vista = W < 640 ? { uMin: -110, uMax: 25 } : W < 1100 ? { uMin: -170, uMax: 30 } : { uMin: -210, uMax: 35 };
+    var sc = W / (vista.uMax - vista.uMin);
+    altFaixa = Math.round(Math.max(44, 3.6 * sc * 2.4));
+    H = 2 * altFaixa + Math.round(altFaixa * 0.35) + 2 * Math.round(altFaixa * 0.5);
+    cena.style.height = H + 'px';
+    cena.width = Math.round(W * dpr); cena.height = Math.round(H * dpr);
+    WT = tira.clientWidth; HT = 58;
+    tira.style.height = HT + 'px';
+    tira.width = Math.round(WT * dpr); tira.height = Math.round(HT * dpr);
+    desenhar();
+  }
+  function px(u) { return (u - vista.uMin) / (vista.uMax - vista.uMin) * W; }
+  function escala() { return W / (vista.uMax - vista.uMin); }
+
+  function corVel(v) { var k = v * 3.6; return k > 40 ? '#34D27B' : k >= 10 ? '#F2B705' : '#FF4D4D'; }
+
+  function desenharFaixa(sim, y0, alt, nome) {
+    var s = escala();
+    // pista
+    ctx.fillStyle = '#33373B'; ctx.fillRect(0, y0, W, alt);
+    ctx.strokeStyle = '#E8E8E8'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(0, y0 + 1); ctx.lineTo(W, y0 + 1); ctx.moveTo(0, y0 + alt - 1); ctx.lineTo(W, y0 + alt - 1); ctx.stroke();
+    // marcas de distância a cada 50 m
+    ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.font = '600 11px system-ui, "Segoe UI", sans-serif'; ctx.textAlign = 'center';
+    for (var m = Math.ceil(vista.uMin / 50) * 50; m <= vista.uMax; m += 50) {
+      ctx.fillRect(px(m) - 1, y0 + alt - 7, 2, 6);
+    }
+    // carros
+    var cy = y0 + alt / 2, larg = Math.max(7, Math.min(alt * 0.55, 1.9 * s)), comp = L * s;
+    var tF = sim.tFreada;
+    sim.carros.forEach(function (c, i) {
+      var xr = px(c.x), xl = xr - comp;
+      if (xr < -20 || xl > W + 20) return;
+      ctx.fillStyle = CORES[(i * 5 + 3) % CORES.length];
+      rr(xl, cy - larg / 2, comp, larg, Math.min(4, larg / 3)); ctx.fill();
+      ctx.fillStyle = 'rgba(20,24,28,.85)';
+      ctx.fillRect(xr - comp * 0.38, cy - larg * 0.34, comp * 0.16, larg * 0.68);
+      if (c.tipo === 'aviso') {
+        var atento = c.avisoEm !== null && sim.t >= c.avisoEm;
+        ctx.fillStyle = '#9B7BFF'; ctx.beginPath(); ctx.arc(xl + comp * 0.4, cy, Math.max(2.5, larg * 0.2), 0, 7); ctx.fill();
+        if (atento && sim.t < c.avisoEm + 1.5 && !reduz) {
+          var r = (sim.t - c.avisoEm) / 1.5;
+          ctx.strokeStyle = 'rgba(155,123,255,' + (1 - r) + ')'; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.arc(xl + comp * 0.4, cy, 4 + r * larg, 0, 7); ctx.stroke();
+        }
+      }
+      if (c.tipo === 'conectado') { ctx.fillStyle = '#2BC0D6'; rr(xl + comp * 0.15, cy - larg * 0.15, comp * 0.35, larg * 0.3, 2); ctx.fill(); }
+      if (c.a < -0.6 || (c.v < 0.3 && tF !== null)) {
+        ctx.fillStyle = '#FF3B3B';
+        ctx.fillRect(xl - 1, cy - larg / 2 + 1, 3, larg * 0.28); ctx.fillRect(xl - 1, cy + larg / 2 - 1 - larg * 0.28, 3, larg * 0.28);
+        if (!reduz) { ctx.fillStyle = 'rgba(255,59,59,.22)'; ctx.fillRect(xl - 8, cy - larg / 2, 8, larg); }
+      }
+      if (c.v < E.PADRAO.parado) {
+        ctx.strokeStyle = '#FF4D4D'; ctx.lineWidth = 2.5; rr(xl - 3, cy - larg / 2 - 3, comp + 6, larg + 6, 5); ctx.stroke();
+      }
+    });
+    // animal
+    if (tF !== null && sim.t - tF < 4) {
+      var p = (sim.t - tF) / 3.2;
+      var ax = px(12), ay = y0 - 10 + p * (alt + 20);
+      ctx.fillStyle = '#8A5A2B'; ctx.beginPath(); ctx.ellipse(ax, ay, 7, 5, Math.PI / 2, 0, 7); ctx.fill();
+      ctx.beginPath(); ctx.arc(ax, ay + 6, 3.2, 0, 7); ctx.fill();
+    }
+    // nome
+    ctx.textAlign = 'left'; ctx.font = '700 13px system-ui, "Segoe UI", sans-serif';
+    var tw = ctx.measureText(nome).width + 14;
+    ctx.fillStyle = 'rgba(20,22,25,.78)'; rr(8, y0 + 6, tw, 20, 5); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.fillText(nome, 15, y0 + 20);
+  }
+  function rr(x, y, w, h, r) { ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y, w, h, r) : ctx.rect(x, y, w, h); }
+
+  function desenhar() {
+    if (!est || !W) return;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.fillStyle = '#3F5A3A'; ctx.fillRect(0, 0, W, H); // acostamento com grama
+    var alt = altFaixa, gap = Math.round(altFaixa * 0.35);
+    var y1 = Math.round(H / 2 - alt - gap / 2), y2 = Math.round(H / 2 + gap / 2);
+    ctx.fillStyle = '#6E7378'; ctx.fillRect(0, y1 + alt, W, gap); // canteiro
+    desenharFaixa(est.hoje, y1, alt, 'Hoje');
+    desenharFaixa(est.outra, y2, alt, CENARIOS[cfg.cenario].nome);
+    // HUD
+    ctx.font = '600 12px ui-monospace, Consolas, monospace'; ctx.textAlign = 'right';
+    var tx = W < 640 ? 'Câmera 2' : 'Câmera 2, rodovia simulada';
+    ctx.fillStyle = 'rgba(0,0,0,.55)'; var hw = ctx.measureText(tx + '   ● 00:00,0').width + 16; rr(W - hw - 8, 6, hw, 20, 4); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.fillText(tx + '   ● ' + relogio(est.hoje.t), W - 16, 20);
+    desenharTira();
+  }
+  function relogio(t) { var m = Math.floor(t / 60), s = t - m * 60; return (m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + fmt(s, 1); }
+
+  function desenharTira() {
+    ctxT.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctxT.clearRect(0, 0, WT, HT);
+    var uMin = -1100, uMax = 120;
+    function tx(u) { return (u - uMin) / (uMax - uMin) * WT; }
+    ctxT.fillStyle = 'rgba(128,128,128,.18)'; ctxT.fillRect(tx(vista.uMin), 0, tx(vista.uMax) - tx(vista.uMin), HT);
+    [[est.hoje, 16], [est.outra, 42]].forEach(function (par) {
+      ctxT.fillStyle = 'rgba(128,128,128,.35)'; ctxT.fillRect(0, par[1] - 1, WT, 2);
+      par[0].carros.forEach(function (c) {
+        var x = tx(c.x); if (x < -4 || x > WT + 4) return;
+        ctxT.fillStyle = corVel(c.v); ctxT.fillRect(x - 2.5, par[1] - 6, 5, 12);
+      });
+    });
+  }
+
+  // ------------------------------------------------------------ simulação e painel
+  function noFimDaCamera(sim) { return sim.carros.every(function (c) { return c.x > vista.uMax + 10; }); }
+  function avancar(seg) {
+    var dt = est.hoje.dt;
+    est.acum += seg;
+    while (est.acum >= dt) {
+      est.acum -= dt;
+      est.hoje.passo(); est.outra.passo();
+      eventos();
+      if ((noFimDaCamera(est.hoje) && noFimDaCamera(est.outra)) || est.hoje.terminou()) { terminar(); return; }
+    }
+  }
+  function contar(sim) {
+    var n = 0, vmin = 99;
+    sim.carros.forEach(function (c, i) { if (i === 0) return; if (c.parou) n++; if (c.vMin < vmin) vmin = c.vMin; });
+    return { n: n, vmin: vmin };
+  }
+  function eventos() {
+    var h = est.hoje, o = est.outra, M = est.marcos, t = h.t;
+    if (!M.freada && h.tFreada !== null) { M.freada = 1; narrar('Um animal cruza. O primeiro carro freia forte: de 54 para 11 km/h.', t); }
+    if (!M.segundo && h.tFreada !== null && h.carros[1].a < -0.6) { M.segundo = 1; narrar('Hoje: o segundo motorista só começa a frear ' + fmt(t - h.tFreada, 1) + ' s depois.', t); }
+    if (!M.aviso && o.carros.some(function (c) { return c.avisoEm !== null && t >= c.avisoEm; })) { M.aviso = 1; narrar('Faixa de baixo: o aviso "freada à frente" toca nos celulares.', t); }
+    var ch = contar(h), co = contar(o);
+    if (!M.parada && ch.n > 0) { M.parada = 1; var q = 0; h.carros.forEach(function (c, i) { if (i && c.parou && !q) q = i; }); narrar('Hoje: o ' + (q + 1) + 'º carro da fila já parou. O animal nem está mais lá.', t); }
+    if (!M.dez && ch.n >= 10) { M.dez = 1; narrar('Hoje: 10 carros parados. A parada anda para trás na fila.', t); }
+    if (!M.retoma && h.fasePrimeiro === 'retomando') { M.retoma = 1; narrar('O primeiro carro já voltou a acelerar.', t); }
+    est.ch = ch; est.co = co;
+  }
+  function terminar() {
+    est.fase = 'fim';
+    var rh = est.res.hoje, ro = est.res.outra;
+    narrar('Fim. Hoje pararam ' + rh.paradas + ' carros; ' + CENARIOS[cfg.cenario].nome.toLowerCase() + ': ' + ro.paradas + '.', est.hoje.t);
+    document.getElementById('atrasoTexto').innerHTML = '<strong>Tempo perdido pela fila inteira</strong> (comparado com a mesma fila sem o animal): hoje ' + fmt(rh.atrasoTotal / 60, 1) + ' min; ' + CENARIOS[cfg.cenario].nome.toLowerCase() + ' ' + fmt(ro.atrasoTotal / 60, 1) + ' min.';
+    atualizarPainel();
+  }
+  function atualizarPainel() {
+    var ch = est.ch || contar(est.hoje), co = est.co || contar(est.outra);
+    document.getElementById('nHoje').textContent = ch.n;
+    document.getElementById('nOutra').innerHTML = co.n + (co.n < ch.n ? '<small class="ganho">' + (ch.n - co.n) + ' a menos</small>' : '');
+    document.getElementById('vHoje').textContent = kmh(Math.min(ch.vmin, 15)) + ' km/h';
+    document.getElementById('vOutra').textContent = kmh(Math.min(co.vmin, 15)) + ' km/h';
+    var bt = document.getElementById('btPrincipal');
+    bt.textContent = est.fase === 'parado' ? 'Soltar o animal' : est.fase === 'rodando' ? 'Pausar' : est.fase === 'pausado' ? 'Continuar' : 'Repetir com os mesmos motoristas';
+    document.getElementById('relogioTexto').textContent = est.fase === 'parado' ? 'Trânsito andando a 54 km/h' : est.fase === 'fim' ? 'Terminou' : 'Simulação: ' + fmt(est.hoje.t, 0) + ' s';
+  }
+
+  var ultimo = null, ultPainel = 0, quadroPedido = false;
+  // Só pede quadros enquanto roda; parado, pausado ou no fim, desenha uma vez e para.
+  function pedirQuadro() {
+    if (!quadroPedido) { quadroPedido = true; requestAnimationFrame(quadro); }
+  }
+  function quadro(ts) {
+    quadroPedido = false;
+    if (est.fase === 'rodando') {
+      var dtr = ultimo === null ? 0 : Math.min(0.1, (ts - ultimo) / 1000);
+      avancar(dtr * cfg.vel);
+      if (ts - ultPainel > 150) { ultPainel = ts; atualizarPainel(); }
+    }
+    desenhar();
+    if (est.fase === 'rodando') { ultimo = ts; pedirQuadro(); }
+    else { ultimo = null; atualizarPainel(); }
+  }
+
+  // ------------------------------------------------------------ controles
+  document.getElementById('btPrincipal').addEventListener('click', function () {
+    if (est.fase === 'parado') est.fase = 'rodando';
+    else if (est.fase === 'rodando') est.fase = 'pausado';
+    else if (est.fase === 'pausado') est.fase = 'rodando';
+    else { novaRodada(); est.fase = 'rodando'; }
+    atualizarPainel();
+    pedirQuadro();
+  });
+  document.getElementById('btRecomecar').addEventListener('click', function () { novaRodada(); desenhar(); });
+  document.getElementById('btOutros').addEventListener('click', function () { cfg.semente = 1 + Math.floor(Math.random() * 9999); novaRodada(); desenhar(); });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-cenario]'), function (b) {
+    b.addEventListener('click', function () {
+      cfg.cenario = b.dataset.cenario;
+      document.querySelectorAll('[data-cenario]').forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
+      novaRodada(); desenhar();
+    });
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-vel]'), function (b) {
+    b.addEventListener('click', function () {
+      cfg.vel = +b.dataset.vel;
+      document.querySelectorAll('[data-vel]').forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
+    });
+  });
+  document.addEventListener('keydown', function (e) {
+    // Espaço só vale com o foco na página ou na cena, nunca em controles.
+    if (e.code !== 'Space' || /^(INPUT|BUTTON|SUMMARY|A|SELECT|TEXTAREA)$/.test(e.target.tagName)) return;
+    if (e.target !== document.body && e.target !== cena) return;
+    e.preventDefault(); document.getElementById('btPrincipal').click();
+  });
+
+  novaRodada();
+  if (window.ResizeObserver) new ResizeObserver(medir).observe(cena); else window.addEventListener('resize', medir);
+  medir();
+  if (location.hash === '#teste') window.__teste = { get est() { return est; }, avancar: function (s) { if (est.fase === 'parado') est.fase = 'rodando'; avancar(s); atualizarPainel(); desenhar(); } };
+})();
+</script>
+</body>
+</html>

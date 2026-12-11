@@ -1,0 +1,10 @@
+.env
+.env.*
+dados-brutos/
+*.mp4
+*.mov
+node_modules/
+__pycache__/
+*.log
+.DS_Store
+Thumbs.db

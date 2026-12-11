@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tempo fantasma no trânsito: o que é, o que os dados mostram e o que dá para fazer</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<link rel="stylesheet" href="comum.css">
+<style>
+  .cartoes { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; margin: 22px 0 8px; }
+  .cartao { background: var(--cartao); border: 1px solid var(--linha); border-radius: 10px; padding: 18px; text-decoration: none; display: block; }
+  a.cartao:hover { border-color: var(--tinta-suave); }
+  .cartao h3 { margin: 0 0 6px; font-size: 1.2rem; font-weight: 800; }
+  .cartao p { margin: 0; color: var(--tinta-suave); }
+  .cartao .ir { display: inline-block; margin-top: 10px; font-weight: 800; color: var(--ambar-texto); }
+  .bloco { margin-top: 52px; max-width: 900px; }
+  .bloco > p { max-width: 70ch; }
+  table.dados { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; margin: 10px 0 6px; }
+  table.dados th, table.dados td { text-align: left; padding: 9px 10px 9px 0; border-bottom: 1px solid var(--linha); vertical-align: top; }
+  table.dados th { font-size: .85rem; color: var(--tinta-suave); font-weight: 600; }
+  table.dados td.n { white-space: nowrap; font-weight: 700; }
+  table.dados td.n.longo { white-space: normal; }
+  .grandes { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; margin: 14px 0; }
+  .grandes div { background: var(--cartao); border: 1px solid var(--linha); border-radius: 8px; padding: 14px; }
+  .grandes b { display: block; font-size: 2rem; font-weight: 800; line-height: 1.1; }
+  .grandes span { color: var(--tinta-suave); font-size: .95rem; }
+  .degraus { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 12px; }
+  .degraus li { background: var(--cartao); border: 1px solid var(--linha); border-left: 6px solid var(--violeta); border-radius: 8px; padding: 14px 16px; }
+  .degraus li:nth-child(2) { border-left-color: var(--ciano); }
+  .degraus li:nth-child(3) { border-left-color: var(--verde-sinal); }
+  .degraus b { display: block; font-size: 1.08rem; }
+  .fonte { font-size: .85rem; color: var(--tinta-suave); }
+  @media (max-width: 700px) { table.dados { font-size: .92rem; } }
+</style>
+</head>
+<body>
+<nav class="topo" aria-label="Páginas do projeto">
+  <a href="mapa.html">Mapa</a>
+  <a href="inicio.html" aria-current="page">Início</a>
+  <a href="cruzamento.html">No semáforo</a>
+  <a href="duas-vias.html">No cruzamento</a>
+  <a href="estrada.html">Na estrada</a>
+  <a href="camera.html">Câmera real</a>
+  <a href="index.html">Versão técnica</a>
+</nav>
+<main class="pagina">
+  <h1>Tempo fantasma: a demora que ninguém vê no trânsito</h1>
+  <p class="abertura">Cada motorista só reage depois de ver o carro da frente. No semáforo, cada um demora cerca de 1 s para andar depois do da frente. Na estrada, uma freada vira parada alguns carros atrás. Ninguém fez nada errado, mas a fila perde tempo, e às vezes alguém bate. Este projeto estuda essa demora com dados reais e simulação, e testa se avisar os motoristas ou ligar os carros entre si resolve.</p>
+
+  <div class="cartoes">
+    <a class="cartao" href="cruzamento.html">
+      <h3>No semáforo</h3>
+      <p>O sinal abre e a fila demora a andar. Veja dois grupos dos mesmos motoristas, um com ajuda e outro sem.</p>
+      <span class="ir">Ver a cena</span>
+    </a>
+    <a class="cartao" href="estrada.html">
+      <h3>Na estrada</h3>
+      <p>Um animal cruza, um carro freia e, pouco depois, a fila inteira para. Veja a freada passar de carro em carro.</p>
+      <span class="ir">Ver a cena</span>
+    </a>
+  </div>
+
+  <section class="bloco" aria-labelledby="t-real">
+    <h2 id="t-real">O que acontece nas rodovias de verdade</h2>
+    <p>Duas fontes abertas, analisadas por scripts do projeto (<code>analises/</code>):</p>
+    <div class="grandes">
+      <div><b>19,4%</b><span>dos acidentes nas rodovias federais em 2024 e 2025 foram batidas traseiras: 28.328 batidas e 1.318 mortos (PRF)</span></div>
+      <div><b>68%</b><span>das batidas traseiras tiveram como causa registrada: não manter distância, não reagir ou reagir tarde (PRF)</span></div>
+      <div><b>749</b><span>das 907 batidas traseiras nas rodovias federais do ES foram na BR-101 (PRF, 2024 e 2025)</span></div>
+      <div><b>1,0 s</b><span>é o tempo típico (mediana) entre o carro da frente frear e o de trás começar a frear (I-80, EUA, 12.663 casos)</span></div>
+      <div><b>22 km/h</b><span>é a velocidade da onda de freada, que anda para trás, contra o trânsito (I-80, EUA)</span></div>
+      <div><b>40%</b><span>dos carros que passaram a mais de 30 km/h quase pararam no mesmo trecho de 500 m (I-80, EUA)</span></div>
+    </div>
+    <p class="fonte">PRF: dados abertos de acidentes, agrupados por ocorrência, baixados em 10/12/2026. A causa é a que o policial registrou: mostra o tamanho do problema, mas não prova que um aviso evitaria cada caso. I-80: base NGSIM do Departamento de Transportes dos EUA (CC BY-SA 3.0), trajetórias filmadas em 2005, uma faixa, cerca de 500 m. Não é o Brasil. As concessionárias brasileiras monitoram as rodovias 24 horas por dia, mas não publicam os dados brutos de câmera e radar. Conseguir esses dados é um pedido de parceria do plano.</p>
+  </section>
+
+  <section class="bloco" aria-labelledby="t-como">
+    <h2 id="t-como">Como a informação chegaria até o motorista</h2>
+    <p>O sistema funciona como uma conversa entre os carros: cada um conta o que acabou de fazer (freou, andou, o sinal abriu). Ninguém recebe ordem.</p>
+    <div class="rolagem"><table class="dados">
+      <thead><tr><th scope="col">O que é captado</th><th scope="col">Onde</th><th scope="col">Quanto demora para chegar</th></tr></thead>
+      <tbody>
+        <tr><td>Sinal abriu (fase e tempo do semáforo)</td><td>Controlador do semáforo, pela central da prefeitura</td><td class="n longo">cerca de 36 ms pela nuvem; 1 ms por rádio direto (teste em rua, EUA)</td></tr>
+        <tr><td>O carro da frente andou ou freou forte</td><td>GPS e acelerômetro do celular, ou sensores do próprio carro</td><td class="n longo">cerca de 75 a 82 ms de ida pela rede celular no Brasil (estimativa a partir de 150 a 164 ms de ida e volta)</td></tr>
+        <tr><td>Freada à frente, para carros conectados</td><td>Rádio entre carros (V2X, 5,9 GHz), que já existe em carros novos no exterior</td><td class="n longo">milissegundos</td></tr>
+        <tr><td>Onde está cada carro</td><td>GPS do celular</td><td class="n longo">erra de 2,5 a 4 m na cidade, quase um carro inteiro</td></tr>
+      </tbody>
+    </table></div>
+    <p>Para comparar: um motorista leva cerca de 1 s para reagir. A rede é bem mais rápida que isso. O ponto fraco é a precisão do GPS, que nem sempre sabe se o carro da frente está na sua faixa.</p>
+  </section>
+
+  <section class="bloco" aria-labelledby="t-degraus">
+    <h2 id="t-degraus">Três degraus, do celular ao piloto automático</h2>
+    <p>O app não dirige o carro. O caminho tem três degraus, e cada um depende do anterior:</p>
+    <ol class="degraus">
+      <li><b>1. Aviso no celular, para os carros de hoje.</b> Com o celular no suporte e som, ele avisa "o sinal abriu", "o carro da frente andou" ou "freada à frente". Só conta o que já aconteceu, e quem decide é o motorista. Mexer no celular dirigindo é infração gravíssima (CTB, art. 252); o aviso precisa funcionar sem toque.</li>
+      <li><b>2. Carro com piloto automático adaptativo e conectado.</b> Muitos carros novos já freiam e aceleram sozinhos para manter distância (o ACC). Se esse carro receber pela rede a freada de quem está vários carros à frente, ele freia mais cedo e mais suave. Você define o destino e o carro cuida da velocidade. Isso precisa da montadora: o celular não comanda o carro.</li>
+      <li><b>3. Todos conectados.</b> Quando quase todos conversam, a fila anda como um bloco, e a freada fantasma praticamente some. Na simulação, nenhum carro para.</li>
+    </ol>
+    <p class="fonte">Cuidados que o estudo levanta: o pedestre continua com preferência (CTB, arts. 70 e 214), então o aviso nunca diz "pode ir". Uma mensagem falsa pode enganar um carro, por isso as mensagens precisam de assinatura, e o carro precisa de um modo seguro quando a rede cai. Os pilotos automáticos de hoje às vezes aumentam a onda em vez de amortecer: num teste, uma oscilação de 6 mph virou 25 mph no fim da fila.</p>
+  </section>
+
+  <section class="bloco" aria-labelledby="t-sim">
+    <h2 id="t-sim">O que a simulação mostra, em 200 filas diferentes</h2>
+    <div class="rolagem"><table class="dados">
+      <thead><tr><th scope="col">Cenário</th><th scope="col">Semáforo: carros por verde de 30 s</th><th scope="col">Estrada: carros que param (de 39)</th><th scope="col">Estrada: atraso por carro</th></tr></thead>
+      <tbody>
+        <tr><td>Hoje</td><td class="n">14,5</td><td class="n">36,9</td><td class="n">26,6 s</td></tr>
+        <tr><td>Aviso no celular para todos</td><td class="n">15,0 (+0,5)</td><td class="n">8,9</td><td class="n">15,3 s</td></tr>
+        <tr><td>Proposto: aviso para todos e 1 em cada 4 conectado</td><td class="n">15,6 (+1,2)</td><td class="n">0,0</td><td class="n">11,8 s</td></tr>
+        <tr><td>Metade conectados</td><td class="n">16,8 (+2,3)</td><td class="n">0,4</td><td class="n">12,0 s</td></tr>
+        <tr><td>Todos conectados</td><td class="n">20,0 (+5,5)</td><td class="n">0,0</td><td class="n">8,8 s</td></tr>
+      </tbody>
+    </table></div>
+    <p><strong>Leitura honesta:</strong> no semáforo, o aviso sozinho ganha pouco, cerca de meio carro por verde. Quase todo esse ganho supõe que o app tira a distração, e isso ainda precisa ser testado com gente. Na estrada, o efeito é bem maior: o aviso evita a maior parte das paradas. Com carros conectados, o ganho vem tanto de reagir rápido quanto de saber o que acontece vários carros à frente.</p>
+    <p class="fonte">Simulação: 20 carros no semáforo, 17% deles no celular, e 40 carros na estrada a 54 km/h. Na estrada, o tempo de reação do modelo bate com a I-80, e a onda do modelo anda a cerca de 17 km/h, contra 22 km/h medidos. Gerado por <code>node analises/cenarios.js</code>.</p>
+  </section>
+
+  <section class="bloco" aria-labelledby="t-priv">
+    <h2 id="t-priv">Privacidade e segurança</h2>
+    <p>Bastam 4 pontos de localização para identificar 95% das pessoas numa base de trajetos. Por isso o projeto usa só dados agregados, como "quantos carros passaram e com que demora", e identificadores que trocam o tempo todo. Não guarda placa, rosto nem trajeto de ninguém. Multa por velocidade média entre dois radares não vale no Brasil, então o "guarda que só vê a média" serve para estudar o trânsito, não para multar.</p>
+  </section>
+
+  <section class="bloco" aria-labelledby="t-lim">
+    <h2 id="t-lim">Limites e próximos passos</h2>
+    <p>Tudo aqui é estudo e simulação. Nenhum número foi medido com o aviso numa rua de verdade, e ninguém no mundo publicou essa medição. O próximo passo barato é cronometrar 30 ciclos de semáforo num cruzamento da Grande Vitória, sem placa nem rosto, e comparar com o simulador. Para a estrada, o passo é pedir a uma concessionária os dados agregados de radar da BR-101.</p>
+    <p class="limites">Estudo completo, plano e fontes ficam nos documentos do projeto (<code>docs/ESTUDO.md</code>, <code>docs/PLANO.md</code>), com cada dado marcado como confirmado, estimativa ou hipótese.</p>
+  </section>
+
+  <p class="aviso-sim" id="avisoSim">Simulação: carros desenhados por computador. Mostra o efeito do modelo, não mede o trânsito real.</p>
+</main>
+</body>
+</html>

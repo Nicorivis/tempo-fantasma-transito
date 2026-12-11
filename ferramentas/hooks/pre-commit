@@ -1,0 +1,23 @@
+#!/bin/sh
+# Procura senhas, chaves e tokens no que vai entrar no commit, com o Gitleaks.
+# Ligado por: git config core.hooksPath ferramentas/hooks
+# Não grava relatório: a versão 8.30.1 tem um alerta de segurança sobre o arquivo de relatório.
+
+GITLEAKS="${GITLEAKS:-$LOCALAPPDATA/Programs/gitleaks/gitleaks.exe}"
+if [ ! -x "$GITLEAKS" ]; then
+  GITLEAKS="$(command -v gitleaks 2>/dev/null)"
+fi
+
+if [ -z "$GITLEAKS" ] || [ ! -x "$GITLEAKS" ]; then
+  echo "Commit bloqueado: o Gitleaks não foi encontrado."
+  echo "Instale a versão oficial em %LOCALAPPDATA%\\Programs\\gitleaks ou defina a variável GITLEAKS."
+  exit 1
+fi
+
+if ! "$GITLEAKS" git --pre-commit --staged --redact --no-banner --verbose; then
+  echo ""
+  echo "Commit bloqueado: o Gitleaks achou o que parece uma senha, chave ou token."
+  echo "Tire o segredo do arquivo (use o .env, que não vai para o Git) e tente de novo."
+  echo "Se for um alarme falso, registre o motivo no Caderno antes de pular a checagem."
+  exit 1
+fi

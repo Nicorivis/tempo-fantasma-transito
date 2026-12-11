@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tempo fantasma: no cruzamento, sair mais cedo pode encontrar quem avançou o vermelho</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<link rel="stylesheet" href="comum.css">
+<style>
+  .dupla { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; margin-top: 20px; }
+  .lado-cena { background: var(--cartao); border: 1px solid var(--linha); border-radius: 10px; overflow: hidden; }
+  .lado-cena h3 { margin: 0; padding: 10px 14px 4px; font-size: 1rem; }
+  .lado-cena h3 small { display: block; font-weight: 400; color: var(--tinta-suave); font-size: .85rem; }
+  .lado-cena canvas { display: block; width: 100%; height: auto; background: #23272B; }
+  .folga { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; padding: 10px 14px 12px; font-size: .92rem; }
+  .folga dt { color: var(--tinta-suave); }
+  .folga dd { margin: 0; font-variant-numeric: tabular-nums; }
+  .folga dd.alerta { color: var(--vermelho-texto); font-weight: 700; }
+  .fita2 { position: relative; height: 54px; margin: 0 14px 12px; border-top: 1px solid var(--linha); }
+  .fita2 .eixo { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--linha); }
+  .fita2 .eixo span { position: absolute; bottom: -2px; left: 3px; font-size: .7rem; color: var(--tinta-suave); white-space: nowrap; }
+  .fita2 .ocupa { position: absolute; height: 12px; border-radius: 6px; }
+  .fita2 .ocupa.b { top: 8px; background: var(--vermelho-sinal); }
+  .fita2 .ocupa.a { top: 24px; background: var(--ambar); }
+  .fita2 .agora { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--tinta); }
+  .tabela-risco td.n { text-align: right; font-variant-numeric: tabular-nums; }
+  .tabela-risco tr.grupo-linha td { font-weight: 700; padding-top: 14px; }
+  :root { --vermelho-texto: light-dark(#B3261E, #FF7A72); }
+  .narracao-cruz { margin-top: 14px; min-height: 0; }
+  .narracao-cruz ol { min-height: 9.5em; }
+  /* celular: as duas cenas continuam lado a lado, para comparar e achar o Tocar sem rolar muito */
+  @media (max-width: 820px) {
+    .dupla { gap: 8px; }
+    .lado-cena h3 { padding: 8px 8px 2px; font-size: .9rem; }
+    .lado-cena h3 small { font-size: .75rem; }
+    .folga { grid-template-columns: minmax(0, 1fr); gap: 0; padding: 8px; font-size: .8rem; }
+    .folga dd { margin-bottom: 6px; }
+    .fita2 { margin: 0 8px 10px; }
+    .fita2 .eixo span { font-size: .6rem; }
+    .fita2 .eixo:nth-child(even) span { display: none; }
+    .narracao-cruz ol { min-height: 0; }
+  }
+</style>
+</head>
+<body>
+<nav class="topo" aria-label="Páginas do projeto">
+  <a href="mapa.html">Mapa</a>
+  <a href="inicio.html">Início</a>
+  <a href="cruzamento.html">No semáforo</a>
+  <a href="duas-vias.html" aria-current="page">No cruzamento</a>
+  <a href="estrada.html">Na estrada</a>
+  <a href="camera.html">Câmera real</a>
+  <a href="index.html">Versão técnica</a>
+</nav>
+<main class="pagina">
+  <h1>No cruzamento, sair mais cedo pode encontrar quem avançou o vermelho</h1>
+  <p class="abertura">Quando o seu sinal abre, o da outra via acabou de fechar. Às vezes alguém de lá passa atrasado. A demora do primeiro carro da fila é, sem querer, uma folga contra esse motorista. Compare os dois lados: os mesmos motoristas e o mesmo carro avançando o vermelho. O lado direito recebe ajuda para sair mais rápido.</p>
+
+  <div class="dupla">
+    <section class="lado-cena" aria-labelledby="t-hoje">
+      <h3 id="t-hoje">Hoje<small>motoristas sem ajuda</small></h3>
+      <canvas id="cenaHoje" width="520" height="440" tabindex="0" role="img" aria-label="Vista de cima do cruzamento sem ajuda. A fila sobe pela via vertical; o carro vermelho atravessa da esquerda para a direita."></canvas>
+      <div class="fita2" id="fitaHoje" aria-hidden="true"></div>
+      <dl class="folga" id="folgaHoje"></dl>
+    </section>
+    <section class="lado-cena" aria-labelledby="t-ajuda">
+      <h3 id="t-ajuda"><span id="nomeAjuda">Com aviso no celular</span><small id="descAjuda">sem regra para o 1º</small></h3>
+      <canvas id="cenaAjuda" width="520" height="440" tabindex="0" role="img" aria-label="Vista de cima do mesmo cruzamento com ajuda para a fila sair mais rápido."></canvas>
+      <div class="fita2" id="fitaAjuda" aria-hidden="true"></div>
+      <dl class="folga" id="folgaAjuda"></dl>
+    </section>
+  </div>
+  <p id="estadoVivo" class="so-leitor" aria-live="polite"></p>
+
+  <div class="narracao narracao-cruz">
+    <h3>O que está acontecendo</h3>
+    <ol id="narracao"></ol>
+    <p id="narracaoViva" class="so-leitor" aria-live="polite"></p>
+  </div>
+
+  <div class="controles">
+    <div class="grupo">
+      <button class="principal" id="btTocar" type="button">Tocar</button>
+      <button id="btRecomecar" type="button">Recomeçar</button>
+      <button id="btOutros" type="button">Outros motoristas</button>
+    </div>
+    <div class="grupo" role="group" aria-label="Ajuda do lado direito">
+      <span>Ajuda:</span>
+      <button type="button" data-cen="aviso" aria-pressed="true">Aviso no celular</button>
+      <button type="button" data-cen="todos" aria-pressed="false">Todos conectados</button>
+    </div>
+    <div class="grupo" role="group" aria-label="Regra para o primeiro da fila">
+      <span>Regra para o 1º da fila:</span>
+      <button type="button" data-regra="nenhuma" aria-pressed="true">Nenhuma</button>
+      <button type="button" data-regra="sem" aria-pressed="false">1º sem ajuda</button>
+      <button type="button" data-regra="espera" aria-pressed="false">Espera de 1,5 s</button>
+    </div>
+    <div class="grupo" role="group" aria-label="Velocidade da animação">
+      <span>Velocidade:</span>
+      <button type="button" data-vel="0.5" aria-pressed="false">0,5x</button>
+      <button type="button" data-vel="1" aria-pressed="true">1x</button>
+      <button type="button" data-vel="2" aria-pressed="false">2x</button>
+    </div>
+  </div>
+  <details open>
+    <summary>Quando o carro da outra via passa</summary>
+    <div class="ajustes">
+      <div>
+        <label for="avanco">Passa a linha dele <output id="oAvanco" for="avanco">3,0 s</output> depois que o sinal dele fechou</label>
+        <input type="range" id="avanco" min="0" max="5" step="0.1" value="3">
+        <small>Seu sinal abre 2 s depois que o dele fecha (vermelho geral). Quase todos os avanços acontecem nos 2 primeiros segundos; aqui você escolhe um atrasado para ver o encontro.</small>
+      </div>
+    </div>
+  </details>
+
+
+  <ul class="legenda" aria-label="Legenda">
+    <li><svg width="30" height="16" viewBox="0 0 30 16" aria-hidden="true"><rect x="1" y="2" width="28" height="12" rx="3" fill="#FF4D4D"/></svg>Carro que avançou o vermelho da outra via</li>
+    <li><svg width="30" height="16" viewBox="0 0 30 22" aria-hidden="true"><rect x="5" y="5" width="20" height="12" rx="3" fill="none" stroke="#F2B705" stroke-width="2.5"/></svg>1º da fila</li>
+    <li><svg width="30" height="16" viewBox="0 0 30 16" aria-hidden="true"><rect x="3" y="2" width="24" height="12" fill="rgba(242,183,5,.35)" stroke="#F2B705" stroke-dasharray="3 2"/></svg>Área onde as duas vias se cruzam</li>
+    <li><svg width="30" height="16" viewBox="0 0 30 16" aria-hidden="true"><rect x="1" y="2" width="28" height="12" rx="3" fill="#B9BDC2"/><circle cx="11" cy="8" r="3.2" fill="#9B7BFF"/></svg>Com aviso no celular</li>
+    <li><svg width="30" height="16" viewBox="0 0 30 16" aria-hidden="true"><rect x="1" y="2" width="28" height="12" rx="3" fill="#B9BDC2"/><rect x="6" y="6" width="10" height="4" rx="2" fill="#2BC0D6"/></svg>Carro conectado</li>
+    <li>Na fita: vermelho = carro da outra via na área; âmbar = 1º da fila na área</li>
+  </ul>
+
+  <section class="secao" aria-labelledby="t-200">
+    <div>
+      <h2 id="t-200">Em 200 filas com motoristas diferentes</h2>
+      <p id="riscoTexto">Calculando…</p>
+      <div class="rolagem">
+        <table class="placar tabela-risco" id="tabelaRisco">
+          <thead><tr><th scope="col">Cenário</th><th scope="col">Chance de conflito grave, se alguém avançar</th><th scope="col">Carros a mais por verde</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <p class="limites">Conflito grave: o 1º da fila entra na área menos de 1,5 s depois que o outro saiu, ou o contrário. A chance é por carro que avançou o vermelho, com 94% dos avanços nos 2 primeiros segundos. <span class="marca">Simulação. A distribuição dos avanços vem de um estudo de Sacramento lido só em trecho (nota 23)</span></p>
+    </div>
+    <div>
+      <h2 id="t-ver">O que a simulação mostra</h2>
+      <ol class="passos">
+        <li>Hoje, o 1º da fila leva cerca de 1 s para reagir e mais 3 s para chegar à área de conflito. Essa demora protege contra quem passa atrasado do outro lado.</li>
+        <li>Com todos conectados, o 1º recebe o verde pela rede e sai em 0,2 s. A fila inteira passa no verde, mas o risco de encontro fica perto de 4 vezes o de hoje.</li>
+        <li>Quase todo o ganho do aviso no celular vem do 1º carro, porque o aviso o tira do celular. Deixar só o 1º sem ajuda devolve a folga, mas perde a maior parte do ganho do aviso.</li>
+        <li>Uma espera mínima de 1,5 s para o 1º, contada do verde, mantém o ganho dos conectados inteiro e deixa o risco abaixo do de hoje. Com aviso, mantém cerca de metade do ganho. <span class="marca">Hipótese do projeto, testada só no modelo</span></li>
+      </ol>
+      <p class="limites"><strong>O que este modelo não tem:</strong> um carro só da outra via, sempre a 50 km/h e sem frear; uma faixa de cada lado; sem pedestres, motos ou conversões. A cauda real dos avanços pode ser mais longa (batidas por avanço têm mediana de 9 s no vermelho, nota 23). O número absoluto depende dessa escolha; a comparação entre cenários pesa mais. Nenhum estudo de rua mediu esse risco com aviso de verde (nota 23: não encontrado).</p>
+      <p class="limites">A fila sozinha no semáforo: <a href="cruzamento.html">No semáforo</a>. Gráficos técnicos: <a href="index.html">versão técnica</a>.</p>
+    </div>
+  </section>
+
+  <p class="aviso-sim" id="avisoSim"></p>
+</main>
+
+<script src="nucleo.js"></script>
+<script>
+(function () {
+  'use strict';
+  var TF = window.TempoFantasma;
+  var P = TF.PARAMETROS_PADRAO, C = P.cruzamento, L = P.geometria.comprimento;
+  document.getElementById('avisoSim').textContent = TF.AVISO;
+  var $ = function (id) { return document.getElementById(id); };
+  var fmt = function (v, c) { return v.toLocaleString('pt-BR', { minimumFractionDigits: c, maximumFractionDigits: c }); };
+  var reduz = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  var CEN = {
+    aviso: { nome: 'Com aviso no celular', op: { fracaoAviso: 1 } },
+    todos: { nome: 'Todos conectados', op: { fracaoConectados: 1 } }
+  };
+  var REGRA = {
+    nenhuma: { desc: 'sem regra para o 1º', op: {} },
+    sem: { desc: 'o 1º da fila fica sem ajuda', op: { primeiroSemAjuda: true } },
+    espera: { desc: 'o 1º não sai antes de 1,5 s do verde', op: { esperaMinimaPrimeiro: 1.5 } }
+  };
+  var CORES = ['#E9EAEA', '#B9BDC2', '#34588A', '#CFC8B6', '#62686F', '#7A8B5E', '#9A3434'];
+
+  // Endereço: ?cen=aviso|todos&regra=nenhuma|sem|espera&avanco=0..5
+  var q = new URLSearchParams(location.search);
+  function valido(obj, k, padrao) { return k && Object.prototype.hasOwnProperty.call(obj, k) ? k : padrao; }
+  var cfg = {
+    cen: valido(CEN, q.get('cen'), 'aviso'),
+    regra: valido(REGRA, q.get('regra'), 'nenhuma'),
+    avanco: (function (v) { v = Number(v); return isFinite(v) && v >= 0 && v <= 5 ? Math.round(v * 10) / 10 : 3; })(q.get('avanco') === null ? 3 : q.get('avanco')),
+    vel: 1,
+    semente: 34 // fila de exemplo: o 1º de hoje está no celular
+  };
+  function gravar() {
+    var u = new URL(location.href);
+    u.searchParams.set('cen', cfg.cen); u.searchParams.set('regra', cfg.regra); u.searchParams.set('avanco', String(cfg.avanco));
+    history.replaceState(null, '', u);
+  }
+
+  // ------------------------------------------------------------ rodada
+  var R = C.vermelhoGeral, vB = C.velocidadeAvanco;
+  var T_INI = -R - 1.5, T_FIM = 9;
+  var rod, t = T_INI, tocando = false;
+
+  function rodar(op) {
+    var o = Object.assign({ semente: cfg.semente, avancoEm: cfg.avanco }, op);
+    var r = TF.simularCruzamento(o);
+    var traj = TF.simularSemaforo(Object.assign({}, o, { N: 8, verde: T_FIM + 1, amostrarCada: 0.05 })).trajetorias;
+    return { r: r, traj: traj };
+  }
+  function novaRodada() {
+    rod = {
+      hoje: rodar({}),
+      ajuda: rodar(Object.assign({}, CEN[cfg.cen].op, REGRA[cfg.regra].op))
+    };
+    t = reduz ? T_FIM : T_INI;
+    $('nomeAjuda').textContent = CEN[cfg.cen].nome;
+    $('descAjuda').textContent = REGRA[cfg.regra].desc;
+    $('oAvanco').textContent = fmt(cfg.avanco, 1) + ' s';
+    preencher('Hoje', rod.hoje.r); preencher('Ajuda', rod.ajuda.r);
+    montarEventos();
+    desenharTudo();
+    $('estadoVivo').textContent = 'Hoje: ' + resumo(rod.hoje.r) + ' Com ajuda: ' + resumo(rod.ajuda.r);
+  }
+  // ------------------------------------------------------------ narração: eventos em ordem de tempo
+  var eventos = [], narr = [], proximo = 0;
+  function montarEventos() {
+    var h = rod.hoje.r, a = rod.ajuda.r, nome = CEN[cfg.cen].nome.toLowerCase();
+    var ev = [
+      [-R, 'O sinal da outra via fecha. Os dois ficam vermelhos por ' + fmt(R, 0) + ' s.'],
+      [h.avanco.passaLinha, 'O carro vermelho da outra via passa a linha dele ' + fmt(cfg.avanco, 1) + ' s depois de fechar.'],
+      [0, 'O seu sinal abre.'],
+      [h.carros[0].inicio, 'Hoje: o 1º da fila começa a andar' + (h.carros[0].distraido ? '; estava no celular.' : '.')],
+      [a.carros[0].inicio, nome.charAt(0).toUpperCase() + nome.slice(1) + ': o 1º da fila começa a andar.'],
+      [h.avanco.entra, 'O carro vermelho entra na área de cruzamento.'],
+      [h.avanco.sai, 'O carro vermelho sai da área.'],
+      [h.primeiro.entra, 'Hoje: o 1º entra na área. Folga de ' + fmt(h.pet, 2) + ' s' + (h.conflito ? ': conflito grave.' : '.')],
+      [a.primeiro.entra, nome.charAt(0).toUpperCase() + nome.slice(1) + ': o 1º entra na área. Folga de ' + fmt(a.pet, 2) + ' s' + (a.conflito ? ': conflito grave.' : '.')]
+    ];
+    // a ajuda começa no mesmo instante que hoje: junta as duas frases
+    if (Math.abs(h.carros[0].inicio - a.carros[0].inicio) < 0.05) { ev[3][1] = 'Os dois 1ºs começam a andar juntos.'; ev.splice(4, 1); }
+    eventos = ev.filter(function (e) { return e[0] >= T_INI && e[0] <= T_FIM; })
+      .sort(function (x, y) { return x[0] - y[0]; });
+    eventos.push([T_FIM, 'Fim. Folga hoje: ' + fmt(h.pet, 2) + ' s; ' + nome + ': ' + fmt(a.pet, 2) + ' s. Abaixo de 1,5 s é conflito grave.']);
+    zerarNarracao();
+  }
+  function zerarNarracao() {
+    narr = []; proximo = 0;
+    narrar('Aperte Tocar. O sinal da outra via ainda está amarelo.', null);
+    narrarAte(t);
+  }
+  function narrarAte(tt) {
+    while (proximo < eventos.length && eventos[proximo][0] <= tt + 1e-9) { narrar(eventos[proximo][1], eventos[proximo][0]); proximo++; }
+  }
+  function narrar(texto, tt) {
+    narr.unshift({ texto: texto, t: tt });
+    if (narr.length > 5) narr.length = 5;
+    var ol = $('narracao'); ol.innerHTML = '';
+    narr.forEach(function (n) {
+      var li = document.createElement('li');
+      if (n.t !== null) { var tm = document.createElement('time'); tm.textContent = (n.t < 0 ? '−' : '+') + fmt(Math.abs(n.t), 1) + ' s'; li.appendChild(tm); }
+      li.appendChild(document.createTextNode(n.texto));
+      ol.appendChild(li);
+    });
+    $('narracaoViva').textContent = texto;
+  }
+
+  function resumo(r) { return r.conflito ? 'conflito grave, folga de ' + fmt(r.pet, 2) + ' s.' : 'sem conflito, folga de ' + fmt(r.pet, 2) + ' s.'; }
+
+  function preencher(lado, r) {
+    var tipo = { humano: 'sem ajuda', aviso: 'com aviso', conectado: 'conectado' }[r.primeiro.tipo];
+    $('folga' + lado).innerHTML = '';
+    [['1º da fila', tipo + (r.carros[0].distraido ? ', no celular' : '')],
+     ['Começa a andar', fmt(r.carros[0].inicio, 1) + ' s depois do verde'],
+     ['Entra na área', fmt(r.primeiro.entra, 1) + ' s'],
+     ['O outro sai da área', fmt(r.avanco.sai, 1) + ' s'],
+     ['Folga', fmt(r.pet, 2) + ' s' + (r.conflito ? ': conflito grave (menos de 1,5 s)' : ': sem conflito')],
+     ['Passam no verde de 30 s', String(TF.simularCruzamento(Object.assign({}, lado === 'Hoje' ? {} : Object.assign({}, CEN[cfg.cen].op, REGRA[cfg.regra].op), { semente: cfg.semente })).cruzaram) + ' de 20']
+    ].forEach(function (p, i) {
+      var dt = document.createElement('dt'); dt.textContent = p[0];
+      var dd = document.createElement('dd'); dd.textContent = p[1];
+      if (i === 4 && r.conflito) dd.className = 'alerta';
+      $('folga' + lado).append(dt, dd);
+    });
+    // fita: de T_INI a T_FIM
+    var f = $('fita' + lado); f.innerHTML = '';
+    var pct = function (x) { return (100 * (x - T_INI) / (T_FIM - T_INI)) + '%'; };
+    [-2, 0, 2, 4, 6, 8].forEach(function (s) {
+      var e = document.createElement('div'); e.className = 'eixo'; e.style.left = pct(s);
+      var sp = document.createElement('span'); sp.textContent = s === 0 ? 'verde' : s + ' s'; e.append(sp); f.append(e);
+    });
+    function barra(cls, a, b) {
+      var e = document.createElement('div'); e.className = 'ocupa ' + cls;
+      var a1 = Math.max(T_INI, a), b1 = Math.min(T_FIM, b);
+      if (b1 <= a1) return;
+      e.style.left = pct(a1); e.style.width = (100 * (b1 - a1) / (T_FIM - T_INI)) + '%'; f.append(e);
+    }
+    barra('b', r.avanco.entra, r.avanco.sai);
+    barra('a', r.primeiro.entra, r.primeiro.sai);
+    var ag = document.createElement('div'); ag.className = 'agora'; f.append(ag);
+  }
+
+  // ------------------------------------------------------------ desenho
+  // Mundo em metros: "long" ao longo da via A (sobe na tela), "lat" ao longo da via B (para a direita).
+  // Linha de retenção de A em long = 0; a faixa de A ocupa lat 0 a 3,5. A faixa de B cruza em long 8 a 11,5.
+  var LONG_MIN = -24, LONG_MAX = 26, LAT_MIN = -22, LAT_MAX = 18;
+  var cache = {};
+  function desenhar(canvas, dados) {
+    var ctx = canvas.getContext('2d');
+    var W = canvas.width, H = canvas.height;
+    var k = Math.min(W / (LAT_MAX - LAT_MIN), H / (LONG_MAX - LONG_MIN));
+    var X = function (lat) { return (lat - LAT_MIN) * k + (W - (LAT_MAX - LAT_MIN) * k) / 2; };
+    var Y = function (lon) { return H - (lon - LONG_MIN) * k - (H - (LONG_MAX - LONG_MIN) * k) / 2; };
+    var chave = W + 'x' + H;
+    if (!cache[chave]) {
+      var fundo = document.createElement('canvas'); fundo.width = W; fundo.height = H;
+      var g = fundo.getContext('2d');
+      g.fillStyle = '#2E4A33'; g.fillRect(0, 0, W, H);
+      g.fillStyle = '#3A3E42';
+      g.fillRect(X(-3.5), 0, X(3.5) - X(-3.5), H); // via A, 2 faixas
+      var bA = C.distanciaA; // faixa de B (leste) em long 8..11,5; a outra em 11,5..15
+      g.fillRect(0, Y(bA + 7), W, Y(bA - 0.5) - Y(bA + 7)); // via B
+      g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineWidth = 2;
+      // linha de retenção de A
+      g.beginPath(); g.moveTo(X(0), Y(0)); g.lineTo(X(3.5), Y(0)); g.stroke();
+      // linha de retenção de B (lat = −distanciaB)
+      g.beginPath(); g.moveTo(X(-C.distanciaB), Y(bA)); g.lineTo(X(-C.distanciaB), Y(bA + 3.5)); g.stroke();
+      // faixas de pedestre
+      g.fillStyle = 'rgba(255,255,255,.55)';
+      for (var z = 0; z < 7; z++) g.fillRect(X(-3.5 + z), Y(6.5), k * 0.5, Y(2) - Y(6.5));
+      for (var w = 0; w < 7; w++) g.fillRect(X(-8 + 0.1), Y(bA + 0.25 + w), X(-4.5) - X(-8), k * 0.45);
+      // eixo das vias
+      g.setLineDash([k * 2, k * 2]); g.strokeStyle = 'rgba(242,183,5,.8)'; g.lineWidth = 1.5;
+      g.beginPath(); g.moveTo(X(0), Y(LONG_MIN)); g.lineTo(X(0), Y(0)); g.moveTo(X(0), Y(bA + 7)); g.lineTo(X(0), Y(LONG_MAX)); g.stroke();
+      g.beginPath(); g.moveTo(X(LAT_MIN), Y(bA + 3.5)); g.lineTo(X(-3.5), Y(bA + 3.5)); g.moveTo(X(3.5), Y(bA + 3.5)); g.lineTo(X(LAT_MAX), Y(bA + 3.5)); g.stroke();
+      g.setLineDash([]);
+      // área de conflito
+      g.fillStyle = 'rgba(242,183,5,.22)'; g.strokeStyle = '#F2B705'; g.setLineDash([4, 3]);
+      g.fillRect(X(0), Y(bA + 3.5), X(3.5) - X(0), Y(bA) - Y(bA + 3.5));
+      g.strokeRect(X(0), Y(bA + 3.5), X(3.5) - X(0), Y(bA) - Y(bA + 3.5));
+      g.setLineDash([]);
+      cache[chave] = fundo;
+    }
+    ctx.drawImage(cache[chave], 0, 0);
+
+    var r = dados.r;
+    // semáforos
+    function luz(lat, lon, cor) { ctx.fillStyle = '#111'; ctx.fillRect(X(lat) - 7, Y(lon) - 7, 14, 14); ctx.fillStyle = cor; ctx.beginPath(); ctx.arc(X(lat), Y(lon), 4.5, 0, 6.3); ctx.fill(); }
+    var verdeA = t >= 0;
+    luz(4.6, -0.5, verdeA ? '#34D27B' : '#FF4D4D');
+    luz(-C.distanciaB - 1, C.distanciaA - 1.2, t < -R ? '#F2B705' : '#FF4D4D');
+
+    // conflito: os dois dentro da área ao mesmo tempo
+    var aDentro = r.primeiro.entra <= t && t <= r.primeiro.sai, bDentro = r.avanco.entra <= t && t <= r.avanco.sai;
+    if (aDentro && bDentro) { ctx.fillStyle = 'rgba(255,77,77,.55)'; ctx.fillRect(X(0), Y(C.distanciaA + 3.5), X(3.5) - X(0), Y(C.distanciaA) - Y(C.distanciaA + 3.5)); }
+
+    // fila de A
+    var amostra = dados.traj[Math.max(0, Math.min(dados.traj.length - 1, Math.round(Math.max(0, t) / 0.05)))];
+    for (var i = amostra.x.length - 1; i >= 0; i--) {
+      var frente = amostra.x[i];
+      if (frente - L > LONG_MAX || frente < LONG_MIN) continue;
+      var tipo = r.carros[i].tipo;
+      carro(ctx, X(1.75), Y(frente - L / 2), 1.8 * k, L * k, true, CORES[i % CORES.length], tipo, i === 0);
+    }
+    // carro de B: passa a linha dele em −R + avanço
+    var latB = -C.distanciaB + vB * (t - r.avanco.passaLinha); // frente
+    if (latB - L < LAT_MAX && latB > LAT_MIN) carro(ctx, X(latB - L / 2), Y(C.distanciaA + 1.75), L * k, 1.8 * k, false, '#FF4D4D', 'humano', false);
+
+    // relógio
+    ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillRect(8, 8, 128, 24);
+    ctx.fillStyle = '#fff'; ctx.font = '600 13px ' + getComputedStyle(document.body).getPropertyValue('--mono');
+    ctx.fillText((t < 0 ? '−' : '+') + fmt(Math.abs(t), 1) + ' s do verde', 14, 25);
+  }
+  function carro(ctx, cx, cy, w, h, vertical, cor, tipo, primeiro) {
+    ctx.save(); ctx.translate(cx, cy);
+    ctx.fillStyle = 'rgba(0,0,0,.35)'; caixa(ctx, -w / 2 + 2, -h / 2 + 3, w, h, 4); ctx.fill();
+    ctx.fillStyle = cor; caixa(ctx, -w / 2, -h / 2, w, h, 4); ctx.fill();
+    ctx.fillStyle = 'rgba(20,24,28,.85)';
+    if (vertical) caixa(ctx, -w / 2 + 2, -h / 2 + h * 0.2, w - 4, h * 0.16, 2); else caixa(ctx, w / 2 - w * 0.36, -h / 2 + 2, w * 0.16, h - 4, 2);
+    ctx.fill();
+    if (tipo === 'aviso') { ctx.fillStyle = '#9B7BFF'; ctx.beginPath(); ctx.arc(0, h * 0.1, Math.min(w, h) * 0.22, 0, 6.3); ctx.fill(); }
+    if (tipo === 'conectado') { ctx.fillStyle = '#2BC0D6'; caixa(ctx, -w * 0.18, -h * 0.05, w * 0.36, h * 0.35, 2); ctx.fill(); }
+    if (primeiro) { ctx.strokeStyle = '#F2B705'; ctx.lineWidth = 2.5; caixa(ctx, -w / 2 - 3, -h / 2 - 3, w + 6, h + 6, 5); ctx.stroke(); }
+    ctx.restore();
+  }
+  function caixa(ctx, x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+
+  function desenharTudo() {
+    desenhar($('cenaHoje'), rod.hoje); desenhar($('cenaAjuda'), rod.ajuda);
+    var p = (100 * (t - T_INI) / (T_FIM - T_INI)) + '%';
+    document.querySelectorAll('.fita2 .agora').forEach(function (e) { e.style.left = p; });
+    if (eventos.length) narrarAte(t);
+  }
+
+  // tamanho do canvas acompanha a largura (nitidez em telas densas)
+  function medir() {
+    var dpr = Math.min(2, window.devicePixelRatio || 1);
+    ['cenaHoje', 'cenaAjuda'].forEach(function (id) {
+      var c = $(id), w = Math.round(c.clientWidth * dpr);
+      if (w && c.width !== w) { c.width = w; c.height = Math.round(w * 0.85); }
+    });
+    cache = {};
+    if (rod) desenharTudo();
+  }
+
+  // ------------------------------------------------------------ animação: só pede quadro enquanto toca
+  var ultimo = null, pedido = null;
+  function laco(agora) {
+    pedido = null;
+    if (!tocando) return;
+    if (ultimo !== null) t = Math.min(T_FIM, t + cfg.vel * (agora - ultimo) / 1000);
+    ultimo = agora;
+    desenharTudo();
+    if (t >= T_FIM) { parar(); return; }
+    pedido = requestAnimationFrame(laco);
+  }
+  function tocar() { if (t >= T_FIM) { t = T_INI; zerarNarracao(); } tocando = true; ultimo = null; $('btTocar').textContent = 'Pausar'; if (!pedido) pedido = requestAnimationFrame(laco); }
+  function parar() { tocando = false; $('btTocar').textContent = t >= T_FIM ? 'Tocar de novo' : 'Continuar'; }
+
+  $('btTocar').addEventListener('click', function () { tocando ? parar() : tocar(); });
+  $('btRecomecar').addEventListener('click', function () { parar(); t = T_INI; $('btTocar').textContent = 'Tocar'; zerarNarracao(); desenharTudo(); });
+  $('btOutros').addEventListener('click', function () { cfg.semente = 1 + Math.floor(Math.random() * 100000); parar(); novaRodada(); $('btTocar').textContent = 'Tocar'; });
+  function grupo(attr, chave) {
+    document.querySelectorAll('[data-' + attr + ']').forEach(function (b) {
+      b.setAttribute('aria-pressed', String(b.dataset[attr] === cfg[chave]));
+      b.addEventListener('click', function () {
+        cfg[chave] = b.dataset[attr];
+        document.querySelectorAll('[data-' + attr + ']').forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); });
+        parar(); novaRodada(); $('btTocar').textContent = 'Tocar'; gravar();
+      });
+    });
+  }
+  grupo('cen', 'cen'); grupo('regra', 'regra');
+  document.querySelectorAll('[data-vel]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      cfg.vel = Number(b.dataset.vel);
+      document.querySelectorAll('[data-vel]').forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); });
+    });
+  });
+  var inA = $('avanco'); inA.value = cfg.avanco;
+  inA.addEventListener('input', function () { $('oAvanco').textContent = fmt(Number(inA.value), 1) + ' s'; });
+  inA.addEventListener('change', function () { cfg.avanco = Number(inA.value); parar(); novaRodada(); $('btTocar').textContent = 'Tocar'; gravar(); });
+  document.addEventListener('keydown', function (e) {
+    if (e.code !== 'Space' || e.altKey || e.ctrlKey || e.metaKey) return;
+    var alvo = e.target;
+    if (alvo !== document.body && alvo.tagName !== 'CANVAS') return;
+    e.preventDefault(); tocando ? parar() : tocar();
+  });
+
+  // ------------------------------------------------------------ 200 filas (em lotes pequenos para não travar)
+  var LINHAS = [
+    ['Hoje', null, {}],
+    ['Aviso no celular', 'sem regra', { fracaoAviso: 1 }],
+    ['Aviso no celular', '1º sem ajuda', { fracaoAviso: 1, primeiroSemAjuda: true }],
+    ['Aviso no celular', 'espera de 1,5 s', { fracaoAviso: 1, esperaMinimaPrimeiro: 1.5 }],
+    ['Todos conectados', 'sem regra', { fracaoConectados: 1 }],
+    ['Todos conectados', '1º sem ajuda', { fracaoConectados: 1, primeiroSemAjuda: true }],
+    ['Todos conectados', 'espera de 1,5 s', { fracaoConectados: 1, esperaMinimaPrimeiro: 1.5 }]
+  ];
+  function calcular200() {
+    var TOTAL = 200, s = 0, soma = LINHAS.map(function () { return { p: 0, c: 0 }; });
+    function lote() {
+      var fim = Math.min(TOTAL, s + 3);
+      for (; s < fim; s++) {
+        LINHAS.forEach(function (l, i) {
+          var r = TF.simularCruzamento(Object.assign({ semente: 1000 + s }, l[2]));
+          soma[i].p += r.probConflito; soma[i].c += r.cruzaram;
+        });
+      }
+      $('riscoTexto').textContent = 'Calculando… ' + s + ' de ' + TOTAL + ' filas.';
+      if (s < TOTAL) { setTimeout(lote, 0); return; }
+      var base = soma[0];
+      var tb = $('tabelaRisco').tBodies[0]; tb.innerHTML = '';
+      var grupoAtual = null;
+      LINHAS.forEach(function (l, i) {
+        if (l[1] && l[0] !== grupoAtual) {
+          grupoAtual = l[0];
+          var g = tb.insertRow(); g.className = 'grupo-linha'; var c0 = g.insertCell(); c0.colSpan = 3; c0.textContent = l[0];
+        }
+        var tr = tb.insertRow();
+        var c1 = tr.insertCell(); c1.textContent = l[1] ? '  ' + l[1] : 'Hoje (sem ajuda)';
+        var rel = soma[i].p / base.p;
+        var c2 = tr.insertCell(); c2.className = 'n'; c2.textContent = (i === 0 ? '' : fmt(rel, 1) + ' vez' + (Math.abs(rel - 1) < 0.05 ? '' : 'es') + ' a de hoje; ') + fmt(1000 * soma[i].p / TOTAL, 1) + ' em mil';
+        var c3 = tr.insertCell(); c3.className = 'n'; c3.textContent = i === 0 ? fmt(soma[i].c / TOTAL, 1) + ' passam' : '+' + fmt((soma[i].c - base.c) / TOTAL, 1);
+      });
+      $('riscoTexto').textContent = 'Mesmos 200 grupos de motoristas em cada linha, 30 s de verde, 20 carros na fila, 17% no celular sem ajuda.';
+    }
+    lote();
+  }
+
+  // ------------------------------------------------------------ início
+  medir();
+  novaRodada();
+  if ('ResizeObserver' in window) new ResizeObserver(medir).observe($('cenaHoje'));
+  else window.addEventListener('resize', medir);
+  setTimeout(calcular200, 50);
+})();
+</script>
+</body>
+</html>

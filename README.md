@@ -1,0 +1,70 @@
+# Tempo fantasma no trânsito
+
+Quando o sinal abre, cada motorista espera o da frente andar para então reagir. Na estrada, uma freada
+vira onda e para a fila sem motivo aparente. Este projeto mede esse atraso em dados públicos e simula
+o que muda quando a informação chega antes: o aviso de que o sinal abriu e carros conectados.
+
+**Ver online, sem instalar nada:** https://nicorivis.github.io/tempo-fantasma-transito/
+
+> Simulação: carros desenhados por computador. Mostra o efeito do modelo, não mede o trânsito real.
+
+## O que o modelo mostra
+
+Fila de 20 carros, 30 s de verde, 20% dos motoristas distraídos (`docs/dados/cenarios.md`):
+
+| Cenário | Carros que passam por verde (média) | O 10º da fila sai aos |
+|---|---:|---:|
+| Hoje | 14,5 | 12,5 s |
+| Aviso para todos e 1 em cada 4 carros conectado | 15,6 | 10,1 s |
+| Todos conectados | 20,0 (a fila inteira) | 0,5 s |
+
+Na estrada (40 carros, o primeiro freia forte), hoje 37 de 39 carros chegam a parar; com aviso para
+todos e 1 em cada 4 conectado, nenhum para. Números do simulador, não medição.
+
+Contra dados reais:
+
+- **Rodovia I-80 (NGSIM):** a onda de freada anda para trás a 22 km/h (mediana medida); o modelo dá
+  17 km/h sem ter sido ajustado para isso.
+- **Semáforos de Atlanta e Los Angeles (NGSIM):** a tela `camera.html` redesenha filas reais de cima, ao
+  lado da mesma fila no simulador, com motoristas ajustados a cada fila.
+- **Acidentes (PRF, Infosiga SP, França, Alemanha, Reino Unido, EUA):** painel em `docs/painel/`.
+
+O sistema estudado nunca manda avançar: ele só avisa o que já aconteceu, e o motorista decide.
+
+## O que tem aqui
+
+- `simulador/`: páginas que abrem no navegador, sem instalar nada. Comece por `simulador/mapa.html`.
+  - `nucleo.js`: o modelo (IDM com tempos de reação medidos em estudos de rua).
+  - `camera.html`: filas reais do NGSIM, redesenhadas de cima, ao lado do simulado.
+  - `duas-vias.html`: cruzamento com a outra via e quem avança o vermelho.
+- `analises/`: scripts que leem bases públicas e geram `docs/dados/`.
+- `docs/painel/index.html`: painel com os dados reais.
+
+## Rodar
+
+Abra as páginas por um servidor local (algumas carregam arquivos `.js` da mesma pasta):
+
+```
+python -m http.server 8000
+```
+
+e abra `http://localhost:8000/`.
+
+Testes do modelo:
+
+```
+node --test simulador/*.test.js
+```
+
+Os scripts de `analises/` esperam as bases baixadas numa pasta `dados-brutos/` (fora do Git). Cada script diz
+de onde baixar.
+
+## Limites
+
+O modelo é calibrado com medições publicadas, mas o ajuste fino é escolha do projeto. Cada número no código
+traz a origem e a marcação (medido em rua, só trecho, estimativa, hipótese). Nada aqui é laudo nem medição
+oficial.
+
+## Licenças
+
+Código: MIT (`LICENSE`). Dados de terceiros: veja `DADOS.md`; alguns arquivos derivados seguem licença própria.

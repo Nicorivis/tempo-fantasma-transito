@@ -1,0 +1,1011 @@
+{
+ "sim_datasus": {
+  "brasil": {
+   "2010": {
+    "bicicleta": 1513,
+    "moto": 10825
+   },
+   "2011": {
+    "bicicleta": 1475,
+    "moto": 11433
+   },
+   "2012": {
+    "bicicleta": 1492,
+    "moto": 12480
+   },
+   "2013": {
+    "bicicleta": 1348,
+    "moto": 11983
+   },
+   "2014": {
+    "bicicleta": 1357,
+    "moto": 12604
+   },
+   "2015": {
+    "bicicleta": 1311,
+    "moto": 12066
+   },
+   "2016": {
+    "bicicleta": 1262,
+    "moto": 12036
+   },
+   "2017": {
+    "bicicleta": 1306,
+    "moto": 12154
+   },
+   "2018": {
+    "bicicleta": 1363,
+    "moto": 11435
+   },
+   "2019": {
+    "bicicleta": 1358,
+    "moto": 11182
+   },
+   "2020": {
+    "bicicleta": 1352,
+    "moto": 11853
+   },
+   "2021": {
+    "bicicleta": 1381,
+    "moto": 11942
+   },
+   "2022": {
+    "bicicleta": 1346,
+    "moto": 12058
+   },
+   "2023": {
+    "bicicleta": 1510,
+    "moto": 13477
+   },
+   "2024": {
+    "bicicleta": 1549,
+    "moto": 15459
+   },
+   "2025": {
+    "bicicleta": 1491,
+    "moto": 15799
+   },
+   "2026": {
+    "bicicleta": 788,
+    "moto": 8829
+   }
+  },
+  "es": {
+   "2010": {
+    "bicicleta": 19,
+    "moto": 315
+   },
+   "2011": {
+    "bicicleta": 12,
+    "moto": 363
+   },
+   "2012": {
+    "bicicleta": 23,
+    "moto": 364
+   },
+   "2013": {
+    "bicicleta": 26,
+    "moto": 309
+   },
+   "2014": {
+    "bicicleta": 19,
+    "moto": 289
+   },
+   "2015": {
+    "bicicleta": 24,
+    "moto": 290
+   },
+   "2016": {
+    "bicicleta": 27,
+    "moto": 272
+   },
+   "2017": {
+    "bicicleta": 27,
+    "moto": 328
+   },
+   "2018": {
+    "bicicleta": 22,
+    "moto": 223
+   },
+   "2019": {
+    "bicicleta": 21,
+    "moto": 210
+   },
+   "2020": {
+    "bicicleta": 37,
+    "moto": 226
+   },
+   "2021": {
+    "bicicleta": 46,
+    "moto": 304
+   },
+   "2022": {
+    "bicicleta": 35,
+    "moto": 277
+   },
+   "2023": {
+    "bicicleta": 36,
+    "moto": 322
+   },
+   "2024": {
+    "bicicleta": 41,
+    "moto": 476
+   },
+   "2025": {
+    "bicicleta": 49,
+    "moto": 506
+   },
+   "2026": {
+    "bicicleta": 13,
+    "moto": 263
+   }
+  },
+  "es_transporte": {
+   "2015": {
+    "moto": 290,
+    "outros": 150,
+    "total": 853
+   },
+   "2016": {
+    "moto": 272,
+    "outros": 151,
+    "total": 839
+   },
+   "2017": {
+    "moto": 328,
+    "outros": 94,
+    "total": 924
+   },
+   "2018": {
+    "moto": 223,
+    "outros": 197,
+    "total": 779
+   },
+   "2019": {
+    "moto": 210,
+    "outros": 243,
+    "total": 776
+   },
+   "2020": {
+    "moto": 226,
+    "outros": 299,
+    "total": 762
+   },
+   "2021": {
+    "moto": 304,
+    "outros": 90,
+    "total": 799
+   },
+   "2022": {
+    "moto": 277,
+    "outros": 186,
+    "total": 828
+   },
+   "2023": {
+    "moto": 322,
+    "outros": 111,
+    "total": 818
+   },
+   "2024": {
+    "moto": 476,
+    "outros": 32,
+    "total": 934
+   },
+   "2025": {
+    "moto": 506,
+    "outros": 46,
+    "total": 973
+   }
+  }
+ },
+ "fonte": "Infosiga SP (Detran-SP), dados de 13/11/2026, baixado em 11/12/2026",
+ "aviso": "Contagem própria de registros oficiais. 2026 vai até outubro e é parcial.",
+ "mortes_por_ano": {
+  "cidade_sp": {
+   "2015": {
+    "moto": 349,
+    "total": 1075,
+    "pedestre": 451,
+    "automovel": 156,
+    "bicicleta": 28,
+    "outros": 91
+   },
+   "2016": {
+    "moto": 306,
+    "total": 925,
+    "pedestre": 384,
+    "bicicleta": 25,
+    "automovel": 154,
+    "outros": 56
+   },
+   "2017": {
+    "outros": 35,
+    "total": 822,
+    "pedestre": 355,
+    "moto": 296,
+    "automovel": 100,
+    "bicicleta": 36
+   },
+   "2018": {
+    "moto": 349,
+    "total": 838,
+    "pedestre": 340,
+    "automovel": 108,
+    "bicicleta": 23,
+    "outros": 18
+   },
+   "2019": {
+    "moto": 297,
+    "total": 795,
+    "pedestre": 336,
+    "automovel": 101,
+    "bicicleta": 33,
+    "outros": 28
+   },
+   "2020": {
+    "moto": 291,
+    "total": 706,
+    "outros": 29,
+    "pedestre": 246,
+    "automovel": 106,
+    "bicicleta": 34
+   },
+   "2021": {
+    "moto": 314,
+    "total": 726,
+    "pedestre": 224,
+    "automovel": 108,
+    "bicicleta": 42,
+    "outros": 38
+   },
+   "2022": {
+    "moto": 414,
+    "total": 866,
+    "bicicleta": 30,
+    "automovel": 99,
+    "outros": 21,
+    "pedestre": 302
+   },
+   "2023": {
+    "automovel": 113,
+    "total": 933,
+    "pedestre": 353,
+    "moto": 404,
+    "bicicleta": 36,
+    "outros": 27
+   },
+   "2024": {
+    "automovel": 104,
+    "total": 1051,
+    "moto": 493,
+    "pedestre": 376,
+    "outros": 34,
+    "bicicleta": 44
+   },
+   "2025": {
+    "moto": 478,
+    "total": 1038,
+    "pedestre": 410,
+    "automovel": 88,
+    "outros": 27,
+    "bicicleta": 35
+   },
+   "2026": {
+    "outros": 22,
+    "total": 862,
+    "moto": 408,
+    "pedestre": 329,
+    "automovel": 75,
+    "bicicleta": 28
+   }
+  },
+  "resto_estado": {
+   "2015": {
+    "automovel": 1413,
+    "total": 5212,
+    "moto": 1514,
+    "pedestre": 1223,
+    "outros": 795,
+    "bicicleta": 267
+   },
+   "2016": {
+    "automovel": 1312,
+    "total": 4814,
+    "bicicleta": 324,
+    "moto": 1475,
+    "pedestre": 1097,
+    "outros": 606
+   },
+   "2017": {
+    "outros": 392,
+    "total": 4587,
+    "pedestre": 1164,
+    "moto": 1534,
+    "automovel": 1194,
+    "bicicleta": 303
+   },
+   "2018": {
+    "moto": 1490,
+    "total": 4398,
+    "pedestre": 1012,
+    "automovel": 1231,
+    "bicicleta": 350,
+    "outros": 315
+   },
+   "2019": {
+    "automovel": 1248,
+    "total": 4376,
+    "moto": 1556,
+    "pedestre": 959,
+    "bicicleta": 339,
+    "outros": 274
+   },
+   "2020": {
+    "outros": 312,
+    "total": 4137,
+    "moto": 1558,
+    "automovel": 1111,
+    "pedestre": 798,
+    "bicicleta": 358
+   },
+   "2021": {
+    "pedestre": 819,
+    "total": 4132,
+    "moto": 1630,
+    "automovel": 1084,
+    "bicicleta": 278,
+    "outros": 321
+   },
+   "2022": {
+    "automovel": 1196,
+    "total": 4579,
+    "moto": 1718,
+    "pedestre": 981,
+    "outros": 352,
+    "bicicleta": 332
+   },
+   "2023": {
+    "bicicleta": 324,
+    "total": 4557,
+    "moto": 1877,
+    "pedestre": 915,
+    "automovel": 1125,
+    "outros": 316
+   },
+   "2024": {
+    "automovel": 1262,
+    "total": 5119,
+    "moto": 2172,
+    "pedestre": 1014,
+    "bicicleta": 356,
+    "outros": 315
+   },
+   "2025": {
+    "pedestre": 968,
+    "total": 5091,
+    "automovel": 1217,
+    "moto": 2169,
+    "bicicleta": 375,
+    "outros": 362
+   },
+   "2026": {
+    "pedestre": 771,
+    "total": 4059,
+    "moto": 1836,
+    "outros": 267,
+    "automovel": 909,
+    "bicicleta": 276
+   }
+  }
+ },
+ "faixa_azul_por_via": [
+  {
+   "via": "Av. 23 de Maio",
+   "inicio": "01/2022",
+   "janela_meses": 36,
+   "janela_meses_sinistros": 36,
+   "mortes": [
+    8,
+    6
+   ],
+   "mortes_moto": [
+    2,
+    4
+   ],
+   "mortes_pedestre": [
+    4,
+    1
+   ],
+   "sinistros_vitima": [
+    424,
+    577
+   ],
+   "cidade_mortes": [
+    2117,
+    2726
+   ],
+   "cidade_mortes_moto": [
+    850,
+    1249
+   ],
+   "cidade_mortes_pedestre": [
+    770,
+    995
+   ],
+   "cidade_sinistros_vitima": [
+    78883,
+    83952
+   ]
+  },
+  {
+   "via": "Av. dos Bandeirantes",
+   "inicio": "10/2022",
+   "janela_meses": 36,
+   "janela_meses_sinistros": 36,
+   "mortes": [
+    11,
+    8
+   ],
+   "mortes_moto": [
+    6,
+    5
+   ],
+   "mortes_pedestre": [
+    5,
+    2
+   ],
+   "sinistros_vitima": [
+    454,
+    464
+   ],
+   "cidade_mortes": [
+    2181,
+    2826
+   ],
+   "cidade_mortes_moto": [
+    924,
+    1298
+   ],
+   "cidade_mortes_pedestre": [
+    750,
+    1047
+   ],
+   "cidade_sinistros_vitima": [
+    79008,
+    81712
+   ]
+  },
+  {
+   "via": "Av. Sumaré e Av. Paulo VI",
+   "inicio": "11/2023",
+   "janela_meses": 34,
+   "janela_meses_sinistros": 34,
+   "mortes": [
+    3,
+    1
+   ],
+   "mortes_moto": [
+    1,
+    1
+   ],
+   "mortes_pedestre": [
+    0,
+    0
+   ],
+   "sinistros_vitima": [
+    66,
+    62
+   ],
+   "cidade_mortes": [
+    2224,
+    2847
+   ],
+   "cidade_mortes_moto": [
+    986,
+    1337
+   ],
+   "cidade_mortes_pedestre": [
+    766,
+    1066
+   ],
+   "cidade_sinistros_vitima": [
+    77934,
+    73602
+   ]
+  },
+  {
+   "via": "Av. Miguel Yunes",
+   "inicio": "11/2023",
+   "janela_meses": 34,
+   "janela_meses_sinistros": 34,
+   "mortes": [
+    3,
+    7
+   ],
+   "mortes_moto": [
+    2,
+    5
+   ],
+   "mortes_pedestre": [
+    1,
+    2
+   ],
+   "sinistros_vitima": [
+    89,
+    120
+   ],
+   "cidade_mortes": [
+    2224,
+    2847
+   ],
+   "cidade_mortes_moto": [
+    986,
+    1337
+   ],
+   "cidade_mortes_pedestre": [
+    766,
+    1066
+   ],
+   "cidade_sinistros_vitima": [
+    77934,
+    73602
+   ]
+  },
+  {
+   "via": "Av. Brig. Faria Lima",
+   "inicio": "12/2023",
+   "janela_meses": 33,
+   "janela_meses_sinistros": 33,
+   "mortes": [
+    1,
+    2
+   ],
+   "mortes_moto": [
+    0,
+    1
+   ],
+   "mortes_pedestre": [
+    1,
+    1
+   ],
+   "sinistros_vitima": [
+    185,
+    170
+   ],
+   "cidade_mortes": [
+    2180,
+    2759
+   ],
+   "cidade_mortes_moto": [
+    965,
+    1289
+   ],
+   "cidade_mortes_pedestre": [
+    764,
+    1036
+   ],
+   "cidade_sinistros_vitima": [
+    76398,
+    71236
+   ]
+  },
+  {
+   "via": "Av. Zaki Narchi",
+   "inicio": "12/2023",
+   "janela_meses": 33,
+   "janela_meses_sinistros": 33,
+   "mortes": [
+    0,
+    1
+   ],
+   "mortes_moto": [
+    0,
+    1
+   ],
+   "mortes_pedestre": [
+    0,
+    0
+   ],
+   "sinistros_vitima": [
+    49,
+    31
+   ],
+   "cidade_mortes": [
+    2180,
+    2759
+   ],
+   "cidade_mortes_moto": [
+    965,
+    1289
+   ],
+   "cidade_mortes_pedestre": [
+    764,
+    1036
+   ],
+   "cidade_sinistros_vitima": [
+    76398,
+    71236
+   ]
+  },
+  {
+   "via": "Av. Luiz Dumont Villares",
+   "inicio": "12/2023",
+   "janela_meses": 33,
+   "janela_meses_sinistros": 33,
+   "mortes": [
+    1,
+    2
+   ],
+   "mortes_moto": [
+    1,
+    1
+   ],
+   "mortes_pedestre": [
+    0,
+    1
+   ],
+   "sinistros_vitima": [
+    92,
+    120
+   ],
+   "cidade_mortes": [
+    2180,
+    2759
+   ],
+   "cidade_mortes_moto": [
+    965,
+    1289
+   ],
+   "cidade_mortes_pedestre": [
+    764,
+    1036
+   ],
+   "cidade_sinistros_vitima": [
+    76398,
+    71236
+   ]
+  },
+  {
+   "via": "Av. Jacu-Pêssego",
+   "inicio": "12/2023",
+   "janela_meses": 33,
+   "janela_meses_sinistros": 33,
+   "mortes": [
+    18,
+    30
+   ],
+   "mortes_moto": [
+    10,
+    13
+   ],
+   "mortes_pedestre": [
+    8,
+    13
+   ],
+   "sinistros_vitima": [
+    533,
+    525
+   ],
+   "cidade_mortes": [
+    2180,
+    2759
+   ],
+   "cidade_mortes_moto": [
+    965,
+    1289
+   ],
+   "cidade_mortes_pedestre": [
+    764,
+    1036
+   ],
+   "cidade_sinistros_vitima": [
+    76398,
+    71236
+   ]
+  },
+  {
+   "via": "Av. Washington Luís",
+   "inicio": "05/2024",
+   "janela_meses": 28,
+   "janela_meses_sinistros": 28,
+   "mortes": [
+    6,
+    11
+   ],
+   "mortes_moto": [
+    2,
+    8
+   ],
+   "mortes_pedestre": [
+    2,
+    1
+   ],
+   "sinistros_vitima": [
+    433,
+    481
+   ],
+   "cidade_mortes": [
+    2022,
+    2357
+   ],
+   "cidade_mortes_moto": [
+    923,
+    1105
+   ],
+   "cidade_mortes_pedestre": [
+    728,
+    891
+   ],
+   "cidade_sinistros_vitima": [
+    65219,
+    59426
+   ]
+  },
+  {
+   "via": "Elevado João Goulart (Minhocão)",
+   "inicio": "06/2024",
+   "janela_meses": 27,
+   "janela_meses_sinistros": 27,
+   "mortes": [
+    2,
+    0
+   ],
+   "mortes_moto": [
+    1,
+    0
+   ],
+   "mortes_pedestre": [
+    0,
+    0
+   ],
+   "sinistros_vitima": [
+    70,
+    65
+   ],
+   "cidade_mortes": [
+    2007,
+    2247
+   ],
+   "cidade_mortes_moto": [
+    912,
+    1057
+   ],
+   "cidade_mortes_pedestre": [
+    740,
+    850
+   ],
+   "cidade_sinistros_vitima": [
+    64003,
+    56978
+   ]
+  },
+  {
+   "via": "Av. Salim Farah Maluf",
+   "inicio": "07/2024",
+   "janela_meses": 26,
+   "janela_meses_sinistros": 26,
+   "mortes": [
+    13,
+    6
+   ],
+   "mortes_moto": [
+    10,
+    5
+   ],
+   "mortes_pedestre": [
+    1,
+    1
+   ],
+   "sinistros_vitima": [
+    239,
+    317
+   ],
+   "cidade_mortes": [
+    1974,
+    2160
+   ],
+   "cidade_mortes_moto": [
+    893,
+    1018
+   ],
+   "cidade_mortes_pedestre": [
+    729,
+    817
+   ],
+   "cidade_sinistros_vitima": [
+    61768,
+    54611
+   ]
+  },
+  {
+   "via": "Av. Sen. Teotônio Vilela",
+   "inicio": "09/2024",
+   "janela_meses": 24,
+   "janela_meses_sinistros": 24,
+   "mortes": [
+    21,
+    17
+   ],
+   "mortes_moto": [
+    8,
+    7
+   ],
+   "mortes_pedestre": [
+    10,
+    9
+   ],
+   "sinistros_vitima": [
+    545,
+    450
+   ],
+   "cidade_mortes": [
+    1833,
+    1992
+   ],
+   "cidade_mortes_moto": [
+    833,
+    942
+   ],
+   "cidade_mortes_pedestre": [
+    675,
+    756
+   ],
+   "cidade_sinistros_vitima": [
+    56709,
+    49940
+   ]
+  },
+  {
+   "via": "Av. Escola Politécnica",
+   "inicio": "09/2024",
+   "janela_meses": 24,
+   "janela_meses_sinistros": 24,
+   "mortes": [
+    9,
+    4
+   ],
+   "mortes_moto": [
+    3,
+    4
+   ],
+   "mortes_pedestre": [
+    4,
+    0
+   ],
+   "sinistros_vitima": [
+    110,
+    94
+   ],
+   "cidade_mortes": [
+    1833,
+    1992
+   ],
+   "cidade_mortes_moto": [
+    833,
+    942
+   ],
+   "cidade_mortes_pedestre": [
+    675,
+    756
+   ],
+   "cidade_sinistros_vitima": [
+    56709,
+    49940
+   ]
+  },
+  {
+   "via": "Av. Prof. Abraão de Morais",
+   "inicio": "10/2024",
+   "janela_meses": 23,
+   "janela_meses_sinistros": 23,
+   "mortes": [
+    4,
+    2
+   ],
+   "mortes_moto": [
+    0,
+    1
+   ],
+   "mortes_pedestre": [
+    4,
+    1
+   ],
+   "sinistros_vitima": [
+    73,
+    116
+   ],
+   "cidade_mortes": [
+    1773,
+    1916
+   ],
+   "cidade_mortes_moto": [
+    795,
+    902
+   ],
+   "cidade_mortes_pedestre": [
+    657,
+    727
+   ],
+   "cidade_sinistros_vitima": [
+    54325,
+    47606
+   ]
+  },
+  {
+   "via": "Av. Dr. Ricardo Jafet",
+   "inicio": "10/2024",
+   "janela_meses": 23,
+   "janela_meses_sinistros": 23,
+   "mortes": [
+    0,
+    1
+   ],
+   "mortes_moto": [
+    0,
+    0
+   ],
+   "mortes_pedestre": [
+    0,
+    1
+   ],
+   "sinistros_vitima": [
+    103,
+    103
+   ],
+   "cidade_mortes": [
+    1773,
+    1916
+   ],
+   "cidade_mortes_moto": [
+    795,
+    902
+   ],
+   "cidade_mortes_pedestre": [
+    657,
+    727
+   ],
+   "cidade_sinistros_vitima": [
+    54325,
+    47606
+   ]
+  }
+ ],
+ "faixa_azul_soma": {
+  "mortes": {
+   "antes": 100,
+   "depois": 98,
+   "cidade_antes": 30681,
+   "cidade_depois": 36862,
+   "razao": 0.816,
+   "ic95": [
+    0.62,
+    1.08
+   ]
+  },
+  "mortes_moto": {
+   "antes": 46,
+   "depois": 56,
+   "cidade_antes": 13590,
+   "cidade_depois": 17245,
+   "razao": 0.959,
+   "ic95": [
+    0.65,
+    1.42
+   ]
+  },
+  "mortes_pedestre": {
+   "antes": 40,
+   "depois": 33,
+   "cidade_antes": 10969,
+   "cidade_depois": 13842,
+   "razao": 0.654
+  },
+  "sinistros_vitima": {
+   "antes": 3465,
+   "depois": 3695,
+   "cidade_antes": 1032409,
+   "cidade_depois": 963919,
+   "razao": 1.142
+  }
+ }
+}

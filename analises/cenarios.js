@@ -1,0 +1,91 @@
+// Gera docs/dados/cenarios.md: todos os cenários nas duas cenas, com 200 sorteios, e a comparação
+// do modelo da estrada com o que foi medido na I-80 (docs/dados/ngsim.md).
+// Uso (da raiz do projeto): node analises/cenarios.js > docs/dados/cenarios.md
+'use strict';
+const TF = require('../simulador/nucleo.js');
+const E = require('../simulador/estrada.js');
+
+const CENARIOS = [
+  ['Hoje (ninguém com ajuda)', {}],
+  ['Aviso no celular para todos', { fracaoAviso: 1 }],
+  ['Proposto: aviso para todos e 1 em cada 4 conectado', { fracaoAviso: 1, fracaoConectados: 0.25 }],
+  ['Metade conectados, metade sem ajuda', { fracaoConectados: 0.5 }],
+  ['Todos conectados', { fracaoConectados: 1 }],
+];
+const R = 200;
+
+function br(x, casas) { return x.toFixed(casas).replace('.', ','); }
+function quantil(v, p) { const s = v.slice().sort((a, b) => a - b); return s[Math.floor(p * (s.length - 1))]; }
+
+function semaforo(op) {
+  const cruz = [], dec = [];
+  for (let s = 1; s <= R; s++) {
+    const r = TF.simularSemaforo(Object.assign({ semente: 1000 + s, N: 20, amostrarCada: 0 }, op));
+    cruz.push(r.cruzaram);
+    if (r.atrasoLargada10 !== null) dec.push(r.atrasoLargada10);
+  }
+  return { cruz, dec };
+}
+
+function estrada(op) {
+  const par = [], atr = [], vmin = [];
+  for (let s = 1; s <= R; s++) {
+    const r = E.compararComSemEvento(Object.assign({ semente: s }, op));
+    par.push(r.paradas); atr.push(r.atrasoTotal / r.carrosMedidos); vmin.push(r.menorVelocidade * 3.6);
+  }
+  return { par, atr, vmin };
+}
+
+// Velocidade da onda no modelo: para cada carro, onde e quando ele chega à menor velocidade.
+function ondaDoModelo(semente) {
+  const s = E.criarEstrada({ semente });
+  const N = s.carros.length;
+  const menor = s.carros.map(() => ({ v: Infinity, t: 0, x: 0 }));
+  while (!s.terminou()) {
+    s.passo();
+    s.carros.forEach((c, i) => { if (c.v < menor[i].v) menor[i] = { v: c.v, t: s.t, x: c.x }; });
+  }
+  // inclinação entre o 5º e o 25º carro: (x2 - x1) / (t2 - t1)
+  const a = menor[5], b = menor[25];
+  return -((b.x - a.x) / (b.t - a.t)) * 3.6;
+}
+
+const media = v => v.reduce((a, b) => a + b, 0) / v.length;
+const out = [];
+out.push('## Todos os cenários, nas duas cenas');
+out.push('');
+out.push('Gerado por `node analises/cenarios.js` em ' + new Date().toISOString().slice(0, 10) + '. ' + TF.AVISO);
+out.push('');
+out.push('### Semáforo: fila de 20 carros, 30 s de verde, 20% de motoristas no celular');
+out.push('');
+out.push('| Cenário | Carros que passam por verde (média) | 8 de cada 10 filas | O 10º da fila sai aos (média) |');
+out.push('|---|---:|---:|---:|');
+const base = semaforo({});
+CENARIOS.forEach(([nome, op]) => {
+  const r = semaforo(op);
+  const ganho = media(r.cruz) - media(base.cruz);
+  out.push(`| ${nome} | ${br(media(r.cruz), 1)}${ganho > 0.05 ? ' (+' + br(ganho, 1) + ')' : ''} | ${quantil(r.cruz, 0.1)} a ${quantil(r.cruz, 0.9)} | ${br(media(r.dec), 1)} s |`);
+});
+out.push('');
+out.push('Com todos conectados a fila de 20 carros passa inteira; o ganho real pode ser maior que o mostrado (teto da fila).');
+out.push('');
+out.push('### Estrada: 40 carros a 54 km/h, o primeiro freia forte por um animal (de 54 para 11 km/h)');
+out.push('');
+out.push('| Cenário | Carros que param (média, de 39) | Atraso médio por carro | Menor velocidade na fila (média) |');
+out.push('|---|---:|---:|---:|');
+CENARIOS.forEach(([nome, op]) => {
+  const r = estrada(op);
+  out.push(`| ${nome} | ${br(media(r.par), 1)} | ${br(media(r.atr), 1)} s | ${br(media(r.vmin), 1)} km/h |`);
+});
+out.push('');
+const ondas = [];
+for (let s = 1; s <= 20; s++) ondas.push(ondaDoModelo(s));
+out.push('### O modelo da estrada contra a rodovia real (I-80)');
+out.push('');
+out.push('| O que | Medido na I-80 (NGSIM) | No modelo ("Hoje") |');
+out.push('|---|---:|---:|');
+out.push(`| Velocidade da onda de freada, para trás | mediana 22 km/h | ${br(media(ondas), 0)} km/h (média de 20 sorteios) |`);
+out.push(`| Tempo até o de trás começar a frear | mediana 1,0 s | mediana ${br(E.PADRAO.reacao.mediana, 1)} s (parâmetro de entrada) |`);
+out.push('');
+out.push('O tempo de reação do modelo foi escolhido antes de medir a I-80 e bateu com ela; a velocidade da onda é um resultado do modelo, não um ajuste.');
+console.log(out.join('\n'));

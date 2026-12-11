@@ -1,0 +1,874 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tempo fantasma: por que a fila demora a andar quando o sinal abre</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<link rel="stylesheet" href="comum.css">
+</head>
+<body>
+<nav class="topo" aria-label="Páginas do projeto">
+  <a href="mapa.html">Mapa</a>
+  <a href="inicio.html">Início</a>
+  <a href="cruzamento.html" aria-current="page">No semáforo</a>
+  <a href="duas-vias.html">No cruzamento</a>
+  <a href="estrada.html">Na estrada</a>
+  <a href="camera.html">Câmera real</a>
+  <a href="index.html">Versão técnica</a>
+</nav>
+<main class="pagina">
+  <h1>Por que a fila demora a andar quando o sinal abre</h1>
+  <p class="abertura">Cada motorista espera ver o carro da frente andar para só então reagir. Esses pedaços de segundo somam, e no fim do verde alguns carros ficam para trás. Aperte <strong>Abrir o sinal</strong> e compare as duas faixas: os mesmos motoristas, na mesma ordem. A de baixo recebe ajuda.</p>
+
+  <div class="camera">
+    <canvas id="cena" tabindex="0" role="img" aria-label="Vista de cima de um cruzamento simulado. Duas faixas com uma fila de carros parada no sinal: a de cima mostra o trânsito de hoje e a de baixo mostra a mesma fila com ajuda."></canvas>
+  </div>
+
+  <ul class="legenda" aria-label="Legenda da câmera">
+    <li><svg width="30" height="16" viewBox="0 0 30 16" aria-hidden="true"><rect x="1" y="2" width="28" height="12" rx="3" fill="#B9BDC2"/><rect x="18" y="4" width="5" height="8" rx="1" fill="#1d2126"/></svg>Carro comum</li>
+    <li><svg width="30" height="16" viewBox="0 0 30 16" aria-hidden="true"><rect x="1" y="2" width="28" height="12" rx="3" fill="#B9BDC2"/><rect x="18" y="4" width="5" height="8" rx="1" fill="#1d2126"/><rect x="11" y="5" width="4" height="6" rx="1" fill="#8FD3FF"/></svg>Motorista no celular</li>
+    <li><svg width="30" height="16" viewBox="0 0 30 16" aria-hidden="true"><rect x="1" y="2" width="28" height="12" rx="3" fill="#B9BDC2"/><rect x="18" y="4" width="5" height="8" rx="1" fill="#1d2126"/><circle cx="11" cy="8" r="3.2" fill="#9B7BFF"/></svg>Com aviso no celular</li>
+    <li><svg width="30" height="16" viewBox="0 0 30 16" aria-hidden="true"><rect x="1" y="2" width="28" height="12" rx="3" fill="#B9BDC2"/><rect x="18" y="4" width="5" height="8" rx="1" fill="#1d2126"/><rect x="6" y="6" width="10" height="4" rx="2" fill="#2BC0D6"/></svg>Carro conectado</li>
+    <li><svg width="30" height="16" viewBox="0 0 30 22" aria-hidden="true"><rect x="5" y="5" width="20" height="12" rx="3" fill="none" stroke="#F2B705" stroke-width="2.5"/></svg>Esperando para reagir: o tempo fantasma</li>
+  </ul>
+
+  <div class="painel">
+    <div>
+      <div class="estado">
+        <span class="sinal" id="sinal" data-cor="vermelho"><i aria-hidden="true"></i><span id="sinalTexto">Vermelho</span></span>
+        <div class="barra" aria-hidden="true"><b id="barra"></b></div>
+      </div>
+      <table class="placar">
+        <thead><tr><th scope="col">Faixa</th><th scope="col">Passaram no verde</th><th scope="col">O 10º da fila saiu aos</th></tr></thead>
+        <tbody>
+          <tr><td class="faixa-nome">Hoje<em>motoristas sem ajuda</em></td><td class="n" id="nHoje">0</td><td class="s" id="tHoje">parado</td></tr>
+          <tr><td class="faixa-nome" id="nomeOutra">Com aviso no celular<em id="descOutra"></em></td><td class="n" id="nOutra">0</td><td class="s" id="tOutra">parado</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="narracao">
+      <h3>O que está acontecendo</h3>
+      <ol id="narracao"></ol>
+      <p id="narracaoViva" class="so-leitor" aria-live="polite"></p>
+    </div>
+  </div>
+
+  <div class="controles">
+    <div class="grupo">
+      <button class="principal" id="btPrincipal" type="button">Abrir o sinal</button>
+      <button id="btRecomecar" type="button">Recomeçar</button>
+      <button id="btOutros" type="button">Outros motoristas</button>
+    </div>
+    <div class="grupo" role="group" aria-label="Comparar hoje com">
+      <span>Comparar hoje com:</span>
+      <button type="button" data-cenario="aviso" aria-pressed="true">Aviso no celular</button>
+      <button type="button" data-cenario="metade" aria-pressed="false">Metade conectados</button>
+      <button type="button" data-cenario="todos" aria-pressed="false">Todos conectados</button>
+    </div>
+    <div class="grupo" role="group" aria-label="Velocidade da animação">
+      <span>Velocidade:</span>
+      <button type="button" data-vel="1" aria-pressed="true">1x</button>
+      <button type="button" data-vel="2" aria-pressed="false">2x</button>
+      <button type="button" data-vel="4" aria-pressed="false">4x</button>
+    </div>
+  </div>
+
+  <details>
+    <summary>Ajustar mais</summary>
+    <div class="ajustes">
+      <div>
+        <label for="distraidos">Motoristas no celular <output id="oDistraidos" for="distraidos">17%</output></label>
+        <input type="range" id="distraidos" min="0" max="50" step="1" value="17">
+        <small>Parte dos motoristas sem ajuda. Começa no mesmo padrão da versão técnica (17%), escolhido pelo projeto dentro da faixa vista em estudos de rua (12% a 22%).</small>
+      </div>
+      <div>
+        <label for="verde">Tempo de verde <output id="oVerde" for="verde">30 s</output></label>
+        <input type="range" id="verde" min="15" max="60" step="5" value="30">
+        <small>Depois do verde vêm 3 s de amarelo.</small>
+      </div>
+    </div>
+  </details>
+
+  <section class="secao" aria-labelledby="t-passos">
+    <div>
+      <h2 id="t-passos">O que você acabou de ver</h2>
+      <ol class="passos">
+        <li>O sinal abre. O primeiro motorista leva, em média, de 1,3 a 2,1 s para perceber e tirar o pé do freio. <span class="marca">Medido em ruas reais (nota 01)</span></li>
+        <li>O segundo só reage quando vê o primeiro andar: mais cerca de 1,1 a 1,3 s. O terceiro espera o segundo, e assim por diante. <span class="marca">Medido em ruas reais (nota 01)</span></li>
+        <li>A demora passa de carro em carro para trás, como uma onda. É o contorno amarelo que você vê pular de um carro para o seguinte.</li>
+        <li>Quem está no celular demora mais e atrasa todos que vêm atrás. <span class="marca">Medido no Texas, 2022: de 0,6 a 0,95 s a mais (nota 01)</span></li>
+        <li>No fim do verde, de 1 a 1,5 carro por faixa deixa de passar a cada 30 s de verde, ou seja, de 7% a 10%. <span class="marca">Estimativa do estudo (nota 01)</span></li>
+      </ol>
+      <p><strong>O que a ajuda muda.</strong> O aviso no celular toca quando o sinal abre e quando o carro da frente anda. Ele não manda ninguém andar: só conta o que já aconteceu, e quem decide é o motorista. Um carro conectado recebe o verde pela rede e sai quase junto com o da frente.</p>
+    </div>
+    <div>
+      <h2 id="t-sorteios">Uma fila só pode enganar</h2>
+      <div class="sorteios" aria-live="polite">
+        <p id="sorteiosTexto">Calculando 200 filas com motoristas diferentes…</p>
+        <div class="grande" id="sorteiosGrande"></div>
+        <p id="sorteiosFaixa"></p>
+      </div>
+      <p class="limites" style="margin-top:14px"><strong>O que este modelo não tem:</strong> uma faixa por vez, sem motos, pedestres, ônibus ou conversões, e sem semáforo que se ajusta sozinho. As reações vêm de medições publicadas, mas o ajuste fino é escolha do projeto e ainda vai ser calibrado. Os carros são desenhados por computador.</p>
+      <p class="limites">A freada fantasma na estrada: <a href="estrada.html">veja a outra cena</a>. Gráficos técnicos: <a href="index.html">versão técnica do simulador</a>.</p>
+    </div>
+  </section>
+
+  <p class="aviso-sim" id="avisoSim"></p>
+</main>
+
+<script src="nucleo.js"></script>
+<script>
+(function () {
+  'use strict';
+  var TF = window.TempoFantasma;
+  var AVISO = TF.AVISO;
+  document.getElementById('avisoSim').textContent = AVISO;
+
+  var N = 20;
+  var CENARIOS = {
+    aviso: { nome: 'Com aviso no celular', desc: 'mesmos motoristas, todos com o aviso', fracaoAviso: 1, fracaoConectados: 0 },
+    metade: { nome: 'Metade conectados', desc: 'metade dos carros conectados, o resto sem ajuda', fracaoAviso: 0, fracaoConectados: 0.5 },
+    todos: { nome: 'Todos conectados', desc: 'todos os carros conectados', fracaoAviso: 0, fracaoConectados: 1 }
+  };
+  var CORES_CARRO = ['#E9EAEA', '#B9BDC2', '#24272B', '#9A3434', '#34588A', '#CFC8B6', '#62686F', '#F4F4F2', '#7A8B5E'];
+  var reduzMovimento = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // Padrão de motoristas no celular: o mesmo do núcleo (TF.PARAMETROS_PADRAO), para a tela e a versão técnica baterem.
+  var distraidosPadrao = TF.PARAMETROS_PADRAO && TF.PARAMETROS_PADRAO.distracao && typeof TF.PARAMETROS_PADRAO.distracao.fracao === 'number' ? TF.PARAMETROS_PADRAO.distracao.fracao : 0.17;
+  var cfg = { cenario: 'aviso', vel: 1, distraidos: distraidosPadrao, verde: 30, semente: 7 };
+
+  // ------------------------------------------------------------ estado da simulação
+  var est; // { fase, hoje, outra, tSim, liberando, fim, eventos... }
+  function novaRodada() {
+    var c = CENARIOS[cfg.cenario];
+    var base = { semente: cfg.semente, N: N, verde: cfg.verde, fracaoDistraidos: cfg.distraidos, amostrarCada: 0 };
+    est = {
+      fase: 'parado', // parado | liberando | rodando | pausado | fim
+      faseAntesPausa: null,
+      relogioLiberar: 0,
+      hoje: TF.criarSemaforo(Object.assign({}, base)),
+      outra: TF.criarSemaforo(Object.assign({}, base, { fracaoAviso: c.fracaoAviso, fracaoConectados: c.fracaoConectados })),
+      acumulado: 0,
+      tPosFim: 0,
+      visHoje: null,
+      visOutra: null,
+      marcos: {},
+      tags: [[], []]
+    };
+    narr = [];
+    narrar('Sinal vermelho para a avenida. A fila espera; o trânsito da rua de cruzamento passa.', null);
+    atualizarPainel();
+    pedirQuadro();
+  }
+
+  // ------------------------------------------------------------ narração
+  var narr = [];
+  function narrar(texto, t) {
+    narr.unshift({ texto: texto, t: t });
+    if (narr.length > 5) narr.length = 5;
+    var ol = document.getElementById('narracao');
+    ol.innerHTML = '';
+    narr.forEach(function (n) {
+      var li = document.createElement('li');
+      if (n.t !== null && n.t !== undefined) {
+        var tm = document.createElement('time');
+        tm.textContent = fmt(n.t, 1) + ' s';
+        li.appendChild(tm);
+      }
+      li.appendChild(document.createTextNode(n.texto));
+      ol.appendChild(li);
+    });
+    // Só a frase nova vai para o leitor de tela; a lista acima é visual.
+    document.getElementById('narracaoViva').textContent = (t !== null && t !== undefined ? fmt(t, 1) + ' s: ' : '') + texto;
+  }
+  function fmt(x, casas) { return x.toFixed(casas).replace('.', ','); }
+  function ordinal(i) { return (i + 1) + 'º'; }
+
+  // momento em que cada carro "deveria" começar a reagir: verde para o 1º, partida do da frente para os outros
+  function gatilho(sim, i) {
+    if (i === 0) return 0;
+    var f = sim.carros[i - 1];
+    return f.inicio === null ? null : f.inicio;
+  }
+  function esperando(sim, i) {
+    var c = sim.carros[i];
+    if (c.inicio !== null || c.modo === 'cacc') return null;
+    var g = gatilho(sim, i);
+    if (g === null || sim.t < g) return null;
+    return sim.t - g;
+  }
+  // A soma das esperas em sequência é sempre igual ao relógio; por isso o painel mostra quando o 10º saiu.
+  function saidaDecimo(sim) {
+    var c = sim.carros[9];
+    if (c.inicio !== null) return fmt(c.inicio, 1) + ' s';
+    if (!est || est.fase === 'parado' || est.fase === 'liberando') return 'parado';
+    return 'ainda parado';
+  }
+  function passaram(sim) {
+    var n = 0;
+    sim.carros.forEach(function (c) { if (c.cruzou !== null && c.cruzou <= sim.tFim + 1e-9) n++; });
+    return n;
+  }
+
+  function verificarMarcos() {
+    var m = est.marcos, h = est.hoje, o = est.outra, t = h.t;
+    var nomeOutra = CENARIOS[cfg.cenario].nome.toLowerCase();
+    if (!m.verde) { m.verde = true; narrar('Verde. Repare no contorno amarelo: cada carro espera ver o da frente andar.', 0); }
+    if (!m.primeiro && h.carros[0].inicio !== null) {
+      m.primeiro = true;
+      var c0 = h.carros[0];
+      narrar('Hoje, o 1º carro levou ' + fmt(c0.inicio, 1) + ' s para perceber o verde' + (c0.distraido ? ', porque estava no celular.' : '.'), c0.inicio);
+    }
+    m.distraidos = m.distraidos || 0;
+    for (var i = 1; i < h.carros.length && m.distraidos < 2; i++) {
+      var c = h.carros[i];
+      var chave = 'd' + i;
+      if (c.distraido && c.inicio !== null && !m[chave]) {
+        m[chave] = true; m.distraidos++;
+        narrar('Hoje, o ' + ordinal(i) + ' carro estava no celular: demorou ' + fmt(c.inicio - h.carros[i - 1].inicio, 1) + ' s depois do da frente, e todos atrás dele esperaram junto.', c.inicio);
+      }
+    }
+    var k = 9;
+    if (!m.decimo && h.carros[k].inicio !== null && o.carros[k].inicio !== null) {
+      m.decimo = true;
+      var dif = h.carros[k].inicio - o.carros[k].inicio;
+      narrar('O 10º carro de hoje só saiu aos ' + fmt(h.carros[k].inicio, 1) + ' s. Na faixa ' + nomeOutra + ', saiu aos ' + fmt(o.carros[k].inicio, 1) + ' s' + (dif > 0.05 ? ', ' + fmt(dif, 1) + ' s antes.' : '.'), t);
+    }
+    if (!m.amarelo && t >= cfg.verde) { m.amarelo = true; narrar('Amarelo. Quem ainda não chegou à faixa de retenção vai parar.', t); }
+  }
+
+  // ------------------------------------------------------------ desenho
+  var canvas = document.getElementById('cena');
+  var ctx = canvas.getContext('2d');
+  var fundo = document.createElement('canvas');
+  var V = { W: 0, H: 0, dpr: 1, retrato: false, uMin: -122, uMax: 38, s: 6, meia: 18 };
+
+  function medir() {
+    var w = canvas.parentElement.clientWidth;
+    V.retrato = w < 640;
+    var h;
+    if (V.retrato) {
+      h = Math.round(Math.min(720, Math.max(520, w * 1.7)));
+      V.uMin = -78; V.uMax = 27;
+      V.s = h / (V.uMax - V.uMin);
+      V.meia = (w / V.s) / 2;
+    } else {
+      // telas médias: aproxima a câmera e deixa o fim da fila fora de quadro
+      V.uMin = w >= 1150 ? -128 : -100; V.uMax = 32;
+      V.s = w / (V.uMax - V.uMin);
+      h = Math.round(Math.max(260, Math.min(440, 34 * V.s)));
+      V.meia = (h / V.s) / 2;
+    }
+    V.W = w; V.H = h;
+    V.dpr = Math.min(2, window.devicePixelRatio || 1);
+    canvas.style.height = h + 'px';
+    canvas.width = Math.round(w * V.dpr);
+    canvas.height = Math.round(h * V.dpr);
+    fundo.width = canvas.width; fundo.height = canvas.height;
+    desenharFundo();
+  }
+
+  // (u ao longo da avenida, w de lado) -> tela
+  function tela(u, w) {
+    if (V.retrato) return [V.W / 2 + w * V.s, V.H - (u - V.uMin) * V.s];
+    return [(u - V.uMin) * V.s, V.H / 2 + w * V.s];
+  }
+  function retUW(c, u1, u2, w1, w2, cor) {
+    var a = tela(u1, w1), b = tela(u2, w2);
+    c.fillStyle = cor;
+    c.fillRect(Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.abs(b[0] - a[0]), Math.abs(b[1] - a[1]));
+  }
+  var ANG = function () { return V.retrato ? -Math.PI / 2 : 0; };
+
+  // Geometria do cruzamento (metros)
+  var FAIXA = 3.5;            // largura de cada faixa
+  var RUA_X1 = 6, RUA_X2 = 20; // rua de cruzamento (ao longo de u)
+  function centroFaixa(f) { return f === 0 ? -FAIXA / 2 : FAIXA / 2; }
+
+  function desenharFundo() {
+    var c = fundo.getContext('2d');
+    c.setTransform(V.dpr, 0, 0, V.dpr, 0, 0);
+    var big = 400;
+    // calçada / concreto
+    c.fillStyle = '#7E848A';
+    c.fillRect(0, 0, V.W, V.H);
+    // quarteirões (telhados), com variação fixa
+    var seed = 3;
+    function rnd() { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }
+    var blocos = [[-big, RUA_X1 - 3.2], [RUA_X2 + 3.2, big]];
+    [[-big, -FAIXA - 3.2], [FAIXA + 3.2, big]].forEach(function (lado) {
+      blocos.forEach(function (bl) {
+        // fatias de telhados
+        var u = Math.max(bl[0], V.uMin - 10);
+        var fim = Math.min(bl[1], V.uMax + 10);
+        while (u < fim) {
+          var comp = 8 + rnd() * 14;
+          var u2 = Math.min(fim, u + comp);
+          var tom = 52 + Math.floor(rnd() * 22);
+          retUW(c, u, u2 - 0.6, lado[0], lado[1], 'rgb(' + tom + ',' + (tom + 3) + ',' + (tom + 7) + ')');
+          // detalhe de telhado
+          var mw = lado[0] < 0 ? -FAIXA - 3.2 - 2 - rnd() * 4 : FAIXA + 3.2 + 2 + rnd() * 4;
+          retUW(c, u + 1.5, Math.min(u2 - 2, u + 4.5), mw, mw + (lado[0] < 0 ? -2 : 2), 'rgba(255,255,255,.06)');
+          u = u2;
+        }
+      });
+    });
+    // asfalto: avenida e rua de cruzamento
+    retUW(c, -big, big, -FAIXA, FAIXA, '#3A3E43');
+    retUW(c, RUA_X1, RUA_X2, -big, big, '#3A3E43');
+    // meio-fio
+    retUW(c, -big, RUA_X1, -FAIXA - 0.25, -FAIXA, '#A2A8AE');
+    retUW(c, -big, RUA_X1, FAIXA, FAIXA + 0.25, '#A2A8AE');
+    retUW(c, RUA_X2, big, -FAIXA - 0.25, -FAIXA, '#A2A8AE');
+    retUW(c, RUA_X2, big, FAIXA, FAIXA + 0.25, '#A2A8AE');
+    // linha divisória tracejada antes da retenção; contínua nos últimos 15 m
+    for (var u = -big; u < -15; u += 7) retUW(c, u, u + 3.5, -0.08, 0.08, 'rgba(240,240,240,.75)');
+    retUW(c, -15, -0.4, -0.08, 0.08, 'rgba(240,240,240,.85)');
+    for (var u2 = RUA_X2 + 1; u2 < big; u2 += 7) retUW(c, u2, u2 + 3.5, -0.08, 0.08, 'rgba(240,240,240,.75)');
+    // linha de retenção
+    retUW(c, -0.5, 0, -FAIXA, FAIXA, '#F1F1F1');
+    // faixa de pedestres (zebra)
+    for (var w = -FAIXA + 0.3; w < FAIXA - 0.3; w += 0.9) retUW(c, 1.2, 4.6, w, w + 0.5, 'rgba(241,241,241,.85)');
+    for (var w2 = -FAIXA + 0.3; w2 < FAIXA - 0.3; w2 += 0.9) retUW(c, RUA_X2 + 0.6, RUA_X2 + 4.0, w2, w2 + 0.5, 'rgba(241,241,241,.6)');
+    // rua de cruzamento: linha central amarela e retenções
+    for (var wc = -big; wc < big; wc += 6) {
+      if (wc > -FAIXA - 1 && wc < FAIXA + 1) continue;
+      retUW(c, (RUA_X1 + RUA_X2) / 2 - 0.08, (RUA_X1 + RUA_X2) / 2 + 0.08, wc, wc + 3, 'rgba(242,183,5,.7)');
+    }
+    retUW(c, RUA_X1, (RUA_X1 + RUA_X2) / 2, -FAIXA - 1.4, -FAIXA - 0.9, 'rgba(241,241,241,.8)');
+    retUW(c, (RUA_X1 + RUA_X2) / 2, RUA_X2, FAIXA + 0.9, FAIXA + 1.4, 'rgba(241,241,241,.8)');
+  }
+
+  function corSinal() {
+    if (!est || est.fase === 'parado' || est.fase === 'liberando' || est.fase === 'fim') return 'vermelho';
+    var t = est.hoje.t;
+    if (t < cfg.verde) return 'verde';
+    if (t < est.hoje.tFim) return 'amarelo';
+    return 'vermelho';
+  }
+
+  function desenharSemaforo() {
+    var cor = corSinal();
+    var p = tela(-1.4, -FAIXA - 1.6);
+    var tamL = Math.max(7, 1.3 * V.s), esp = tamL * 1.25;
+    ctx.save();
+    ctx.translate(p[0], p[1]);
+    ctx.rotate(ANG());
+    ctx.fillStyle = '#111417';
+    var largura = esp * 3 + tamL * 0.3, alt = tamL * 1.6;
+    ctx.fillRect(-largura, -alt / 2, largura, alt);
+    var cores = [['vermelho', '#FF4D4D'], ['amarelo', '#F2B705'], ['verde', '#34D27B']];
+    // na vista da câmera: verde mais perto do cruzamento
+    cores.forEach(function (k, j) {
+      var x = -largura + esp * (j + 0.5) + tamL * 0.15;
+      ctx.beginPath();
+      ctx.arc(x, 0, tamL * 0.5, 0, Math.PI * 2);
+      var aceso = k[0] === cor;
+      ctx.fillStyle = aceso ? k[1] : 'rgba(255,255,255,.08)';
+      if (aceso) { ctx.shadowColor = k[1]; ctx.shadowBlur = 10; }
+      ctx.fill();
+      ctx.shadowBlur = 0;
+    });
+    ctx.restore();
+  }
+
+  function retArred(c, x, y, w, h, r) {
+    c.beginPath();
+    c.moveTo(x + r, y);
+    c.arcTo(x + w, y, x + w, y + h, r);
+    c.arcTo(x + w, y + h, x, y + h, r);
+    c.arcTo(x, y + h, x, y, r);
+    c.arcTo(x, y, x + w, y, r);
+    c.closePath();
+  }
+
+  // desenha um carro: frente em (u, w), comprimento L ao longo de -u
+  function desenharCarro(u, w, opt) {
+    var L = 4.5 * V.s, Wd = 1.85 * V.s;
+    var p = tela(u, w);
+    ctx.save();
+    ctx.translate(p[0], p[1]);
+    ctx.rotate(ANG());
+    // sombra
+    ctx.fillStyle = 'rgba(0,0,0,.28)';
+    retArred(ctx, -L + 1.5, -Wd / 2 + 1.5, L, Wd, Wd * 0.28); ctx.fill();
+    // carroceria
+    ctx.fillStyle = opt.cor;
+    retArred(ctx, -L, -Wd / 2, L, Wd, Wd * 0.28); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,.22)'; ctx.lineWidth = 1; ctx.stroke();
+    // para-brisa e vidro traseiro
+    ctx.fillStyle = 'rgba(18,22,26,.88)';
+    retArred(ctx, -L * 0.36, -Wd * 0.38, L * 0.13, Wd * 0.76, 2); ctx.fill();
+    retArred(ctx, -L * 0.9, -Wd * 0.36, L * 0.09, Wd * 0.72, 2); ctx.fill();
+    // teto
+    ctx.fillStyle = 'rgba(255,255,255,.07)';
+    ctx.fillRect(-L * 0.76, -Wd * 0.36, L * 0.38, Wd * 0.72);
+    // faróis
+    ctx.fillStyle = 'rgba(255,248,214,.9)';
+    ctx.fillRect(-2, -Wd * 0.42, 2, Wd * 0.18);
+    ctx.fillRect(-2, Wd * 0.24, 2, Wd * 0.18);
+    // luz de freio
+    if (opt.freio) {
+      ctx.fillStyle = '#FF3B3B';
+      ctx.shadowColor = '#FF3B3B'; ctx.shadowBlur = 6;
+      ctx.fillRect(-L, -Wd * 0.44, 2.2, Wd * 0.22);
+      ctx.fillRect(-L, Wd * 0.22, 2.2, Wd * 0.22);
+      ctx.shadowBlur = 0;
+    }
+    // motorista no celular: tela acesa dentro da cabine
+    if (opt.celular) {
+      ctx.fillStyle = '#8FD3FF';
+      ctx.shadowColor = '#8FD3FF'; ctx.shadowBlur = 8;
+      ctx.fillRect(-L * 0.52, -Wd * 0.14, Math.max(3, L * 0.1), Wd * 0.3);
+      ctx.shadowBlur = 0;
+    }
+    if (opt.tipo === 'aviso') {
+      ctx.fillStyle = '#9B7BFF';
+      ctx.beginPath(); ctx.arc(-L * 0.58, 0, Math.max(2.5, Wd * 0.2), 0, Math.PI * 2); ctx.fill();
+    }
+    if (opt.tipo === 'conectado') {
+      ctx.fillStyle = '#2BC0D6';
+      retArred(ctx, -L * 0.74, -Wd * 0.14, L * 0.34, Wd * 0.28, Wd * 0.14); ctx.fill();
+    }
+    // tempo fantasma: contorno âmbar enquanto espera reagir
+    if (opt.espera !== null && opt.espera !== undefined) {
+      var pulso = reduzMovimento ? 0 : (Math.sin(performance.now() / 160) + 1) * 0.8;
+      ctx.strokeStyle = '#F2B705';
+      ctx.lineWidth = 2.2 + pulso * 0.6;
+      retArred(ctx, -L - 3 - pulso, -Wd / 2 - 3 - pulso, L + 6 + 2 * pulso, Wd + 6 + 2 * pulso, Wd * 0.35);
+      ctx.stroke();
+    }
+    // bipe do aviso (onda violeta)
+    if (opt.bipe !== null && opt.bipe !== undefined && !reduzMovimento) {
+      var r = (L * 0.4) + opt.bipe * L * 0.9;
+      ctx.strokeStyle = 'rgba(155,123,255,' + (1 - opt.bipe).toFixed(2) + ')';
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(-L * 0.58, 0, r, 0, Math.PI * 2); ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  // rótulo âmbar ao lado do carro (lado de fora da avenida)
+  function rotulo(u, w, faixa, texto, alfa) {
+    var L = 4.5;
+    var meio = tela(u - L / 2, w);
+    var off = (FAIXA / 2 + 0.6) * V.s;
+    var x = meio[0], y = meio[1];
+    if (V.retrato) x += faixa === 0 ? -off : off; else y += faixa === 0 ? -off : off;
+    ctx.save();
+    ctx.globalAlpha = alfa;
+    ctx.font = '700 ' + Math.max(11, Math.min(14, V.s * 1.9)) + 'px ui-monospace, Consolas, Consolas, monospace';
+    ctx.textAlign = V.retrato ? (faixa === 0 ? 'right' : 'left') : 'center';
+    ctx.textBaseline = V.retrato ? 'middle' : (faixa === 0 ? 'bottom' : 'top');
+    ctx.lineWidth = 3.5; ctx.strokeStyle = 'rgba(20,22,25,.9)';
+    ctx.strokeText(texto, x, y);
+    ctx.fillStyle = '#F2B705';
+    ctx.fillText(texto, x, y);
+    ctx.restore();
+  }
+
+  // ------------------------------------------------------------ trânsito da rua de cruzamento (só cenografia)
+  var trafego = [];
+  var proxCruz = 0;
+  function atualizarCruzamento(dt, liberado) {
+    var meiaVista = V.meia + 6;
+    proxCruz -= dt;
+    if (liberado && proxCruz <= 0) {
+      var dir = Math.random() < 0.5 ? 1 : -1;
+      var mesma = trafego.filter(function (c) { return c.dir === dir; });
+      var ultimo = mesma[mesma.length - 1];
+      var ini = -dir * meiaVista;
+      if (!ultimo || Math.abs(ultimo.w - ini) > 12) {
+        trafego.push({ dir: dir, w: ini, v: 9 + Math.random() * 3, cor: CORES_CARRO[Math.floor(Math.random() * CORES_CARRO.length)] });
+      }
+      proxCruz = 0.9 + Math.random() * 1.8;
+    }
+    [1, -1].forEach(function (dir) {
+      var lista = trafego.filter(function (c) { return c.dir === dir; });
+      // ordem: quem vai na frente primeiro
+      lista.sort(function (a, b) { return dir * (b.w - a.w); });
+      var retencao = -dir * (FAIXA + 1.4); // frente para nessa linha
+      lista.forEach(function (c, k) {
+        var alvo = Infinity; // distância até onde precisa parar
+        var jaPassou = dir * (c.w - retencao) > -0.2;
+        if (!liberado && !jaPassou) alvo = dir * (retencao - c.w);
+        if (k > 0) alvo = Math.min(alvo, dir * (lista[k - 1].w - c.w) - 4.5 - 2);
+        var frear = alvo !== Infinity && alvo < (c.v * c.v) / (2 * 3.5) + 1;
+        if (frear) c.v = Math.max(0, c.v - 5 * dt); else c.v = Math.min(11, c.v + 2 * dt);
+        if (alvo !== Infinity && alvo <= 0.1) c.v = 0;
+        c.w += dir * c.v * dt;
+      });
+    });
+    trafego = trafego.filter(function (c) { return Math.abs(c.w) < meiaVista + 8; });
+  }
+  function desenharCruzamento() {
+    trafego.forEach(function (c) {
+      var u = c.dir === 1 ? (RUA_X1 + RUA_X2) / 2 - 3.5 : (RUA_X1 + RUA_X2) / 2 + 3.5; // mão direita
+      var L = 4.5 * V.s, Wd = 1.85 * V.s;
+      var p = tela(u, c.w);
+      ctx.save();
+      ctx.translate(p[0], p[1]);
+      // a rua de cruzamento é perpendicular à avenida
+      var ang = V.retrato ? (c.dir === 1 ? 0 : Math.PI) : (c.dir === 1 ? Math.PI / 2 : -Math.PI / 2);
+      ctx.rotate(ang);
+      ctx.fillStyle = 'rgba(0,0,0,.28)';
+      retArred(ctx, -L + 1.5, -Wd / 2 + 1.5, L, Wd, Wd * 0.28); ctx.fill();
+      ctx.fillStyle = c.cor;
+      retArred(ctx, -L, -Wd / 2, L, Wd, Wd * 0.28); ctx.fill();
+      ctx.fillStyle = 'rgba(18,22,26,.88)';
+      retArred(ctx, -L * 0.36, -Wd * 0.38, L * 0.13, Wd * 0.76, 2); ctx.fill();
+      if (c.v < 0.3) {
+        ctx.fillStyle = '#FF3B3B';
+        ctx.fillRect(-L, -Wd * 0.44, 2.2, Wd * 0.22);
+        ctx.fillRect(-L, Wd * 0.22, 2.2, Wd * 0.22);
+      }
+      ctx.restore();
+    });
+  }
+
+  // ------------------------------------------------------------ depois do fim do ciclo (só cenografia)
+  function congelarParaVisual(sim) {
+    return sim.carros.map(function (c) { return { x: c.x, v: c.v, tipo: c.tipo, distraido: c.distraido }; });
+  }
+  function atualizarVisual(lista, dt) {
+    for (var i = 0; i < lista.length; i++) {
+      var c = lista[i];
+      var lider = lista[i - 1];
+      var limite = lider ? lider.x - 4.5 - 2 : Infinity;
+      if (c.x < -0.5) limite = Math.min(limite, -0.6); // vermelho: para antes da retenção
+      var dist = limite - c.x;
+      var precisa = (c.v * c.v) / (2 * 4) + 0.3;
+      if (dist <= precisa) c.v = Math.max(0, c.v - 4.5 * dt);
+      else c.v = Math.min(50 / 3.6, c.v + 1.5 * dt);
+      c.x = Math.min(c.x + c.v * dt, limite === Infinity ? Infinity : Math.max(c.x, limite));
+    }
+  }
+
+  // ------------------------------------------------------------ quadro
+  var ultimo = null, quadroPedido = false;
+  // Pede quadros só enquanto há movimento: a fila andando, a saída depois do fim e um tempo curto de
+  // trânsito cruzando com o sinal fechado. Parado ou pausado, desenha uma vez e para.
+  // Com "reduzir movimento" no sistema, só anima quando a pessoa abre o sinal.
+  function precisaAnimar() {
+    if (est.fase === 'liberando' || est.fase === 'rodando') return true;
+    if (reduzMovimento) return false;
+    if (est.fase === 'fim') return est.tPosFim < 8;
+    if (est.fase === 'parado') return (est.tParado || 0) < 15;
+    return false;
+  }
+  function pedirQuadro() {
+    if (!quadroPedido) { quadroPedido = true; requestAnimationFrame(quadro); }
+  }
+  function quadro(agora) {
+    quadroPedido = false;
+    var dtReal = ultimo === null ? 0 : Math.min(0.1, (agora - ultimo) / 1000);
+    if (est.fase === 'parado') est.tParado = (est.tParado || 0) + dtReal;
+    if (reduzMovimento && est.fase === 'parado') dtReal = 0;
+    atualizar(dtReal);
+    desenhar();
+    atualizarPainel();
+    if (precisaAnimar()) { ultimo = agora; pedirQuadro(); } else ultimo = null;
+  }
+  function atualizar(dtReal) {
+    var liberadoCruz = est.fase === 'parado' || (est.fase === 'fim' && est.tPosFim > 3);
+    if (est.fase !== 'pausado') atualizarCruzamento(dtReal * cfg.vel, liberadoCruz);
+
+    if (est.fase === 'liberando') {
+      est.relogioLiberar += dtReal * cfg.vel;
+      if (est.relogioLiberar >= 2.2) { est.fase = 'rodando'; }
+    }
+    if (est.fase === 'rodando') {
+      est.acumulado += dtReal * cfg.vel;
+      var passos = Math.floor(est.acumulado / est.hoje.dt + 1e-9);
+      if (passos > 0) {
+        est.acumulado -= passos * est.hoje.dt;
+        for (var q = 0; q < passos && !est.hoje.terminou(); q++) {
+          est.hoje.passo(); est.outra.passo();
+          registrarTags();
+        }
+        verificarMarcos();
+      }
+      if (est.hoje.terminou()) terminar();
+    }
+    if (est.fase === 'fim') {
+      atualizarVisual(est.visHoje, dtReal * cfg.vel);
+      atualizarVisual(est.visOutra, dtReal * cfg.vel);
+      est.tPosFim += dtReal * cfg.vel;
+    }
+  }
+
+  function registrarTags() {
+    [est.hoje, est.outra].forEach(function (sim, f) {
+      sim.carros.forEach(function (c, i) {
+        if (c.inicio !== null && !c._marcado) {
+          c._marcado = true;
+          var g = gatilho(sim, i);
+          if (g !== null && c.modo !== 'cacc' && c.inicio - g > 0.15) est.tags[f].push({ i: i, valor: c.inicio - g, t: sim.t });
+        }
+      });
+    });
+  }
+
+  function terminar() {
+    est.fase = 'fim';
+    est.visHoje = congelarParaVisual(est.hoje);
+    est.visOutra = congelarParaVisual(est.outra);
+    var a = passaram(est.hoje), b = passaram(est.outra);
+    var d = b - a;
+    var nome = CENARIOS[cfg.cenario].nome.toLowerCase();
+    var frase = 'Fim do verde. Hoje passaram ' + a + ' carros; ' + nome + ', ' + b + '. ';
+    if (d > 0) frase += d === 1 ? 'Foi 1 carro a mais nesta faixa, só neste ciclo.' : 'Foram ' + d + ' carros a mais nesta faixa, só neste ciclo.';
+    else if (d === 0) frase += 'Neste ciclo não mudou o número de carros; veja a média de 200 filas abaixo.';
+    else frase += 'Neste ciclo a faixa com ajuda passou menos carros; veja a média de 200 filas abaixo.';
+    narrar(frase, est.hoje.tFim);
+    document.getElementById('btPrincipal').textContent = 'Repetir com os mesmos motoristas';
+  }
+
+  function desenhar() {
+    ctx.setTransform(V.dpr, 0, 0, V.dpr, 0, 0);
+    ctx.drawImage(fundo, 0, 0, V.W, V.H);
+    desenharCruzamento();
+    var agoraMs = performance.now();
+    [est.hoje, est.outra].forEach(function (sim, f) {
+      var w = centroFaixa(f);
+      var vis = est.fase === 'fim' ? (f === 0 ? est.visHoje : est.visOutra) : null;
+      var foraDaVista = 0;
+      for (var i = 0; i < sim.carros.length; i++) {
+        var c = sim.carros[i];
+        var x = vis ? vis[i].x : c.x;
+        var v = vis ? vis[i].v : c.v;
+        if (x - 4.5 > V.uMax + 2) continue;
+        if (x < V.uMin) { foraDaVista++; continue; }
+        var esp = est.fase === 'rodando' || est.fase === 'pausado' ? esperando(sim, i) : null;
+        var g = gatilho(sim, i);
+        var bipe = null;
+        if (c.tipo === 'aviso' && g !== null && (est.fase === 'rodando' || est.fase === 'pausado') && sim.t - g >= 0 && sim.t - g < 0.9) bipe = (sim.t - g) / 0.9;
+        desenharCarro(x, w, {
+          cor: CORES_CARRO[(i * 5 + cfg.semente) % CORES_CARRO.length],
+          freio: v < 0.2 || (c.a !== undefined && c.a < -0.8 && !vis),
+          celular: c.distraido && c.inicio === null,
+          tipo: c.tipo,
+          espera: esp,
+          bipe: bipe
+        });
+        if (esp !== null && esp > 0.05) rotulo(x, w, f, fmt(esp, 1) + ' s', 1);
+      }
+      // etiquetas de quanto cada um demorou (somem aos poucos)
+      est.tags[f] = est.tags[f].filter(function (tg) { return sim.t - tg.t < 2.5 || est.fase === 'pausado'; });
+      if (est.fase !== 'fim') {
+        est.tags[f].forEach(function (tg) {
+          var c = sim.carros[tg.i];
+          if (c.x < V.uMin || c.x > V.uMax) return;
+          rotulo(c.x, w, f, '+' + fmt(tg.valor, 1) + ' s', Math.max(0, 1 - (sim.t - tg.t) / 2.5) * 0.85);
+        });
+      }
+      nomeFaixa(f, foraDaVista);
+    });
+    desenharSemaforo();
+    hud();
+  }
+
+  // nome da faixa na calçada, do lado de fora, para não cobrir os carros
+  function nomeFaixa(f, n) {
+    var nome = f === 0 ? 'Hoje' : CENARIOS[cfg.cenario].nome;
+    var texto = nome + (n > 0 ? '  (+' + n + (V.retrato ? ' fora da imagem)' : (n === 1 ? ' carro fora da imagem)' : ' carros fora da imagem)')) : '');
+    ctx.save();
+    ctx.font = '700 13px system-ui, "Segoe UI", system-ui, sans-serif';
+    var larg = ctx.measureText(texto).width + 14, alt = 22;
+    var x, y;
+    if (V.retrato) {
+      // em pé: uma linha para cada faixa, a da esquerda embaixo
+      x = f === 0 ? 8 : V.W - larg - 8;
+      y = V.H - alt - 8 - (f === 1 ? alt + 6 : 0);
+    } else {
+      var q = tela(V.uMin + 1, f === 0 ? -FAIXA - 0.4 : FAIXA + 0.4);
+      x = q[0];
+      y = f === 0 ? q[1] - alt - 2 : q[1] + 2;
+    }
+    ctx.fillStyle = 'rgba(15,17,20,.82)';
+    retArred(ctx, x, y, larg, alt, 5); ctx.fill();
+    ctx.fillStyle = f === 0 ? '#E8EAEC' : '#F2B705';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(texto, x + 7, y + alt / 2 + 1);
+    ctx.restore();
+  }
+
+  function hud() {
+    ctx.save();
+    var t = est.fase === 'rodando' || est.fase === 'pausado' || est.fase === 'fim' ? est.hoje.t : 0;
+    var m = Math.floor(t / 60), s = t - m * 60;
+    var relogio = (m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + fmt(s, 1);
+    ctx.font = '700 13px ui-monospace, Consolas, Consolas, monospace';
+    ctx.textBaseline = 'middle';
+    var txt1 = V.retrato ? 'Câmera 1' : 'Câmera 1, avenida simulada';
+    var larg1 = ctx.measureText(txt1).width + 16;
+    ctx.fillStyle = 'rgba(15,17,20,.72)';
+    retArred(ctx, 10, 10, larg1, 24, 5); ctx.fill();
+    ctx.fillStyle = '#E8EAEC';
+    ctx.fillText(txt1, 18, 22.5);
+    var txt2 = 'Simulação  ' + relogio;
+    var larg2 = ctx.measureText(txt2).width + 30;
+    var x2 = V.W - larg2 - 10;
+    ctx.fillStyle = 'rgba(15,17,20,.72)';
+    retArred(ctx, x2, 10, larg2, 24, 5); ctx.fill();
+    ctx.fillStyle = '#FF4D4D';
+    ctx.beginPath(); ctx.arc(x2 + 12, 22, 4.5, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#E8EAEC';
+    ctx.fillText(txt2, x2 + 22, 22.5);
+    ctx.restore();
+  }
+
+  // ------------------------------------------------------------ painel HTML
+  function atualizarPainel() {
+    var cor = corSinal();
+    var el = document.getElementById('sinal');
+    el.dataset.cor = cor;
+    var t = est.hoje.t;
+    var txt;
+    if (est.fase === 'parado') txt = 'Vermelho: a fila espera';
+    else if (est.fase === 'liberando') txt = 'Vermelho: o cruzamento esvazia';
+    else if (est.fase === 'fim') txt = 'Vermelho: fim do ciclo';
+    else if (cor === 'verde') txt = 'Verde: faltam ' + Math.ceil(cfg.verde - t) + ' s';
+    else txt = 'Amarelo: faltam ' + Math.max(1, Math.ceil(est.hoje.tFim - t)) + ' s';
+    if (est.fase === 'pausado') txt += ' (pausado)';
+    setTexto('sinalTexto', txt);
+    var barra = document.getElementById('barra');
+    var frac = est.fase === 'parado' || est.fase === 'liberando' ? 0 : Math.min(1, t / est.hoje.tFim);
+    barra.style.width = (frac * 100).toFixed(1) + '%';
+    barra.className = cor === 'amarelo' || (est.fase === 'fim') ? 'amarelo' : '';
+    var a = passaram(est.hoje), b = passaram(est.outra);
+    setTexto('nHoje', String(a));
+    var nOutra = document.getElementById('nOutra');
+    var d = b - a;
+    var html = String(b) + (est.fase === 'fim' || d !== 0 ? '<small class="ganho">' + (d > 0 ? '+' + d : d < 0 ? String(d) : 'igual') + '</small>' : '');
+    if (nOutra.innerHTML !== html) nOutra.innerHTML = html;
+    setTexto('tHoje', saidaDecimo(est.hoje));
+    setTexto('tOutra', saidaDecimo(est.outra));
+  }
+  function setTexto(id, t) { var el = document.getElementById(id); if (el.textContent !== t) el.textContent = t; }
+
+  // ------------------------------------------------------------ controles
+  var btP = document.getElementById('btPrincipal');
+  function principal() {
+    if (est.fase === 'parado') {
+      est.fase = 'liberando';
+      narrar('O sinal da rua de cruzamento fecha. Antes do verde, o cruzamento precisa esvaziar.', null);
+      btP.textContent = 'Pausar';
+    } else if (est.fase === 'liberando' || est.fase === 'rodando') {
+      est.faseAntesPausa = est.fase; est.fase = 'pausado'; btP.textContent = 'Continuar';
+    } else if (est.fase === 'pausado') {
+      est.fase = est.faseAntesPausa || 'rodando'; btP.textContent = 'Pausar';
+    } else if (est.fase === 'fim') {
+      novaRodada(); principal();
+    }
+    pedirQuadro();
+  }
+  btP.addEventListener('click', principal);
+  document.getElementById('btRecomecar').addEventListener('click', function () { novaRodada(); btP.textContent = 'Abrir o sinal'; });
+  document.getElementById('btOutros').addEventListener('click', function () {
+    cfg.semente = 1 + Math.floor(Math.random() * 100000);
+    novaRodada(); btP.textContent = 'Abrir o sinal';
+    narrar('Nova fila: outros motoristas, com outros tempos de reação.', null);
+  });
+  document.querySelectorAll('[data-cenario]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      cfg.cenario = b.dataset.cenario;
+      document.querySelectorAll('[data-cenario]').forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); });
+      aplicarNomes(); desenharFundo(); novaRodada(); btP.textContent = 'Abrir o sinal'; agendarSorteios();
+    });
+  });
+  document.querySelectorAll('[data-vel]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      cfg.vel = Number(b.dataset.vel);
+      document.querySelectorAll('[data-vel]').forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); });
+    });
+  });
+  var inD = document.getElementById('distraidos'), inV = document.getElementById('verde');
+  inD.value = String(Math.round(cfg.distraidos * 100));
+  document.getElementById('oDistraidos').textContent = inD.value + '%';
+  // Durante o arraste ('input') só o rótulo muda; a rodada recomeça ao soltar ('change').
+  inD.addEventListener('input', function () {
+    document.getElementById('oDistraidos').textContent = inD.value + '%';
+  });
+  inD.addEventListener('change', function () {
+    cfg.distraidos = Number(inD.value) / 100;
+    document.getElementById('oDistraidos').textContent = inD.value + '%';
+    novaRodada(); btP.textContent = 'Abrir o sinal'; agendarSorteios();
+  });
+  inV.addEventListener('input', function () {
+    document.getElementById('oVerde').textContent = inV.value + ' s';
+  });
+  inV.addEventListener('change', function () {
+    cfg.verde = Number(inV.value);
+    document.getElementById('oVerde').textContent = inV.value + ' s';
+    novaRodada(); btP.textContent = 'Abrir o sinal'; agendarSorteios();
+  });
+  document.addEventListener('keydown', function (e) {
+    // Espaço só vale com o foco na página ou na cena, nunca em controles.
+    if (e.code !== 'Space' || /^(INPUT|BUTTON|SUMMARY|A|SELECT|TEXTAREA)$/.test(e.target.tagName)) return;
+    if (e.target === document.body || e.target === canvas) { e.preventDefault(); principal(); }
+  });
+  function aplicarNomes() {
+    var c = CENARIOS[cfg.cenario];
+    var td = document.getElementById('nomeOutra');
+    td.firstChild.textContent = c.nome;
+    document.getElementById('descOutra').textContent = c.desc;
+  }
+
+  // ------------------------------------------------------------ 200 sorteios
+  var trabalhoSorteio = 0, timerSorteio = null;
+  function agendarSorteios() {
+    clearTimeout(timerSorteio);
+    timerSorteio = setTimeout(rodarSorteios, 250);
+  }
+  function rodarSorteios() {
+    var meu = ++trabalhoSorteio;
+    var c = CENARIOS[cfg.cenario];
+    var total = 200, feitos = 0, somaA = 0, somaB = 0, difs = [];
+    document.getElementById('sorteiosTexto').textContent = 'Calculando 200 filas com motoristas diferentes…';
+    document.getElementById('sorteiosGrande').textContent = '';
+    document.getElementById('sorteiosFaixa').textContent = '';
+    function lote() {
+      if (meu !== trabalhoSorteio) return;
+      var fim = Math.min(total, feitos + 6); // lote pequeno: cada pedaço fica abaixo de 50 ms e a tela não engasga
+      for (var s = feitos + 1; s <= fim; s++) {
+        var base = { semente: 1000 + s, N: N, verde: cfg.verde, fracaoDistraidos: cfg.distraidos, amostrarCada: 0 };
+        var a = TF.simularSemaforo(base).cruzaram;
+        var b = TF.simularSemaforo(Object.assign({}, base, { fracaoAviso: c.fracaoAviso, fracaoConectados: c.fracaoConectados })).cruzaram;
+        somaA += a; somaB += b; difs.push(b - a);
+      }
+      feitos = fim;
+      if (feitos < total) { setTimeout(lote, 0); return; }
+      var mA = somaA / total, mB = somaB / total, d = mB - mA;
+      difs.sort(function (x, y) { return x - y; });
+      var p10 = difs[Math.floor(total * 0.1)], p90 = difs[Math.floor(total * 0.9) - 1];
+      document.getElementById('sorteiosTexto').textContent =
+        'Em 200 filas com motoristas sorteados, passaram em média ' + fmt(mA, 1) + ' carros por verde hoje e ' + fmt(mB, 1) + ' na faixa ' + c.nome.toLowerCase() + '.';
+      document.getElementById('sorteiosGrande').innerHTML = (d >= 0 ? '+' : '') + fmt(d, 1) + ' <span>' + (Math.abs(d) < 1.05 && Math.abs(d) >= 0.95 ? 'carro' : 'carros') + ' por verde, por faixa' + (mA > 0 ? ' (' + (d >= 0 ? '+' : '') + fmt(100 * d / mA, 0) + '%)' : '') + '</span>';
+      document.getElementById('sorteiosFaixa').textContent =
+        'Em 8 de cada 10 filas, a diferença ficou entre ' + (p10 >= 0 ? '+' : '') + p10 + ' e ' + (p90 >= 0 ? '+' : '') + p90 + ' carros. Simulação com ' + cfg.verde + ' s de verde e ' + Math.round(cfg.distraidos * 100) + '% de motoristas no celular; não é medição de rua.';
+    }
+    lote();
+  }
+
+  // ------------------------------------------------------------ início
+  aplicarNomes();
+  medir();
+  novaRodada();
+  if ('ResizeObserver' in window) new ResizeObserver(function () { medir(); pedirQuadro(); }).observe(canvas.parentElement);
+  else window.addEventListener('resize', function () { medir(); pedirQuadro(); });
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { desenharFundo(); pedirQuadro(); });
+  agendarSorteios();
+  pedirQuadro();
+  // Só para conferência automática: com #teste no endereço, permite avançar o tempo sem esperar a animação.
+  if (location.hash === '#teste') {
+    window.__teste = {
+      principal: principal,
+      avancar: function (seg) { for (var i = 0; i < Math.round(seg / 0.05); i++) atualizar(0.05 / cfg.vel); desenhar(); atualizarPainel(); return est.fase + ' ' + est.hoje.t; }
+    };
+  }
+})();
+</script>
+</body>
+</html>

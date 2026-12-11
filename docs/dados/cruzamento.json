@@ -1,0 +1,317 @@
+{
+ "fonte": "analises/cruzamento.py",
+ "aviso": "Seção webster é ESTIMATIVA de papel; não é medição.",
+ "eua_crss_2024": {
+  "total": {
+   "batidas": 1342699.1468452842,
+   "amostra": 11969
+  },
+  "por_tipo": {
+   "traseira": {
+    "batidas": 565190.5372890786,
+    "K": 243.48948655699996,
+    "KA": 3261.348351713001,
+    "amostra": 4143
+   },
+   "raspão mesmo sentido": {
+    "batidas": 158004.78333283286,
+    "K": 25.373243092,
+    "KA": 490.718564414,
+    "amostra": 1055
+   },
+   "ângulo": {
+    "batidas": 453991.2630359141,
+    "K": 1576.1089165330006,
+    "KA": 13927.031938525995,
+    "amostra": 4171
+   },
+   "raspão sentido oposto": {
+    "batidas": 12427.518860331998,
+    "K": 0.0,
+    "KA": 63.43818559500001,
+    "amostra": 85
+   },
+   "outro (sem colisão entre veículos, etc.)": {
+    "batidas": 98214.9404403582,
+    "K": 1730.6047732270004,
+    "KA": 9527.765946951999,
+    "amostra": 1961
+   },
+   "frontal": {
+    "batidas": 54870.10388676895,
+    "K": 339.200245984,
+    "KA": 2756.477872299001,
+    "amostra": 554
+   }
+  }
+ },
+ "eua_fars_2024": {
+  "total": {
+   "batidas": 3827,
+   "mortes": 4074
+  },
+  "mortes_pais": 39254,
+  "por_tipo": {
+   "ângulo": {
+    "batidas": 1812,
+    "mortes": 1977
+   },
+   "raspão mesmo sentido": {
+    "batidas": 35,
+    "mortes": 40
+   },
+   "traseira": {
+    "batidas": 262,
+    "mortes": 286
+   },
+   "outro (sem colisão entre veículos, etc.)": {
+    "batidas": 1470,
+    "mortes": 1507
+   },
+   "frontal": {
+    "batidas": 240,
+    "mortes": 255
+   },
+   "raspão sentido oposto": {
+    "batidas": 8,
+    "mortes": 9
+   }
+  }
+ },
+ "reino_unido_stats19_2025": {
+  "total_2_veiculos": 7389,
+  "por_tipo": {
+   "frontal": {
+    "batidas": 1336,
+    "fatal": 4,
+    "fatal_grave": 330
+   },
+   "outro": {
+    "batidas": 2092,
+    "fatal": 3,
+    "fatal_grave": 287
+   },
+   "traseira": {
+    "batidas": 1734,
+    "fatal": 2,
+    "fatal_grave": 166
+   },
+   "ângulo": {
+    "batidas": 2227,
+    "fatal": 13,
+    "fatal_grave": 566
+   }
+  }
+ },
+ "franca_baac_2024": {
+  "cruzamento | lateral (de lado)": {
+   "batidas": 6266,
+   "com_morte": 73,
+   "mortos": 74
+  },
+  "fora de cruzamento | lateral (de lado)": {
+   "batidas": 4010,
+   "com_morte": 46,
+   "mortos": 46
+  },
+  "fora de cruzamento | traseira": {
+   "batidas": 2481,
+   "com_morte": 39,
+   "mortos": 41
+  },
+  "cruzamento | frontal": {
+   "batidas": 1021,
+   "com_morte": 19,
+   "mortos": 19
+  },
+  "fora de cruzamento | frontal": {
+   "batidas": 1797,
+   "com_morte": 88,
+   "mortos": 96
+  },
+  "cruzamento | traseira": {
+   "batidas": 805,
+   "com_morte": 5,
+   "mortos": 6
+  }
+ },
+ "infosiga_sp_2022_2025": {
+  "resto do estado | frontal": {
+   "sinistros": 68710,
+   "fatais": 851,
+   "mortes": 936
+  },
+  "estado inteiro | frontal": {
+   "sinistros": 95702,
+   "fatais": 1099,
+   "mortes": 1205
+  },
+  "cidade de SP | transversal": {
+   "sinistros": 18481,
+   "fatais": 226,
+   "mortes": 233
+  },
+  "estado inteiro | transversal": {
+   "sinistros": 66602,
+   "fatais": 799,
+   "mortes": 822
+  },
+  "cidade de SP | frontal": {
+   "sinistros": 26992,
+   "fatais": 248,
+   "mortes": 269
+  },
+  "resto do estado | lateral": {
+   "sinistros": 107968,
+   "fatais": 657,
+   "mortes": 675
+  },
+  "estado inteiro | lateral": {
+   "sinistros": 143838,
+   "fatais": 898,
+   "mortes": 920
+  },
+  "cidade de SP | lateral": {
+   "sinistros": 35870,
+   "fatais": 241,
+   "mortes": 245
+  },
+  "resto do estado | transversal": {
+   "sinistros": 48121,
+   "fatais": 573,
+   "mortes": 589
+  }
+ },
+ "webster_ciclo_reotimizado": [
+  {
+   "cenario": "hoje (exemplo do MBST)",
+   "tempo_perdido_inicial_s": 2.4,
+   "tempo_perdido_total_s": 11.1,
+   "ciclo_s": 54.12499999999999,
+   "verdes_efetivos_s": [
+    25.097916666666663,
+    17.927083333333332
+   ],
+   "capacidade_veic_h_faixa": [
+    834.6651270207852,
+    596.189376443418
+   ],
+   "atraso_medio_s": 18.62895074683969,
+   "atraso_transversal_s": 21.916234631385013
+  },
+  {
+   "cenario": "aviso corta 0,3 s por estágio",
+   "tempo_perdido_inicial_s": 2.1,
+   "tempo_perdido_total_s": 10.5,
+   "ciclo_s": 51.875,
+   "verdes_efetivos_s": [
+    24.135416666666668,
+    17.239583333333336
+   ],
+   "capacidade_veic_h_faixa": [
+    837.4698795180723,
+    598.1927710843374
+   ],
+   "atraso_medio_s": 17.950256812233594,
+   "atraso_transversal_s": 21.13464464664955
+  },
+  {
+   "cenario": "aviso corta 1,0 s por estágio",
+   "tempo_perdido_inicial_s": 1.4,
+   "tempo_perdido_total_s": 9.1,
+   "ciclo_s": 46.62499999999999,
+   "verdes_efetivos_s": [
+    21.889583333333327,
+    15.635416666666664
+   ],
+   "capacidade_veic_h_faixa": [
+    845.0670241286862,
+    603.6193029490616
+   ],
+   "atraso_medio_s": 16.3482473036956,
+   "atraso_transversal_s": 19.288449388166164
+  },
+  {
+   "cenario": "todos conectados: 2,0 s a menos",
+   "tempo_perdido_inicial_s": 0.4,
+   "tempo_perdido_total_s": 7.1,
+   "ciclo_s": 39.12499999999999,
+   "verdes_efetivos_s": [
+    18.681249999999995,
+    13.343749999999996
+   ],
+   "capacidade_veic_h_faixa": [
+    859.4568690095846,
+    613.8977635782746
+   ],
+   "atraso_medio_s": 14.004242934945939,
+   "atraso_transversal_s": 16.58338413798961
+  }
+ ],
+ "webster_ciclo_fixo_90s": [
+  {
+   "cenario": "hoje (exemplo do MBST)",
+   "tempo_perdido_inicial_s": 2.4,
+   "tempo_perdido_total_s": 11.1,
+   "ciclo_s": 90,
+   "verdes_efetivos_s": [
+    46.025000000000006,
+    32.87500000000001
+   ],
+   "capacidade_veic_h_faixa": [
+    920.5000000000001,
+    657.5000000000001
+   ],
+   "atraso_medio_s": 22.558302735552772,
+   "atraso_transversal_s": 27.37887402684142
+  },
+  {
+   "cenario": "aviso corta 0,3 s por estágio",
+   "tempo_perdido_inicial_s": 2.1,
+   "tempo_perdido_total_s": 10.5,
+   "ciclo_s": 90,
+   "verdes_efetivos_s": [
+    46.325,
+    33.175000000000004
+   ],
+   "capacidade_veic_h_faixa": [
+    926.5,
+    663.5000000000001
+   ],
+   "atraso_medio_s": 22.24477759703577,
+   "atraso_transversal_s": 27.01691443671388
+  },
+  {
+   "cenario": "aviso corta 1,0 s por estágio",
+   "tempo_perdido_inicial_s": 1.4,
+   "tempo_perdido_total_s": 9.1,
+   "ciclo_s": 90,
+   "verdes_efetivos_s": [
+    47.025000000000006,
+    33.87500000000001
+   ],
+   "capacidade_veic_h_faixa": [
+    940.5000000000001,
+    677.5000000000001
+   ],
+   "atraso_medio_s": 21.53793968900485,
+   "atraso_transversal_s": 26.208702140617554
+  },
+  {
+   "cenario": "todos conectados: 2,0 s a menos",
+   "tempo_perdido_inicial_s": 0.4,
+   "tempo_perdido_total_s": 7.1,
+   "ciclo_s": 90,
+   "verdes_efetivos_s": [
+    48.025000000000006,
+    34.87500000000001
+   ],
+   "capacidade_veic_h_faixa": [
+    960.5000000000001,
+    697.5000000000001
+   ],
+   "atraso_medio_s": 20.579306672846194,
+   "atraso_transversal_s": 25.126751621056027
+  }
+ ]
+}

@@ -1,0 +1,664 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Câmera real ao lado do simulado</title>
+<link rel="stylesheet" href="comum.css">
+<style>
+/* Sala de controle. Uma página só, escura como um monitor de tráfego.
+   Ordem de leitura: filtros (o que ver) -> duas câmeras (o que acontece) -> lateral (quanto muda) -> fita de partidas (onde se perde tempo).
+   O destaque é a fita: cada carro no instante em que arrancou, e os buracos de tempo fantasma em coral.
+   Desempenho: fundo, carros e rastros são desenhados uma vez em imagens; cada quadro só cola imagens. */
+:root { color-scheme: dark; --foco: #2BC0D6; }
+body { background: #121518; }
+:root {
+  --c-fundo: #121518; --c-painel: #1A1F23; --c-borda: #2A3136; --c-tinta: #E8EAEC; --c-suave: #98A2AA;
+  --c-real: #2BB673; --c-sem: #8E99A2; --c-com: #F2B705; --c-anda: #4FD1C5; --c-longa: #FF6B5A; --c-con: #5AA9FF;
+}
+.console { max-width: 1240px; margin: 0 auto; padding: 8px 20px 48px; color: var(--c-tinta); }
+.cabeca { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 8px 40px; align-items: end; margin: 12px 0 18px; }
+.cabeca h1 { font-size: clamp(26px, 3.2vw, 38px); line-height: 1.1; margin: 0; letter-spacing: -0.01em; }
+.cabeca p { margin: 0; color: var(--c-suave); font-size: 16px; max-width: 60ch; }
+@media (max-width: 860px) { .cabeca { grid-template-columns: 1fr; } }
+
+/* barra de filtros */
+.filtros { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; background: var(--c-painel); border: 1px solid var(--c-borda); border-radius: 14px; padding: 12px 14px; }
+.fg { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.fg > span { color: var(--c-suave); font-size: 14px; }
+.filtros select { font: inherit; font-size: 15px; min-height: 44px; padding: 6px 10px; border-radius: 10px; border: 1px solid var(--c-borda); background: #14181B; color: var(--c-tinta); max-width: 100%; }
+.seg { display: inline-flex; background: #14181B; border: 1px solid var(--c-borda); border-radius: 10px; padding: 3px; gap: 2px; flex-wrap: wrap; }
+.seg button { border: 0; background: transparent; color: var(--c-suave); min-height: 44px; padding: 6px 12px; border-radius: 8px; font-weight: 600; font-size: 14px; }
+.seg button:hover { color: var(--c-tinta); background: #20262A; }
+.seg button[aria-pressed="true"] { background: var(--c-com); color: #1C1C1C; }
+.tocar { display: flex; gap: 6px; align-items: center; margin-left: auto; }
+.tocar button { min-height: 44px; min-width: 44px; padding: 6px 12px; border-radius: 10px; background: #14181B; border: 1px solid var(--c-borda); color: var(--c-tinta); font-weight: 700; }
+.tocar button[aria-pressed="true"] { background: var(--c-tinta); color: #14181B; }
+.relogio { font: 700 15px/1 var(--mono); font-variant-numeric: tabular-nums; padding: 10px 12px; border-radius: 10px; background: #14181B; border: 1px solid var(--c-borda); min-width: 150px; text-align: center; }
+.linha-tempo { display: grid; grid-template-columns: auto 1fr auto; gap: 12px; align-items: center; margin-top: 10px; padding: 0 4px; font-size: 14px; color: var(--c-suave); }
+.linha-tempo input { width: 100%; accent-color: var(--c-com); min-height: 44px; }
+.linha-tempo span { font: 700 13px var(--mono); font-variant-numeric: tabular-nums; min-width: 64px; text-align: right; }
+.fita canvas { cursor: ew-resize; touch-action: none; }
+.palco:focus-visible, .fita:focus-visible { outline: 2px solid var(--c-com); outline-offset: 4px; }
+.seg button, .tocar button { white-space: nowrap; }
+@media (max-width: 700px) {
+  .tocar { flex-wrap: wrap; width: 100%; }
+  .fg, .filtros select { width: 100%; }
+  .relogio { flex: 1 1 100%; min-width: 0; }
+  .seg { width: 100%; }
+  .seg button { flex: 1 1 auto; }
+}
+.relogio.vermelho { color: #FF6B5A; } .relogio.verde { color: #3EE07A; }
+
+/* palco */
+.palco { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 300px; gap: 16px; margin-top: 16px; }
+@media (max-width: 1100px) { .palco { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .lado { grid-column: 1 / -1; } }
+@media (max-width: 700px) { .palco { grid-template-columns: 1fr; } .tocar { margin-left: 0; } }
+.feed { background: var(--c-painel); border: 1px solid var(--c-borda); border-radius: 14px; overflow: hidden; min-width: 0; display: flex; flex-direction: column; }
+.feed header { display: flex; gap: 10px; align-items: center; padding: 10px 12px; border-bottom: 1px solid var(--c-borda); min-height: 56px; }
+.feed header div { min-width: 0; }
+.feed header strong { display: block; font-size: 15px; line-height: 1.25; }
+.feed header small { display: block; color: var(--c-suave); font-size: 13px; line-height: 1.3; }
+.selo { flex: none; font: 700 11px/1 var(--mono); padding: 5px 7px; border-radius: 5px; }
+.selo.real { background: var(--c-real); color: #06130C; }
+.selo.sim { background: var(--c-com); color: #1C1C1C; }
+.feed canvas { display: block; width: 100%; height: auto; background: #1B2023; }
+.feed footer { padding: 8px 12px; font-size: 12.5px; color: var(--c-suave); border-top: 1px solid var(--c-borda); }
+.feed.sim footer { background: rgba(242,183,5,.12); color: #F5D772; }
+
+/* lateral */
+.lado { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.caixa { background: var(--c-painel); border: 1px solid var(--c-borda); border-radius: 14px; padding: 14px; }
+.caixa h2 { font-size: 15px; margin: 0 0 10px; font-weight: 700; }
+.cganho b { display: block; font: 800 44px/1 var(--mono); font-variant-numeric: tabular-nums; color: var(--c-com); margin: 2px 0 6px; }
+.cganho p { margin: 0; color: var(--c-suave); font-size: 14px; }
+.lb { display: grid; grid-template-columns: 96px 1fr 64px; gap: 8px; align-items: center; font-size: 13px; margin: 7px 0; }
+.lb span { color: var(--c-suave); }
+.lb i { display: block; height: 10px; border-radius: 0 5px 5px 0; background: currentColor; transition: width .25s ease; }
+@media (prefers-reduced-motion: reduce) { .lb i { transition: none; } }
+.lb em { font: 700 13px var(--mono); font-style: normal; text-align: right; font-variant-numeric: tabular-nums; }
+.lb .trilho { background: #14181B; border-radius: 0 5px 5px 0; height: 10px; overflow: hidden; }
+.leg { list-style: none; padding: 0; margin: 0; display: grid; gap: 7px; font-size: 13px; color: var(--c-suave); }
+.leg i { display: inline-block; width: 12px; height: 12px; border-radius: 50%; margin-right: 8px; vertical-align: -1px; border: 2px solid; }
+
+/* fita de partidas */
+.fita { margin-top: 16px; background: var(--c-painel); border: 1px solid var(--c-borda); border-radius: 14px; padding: 14px 14px 10px; }
+.fita header { display: flex; flex-wrap: wrap; gap: 4px 16px; align-items: baseline; justify-content: space-between; margin-bottom: 8px; }
+.fita h2 { font-size: 17px; margin: 0; }
+.fita header p { margin: 0; color: var(--c-suave); font-size: 14px; max-width: 70ch; }
+.fita canvas { display: block; width: 100%; height: 190px; }
+
+.metodo { margin-top: 16px; background: var(--c-painel); border: 1px solid var(--c-borda); border-radius: 14px; padding: 4px 14px; }
+.metodo summary { cursor: pointer; font-weight: 700; padding: 12px 0; min-height: 44px; }
+.metodo p { color: var(--c-suave); font-size: 14.5px; max-width: 85ch; }
+.metodo table { border-collapse: collapse; width: 100%; font-size: 14px; margin: 4px 0 14px; }
+.metodo th, .metodo td { text-align: left; padding: 7px 10px 7px 0; border-bottom: 1px solid var(--c-borda); }
+.metodo td { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.aviso-fixo { margin-top: 16px; border-left: 4px solid var(--c-com); background: rgba(242,183,5,.08); padding: 12px 14px; border-radius: 0 10px 10px 0; font-size: 14.5px; }
+
+/* modo de gravação (?video=1): 1920 x 1080, sem controles */
+body.video { overflow: hidden; }
+.video .topo, .video .filtros, .video .linha-tempo, .video .metodo { display: none; }
+.video .console { max-width: none; width: 1920px; height: 1080px; padding: 26px 36px; box-sizing: border-box; }
+.video .cabeca { margin: 0 0 18px; }
+.video .cabeca h1 { font-size: 40px; }
+.video .palco { grid-template-columns: 500px 500px 1fr; margin-top: 0; }
+.video .lado { grid-column: auto; }
+.video .caixa-leg { display: none; }
+.video .fita { margin-top: 0; }
+.video .aviso-fixo { position: absolute; left: 36px; right: 36px; bottom: 22px; margin: 0; }
+</style>
+</head>
+<body>
+<nav class="topo" aria-label="Páginas do projeto">
+  <a href="mapa.html">Mapa</a>
+  <a href="inicio.html">Início</a>
+  <a href="cruzamento.html">No semáforo</a>
+  <a href="duas-vias.html">No cruzamento</a>
+  <a href="estrada.html">Na estrada</a>
+  <a href="camera.html" aria-current="page">Câmera real</a>
+  <a href="index.html">Versão técnica</a>
+</nav>
+<main class="console">
+  <div class="cabeca">
+    <h1>A fila real do semáforo e a mesma fila com ajuda</h1>
+    <p>À esquerda, carros de verdade, gravados do alto de prédios nos EUA e redesenhados sem placas nem rostos. À direita, a mesma fila no simulador. Os dois relógios contam a partir do verde.</p>
+  </div>
+
+  <div class="filtros" role="group" aria-label="Filtros">
+    <label class="fg"><span>Fila real</span><select id="escolhaFila"></select></label>
+    <div class="fg"><span id="rotAjuda">Ajuda no simulado</span>
+      <div class="seg" role="group" aria-labelledby="rotAjuda">
+        <button type="button" data-cen="hoje">Nenhuma</button>
+        <button type="button" data-cen="aviso">Aviso no celular</button>
+        <button type="button" data-cen="proposto" title="aviso para todos e 1 em cada 4 conectado">Proposto</button>
+        <button type="button" data-cen="todos">Todos conectados</button>
+      </div>
+    </div>
+    <div class="fg"><span id="rotMot">Motoristas do simulado</span>
+      <div class="seg" role="group" aria-labelledby="rotMot">
+        <button type="button" data-mot="ajustado" title="reações ajustadas para reproduzir esta fila real">Ajustados a esta fila</button>
+        <button type="button" data-mot="padrao" title="motoristas sorteados com os valores padrão do modelo">Padrão do modelo</button>
+      </div>
+    </div>
+    <div class="tocar">
+      <button type="button" id="inicio" aria-label="Voltar ao começo" title="Começo (Home)">⏮</button>
+      <button type="button" id="voltar" aria-label="Voltar 2 segundos" title="Voltar 2 s (seta esquerda)">−2 s</button>
+      <button type="button" id="tocar" aria-label="Pausar" title="Tocar ou pausar (espaço)">❚❚</button>
+      <button type="button" id="avancar" aria-label="Avançar 2 segundos" title="Avançar 2 s (seta direita)">+2 s</button>
+      <button type="button" id="fim" aria-label="Ir ao fim" title="Fim (End)">⏭</button>
+      <div class="seg" role="group" aria-label="Velocidade">
+        <button type="button" data-vel="0.5">½x</button>
+        <button type="button" data-vel="1">1x</button>
+        <button type="button" data-vel="2">2x</button>
+      </div>
+      <div class="relogio" id="relogio" aria-live="off">vermelho</div>
+    </div>
+  </div>
+
+  <div class="linha-tempo">
+    <label for="cursor">Tempo</label>
+    <input type="range" id="cursor" min="0" max="36" step="0.1" value="0" aria-valuetext="vermelho">
+    <span id="cursorTxt">−4,0 s</span>
+  </div>
+
+  <div class="palco" tabindex="0" aria-label="Câmeras e números. Com o foco aqui: espaço toca ou pausa, setas andam 1 s (com Shift, 5 s), Home e End vão ao começo e ao fim.">
+    <section class="feed" aria-labelledby="tReal">
+      <header><span class="selo real">RUA REAL</span><div><strong id="tReal"></strong><small id="sReal"></small></div></header>
+      <canvas id="real" role="img" aria-label="Fila real vista de cima"></canvas>
+      <footer id="pReal">Trajetórias NGSIM, a cada 0,1 s.</footer>
+    </section>
+    <section class="feed sim" aria-labelledby="tSim">
+      <header><span class="selo sim">SIMULAÇÃO</span><div><strong id="tSim"></strong><small id="sSim"></small></div></header>
+      <canvas id="sim" role="img" aria-label="Mesma fila no simulador"></canvas>
+      <footer>Simulação: carros desenhados por computador. Não mede o trânsito real.</footer>
+    </section>
+    <aside class="lado">
+      <div class="caixa cganho">
+        <h2>Ganho da ajuda nesta fila</h2>
+        <b id="ganho">–</b>
+        <p id="ganhoTxt"></p>
+      </div>
+      <div class="caixa">
+        <h2>Espera depois do verde, somando a fila</h2>
+        <div id="barrasEspera"></div>
+      </div>
+      <div class="caixa">
+        <h2>Carros que já passaram a linha</h2>
+        <div id="barrasPassou"></div>
+      </div>
+      <div class="caixa caixa-leg">
+        <ul class="leg">
+          <li><i style="border-color:#F2B705;background:#F2B70540"></i>parado, freio aceso</li>
+          <li><i style="border-color:#4FD1C5;background:#4FD1C540"></i>arrancou (o robô marca quanto demorou)</li>
+          <li><i style="border-color:#FF6B5A;background:#FF6B5A40"></i>partida longa: mais de 2 s depois do da frente</li>
+          <li><i style="border-color:#5AA9FF;background:#5AA9FF40"></i>conectado (só no simulado)</li>
+          <li><i style="border-color:#6E777E;background:transparent"></i>outros carros na rua</li>
+        </ul>
+      </div>
+    </aside>
+  </div>
+
+  <section class="fita" aria-labelledby="tFita" tabindex="0">
+    <header>
+      <h2 id="tFita">Fita de partidas</h2>
+      <p>Cada carro aparece no instante em que arrancou. Faixas em coral são esperas de mais de 2 s atrás do carro da frente: o tempo fantasma.</p>
+    </header>
+    <canvas id="fita" role="img" aria-label="Instantes de partida de cada carro: rua real, simulado sem ajuda e simulado com ajuda"></canvas>
+  </section>
+
+  <p class="aviso-fixo" id="aviso"></p>
+
+  <details class="metodo">
+    <summary>Como foi medido e a tabela dos números</summary>
+    <table id="tabela"></table>
+    <p id="notaFonte"></p>
+    <p><strong>Motoristas ajustados a esta fila</strong> (padrão da tela): os carros simulados param nas mesmas posições da rua, e três números são ajustados para reproduzir o instante em que cada carro real cruzou a linha: a reação do 1º ao verde, a reação ao carro da frente e a aceleração máxima. É um motorista médio, sem sorteio nem celular; o que a fila real teve de distração já entra nesses números. Por isso o aviso, aqui, só encurta a reação ao verde na mesma proporção do modelo padrão (de 1,0 para 0,8 s) e não tira ninguém do celular. O ganho mostrado depende dessa escolha. Ajuste feito por <code>analises/calibrar_filas_camera.js</code>.</p>
+    <p><strong>Padrão do modelo:</strong> carros parados a 6 m um do outro (de frente a frente), como o manual do Contran e as medições de rua, com motoristas sorteados. A largura das faixas no desenho é exagerada para ficar legível; o comprimento está em escala.</p>
+  </details>
+</main>
+<script src="nucleo.js"></script>
+<script src="filas-reais.js"></script>
+<script src="filas-calibradas.js"></script>
+<script>
+(function () {
+  'use strict';
+  var F = window.FILAS_REAIS, nucleo = window.TempoFantasma;
+  var CEN = {
+    hoje: { nome: 'sem ajuda', op: {} },
+    aviso: { nome: 'aviso no celular para todos', op: { fracaoAviso: 1 } },
+    proposto: { nome: 'proposto (aviso para todos e 1 em cada 4 conectado)', op: { fracaoAviso: 1, fracaoConectados: 0.25 } },
+    todos: { nome: 'todos conectados', op: { fracaoConectados: 1 } }
+  };
+  var COR = { parado: '#F2B705', anda: '#4FD1C5', longa: '#FF6B5A', con: '#5AA9FF', real: '#2BB673', sem: '#8E99A2', com: '#F2B705' };
+  var CARROCERIA = ['#E6E3DC', '#B8BEC4', '#5F666D', '#33405A', '#8A3232', '#C8B796', '#3F4E44', '#D7D9DB', '#2B2F33'];
+  var url = new URLSearchParams(location.search);
+  // valores do endereço só entram se forem válidos; senão, o padrão
+  var VELS = [0.5, 1, 2];
+  function filaValida(v) { var n = Number(v); return Number.isInteger(n) && n >= 0 && n < F.filas.length ? n : 0; }
+  function cenValido(v) { return typeof v === 'string' && Object.prototype.hasOwnProperty.call(CEN, v) ? v : 'proposto'; }
+  function velValida(v) { var n = Number(v); return VELS.indexOf(n) >= 0 ? n : 2; }
+  var CAL = window.FILAS_CALIBRADAS && window.FILAS_CALIBRADAS.filas;
+  function motValido(v) { return CAL && v !== 'padrao' ? 'ajustado' : 'padrao'; }
+  var estado = { fila: filaValida(url.get('fila')), cen: cenValido(url.get('cenario')), vel: velValida(url.get('vel')), mot: motValido(url.get('mot')), tocando: true, t: 0 };
+  // Mesmo ajuste de analises/calibrar_filas_camera.js: motorista médio, sem sorteio nem distração.
+  function parametrosAjustados(c) {
+    var P = nucleo.PARAMETROS_PADRAO;
+    return {
+      reacao: { mediana: c.mediana, medianaSeguidor: c.medianaSeguidor, sigma: 0, sigmaSeguidor: 0 },
+      humano: { a: c.a }, distracao: { fracao: 0 },
+      aviso: { medianaReacao: c.mediana * P.aviso.medianaReacao / P.reacao.mediana }
+    };
+  }
+  var JANELA = 36, ANTES = 4;                     // s mostrados; o verde acontece aos 4 s
+  // ESCALA vale no comprimento; na largura, cada faixa tem PX_FAIXA px (exagerada para ler melhor)
+  var W = 420, H = 620, ESCALA = 4.6, LINHA_Y = 118, PX_FAIXA = 34, COMP = 4.5, PX_CARRO = 13;
+  var DPR = Math.min(2, window.devicePixelRatio || 1);
+  var fmt = function (v, c) { return v.toLocaleString('pt-BR', { minimumFractionDigits: c, maximumFractionDigits: c }); };
+  var $ = function (id) { return document.getElementById(id); };
+  var sinal = function (v) { return (v < 0 ? '−' : '+') + fmt(Math.abs(v), 1) + ' s'; };
+
+  function preparar(cv, w, h) {
+    cv.width = Math.round(w * DPR); cv.height = Math.round(h * DPR);
+    var g = cv.getContext('2d'); g.setTransform(DPR, 0, 0, DPR, 0, 0); return g;
+  }
+  function novoCanvas(w, h) { var c = document.createElement('canvas'); var g = preparar(c, w, h); return { c: c, g: g, w: w, h: h }; }
+  function rr(g, x, y, w, h, r) { g.beginPath(); if (g.roundRect) g.roundRect(x, y, w, h, r); else g.rect(x, y, w, h); }
+  function tom(hex, f) {
+    var n = parseInt(hex.slice(1), 16), r = n >> 16, gg = (n >> 8) & 255, b = n & 255;
+    var m = function (c) { return Math.max(0, Math.min(255, Math.round(f >= 0 ? c + (255 - c) * f : c * (1 + f)))); };
+    return 'rgb(' + m(r) + ',' + m(gg) + ',' + m(b) + ')';
+  }
+
+  // ---------- sprites de carro (desenhados uma vez)
+  var HC = COMP * ESCALA - 1.5, SX = PX_CARRO / 2 + 10, SY = 16, SW = PX_CARRO + 20, SH = HC + 26;
+  var sprites = {};
+  function sprite(cor, halo, anda, con) {
+    var k = cor + halo + anda + con;
+    if (sprites[k]) return sprites[k];
+    var s = novoCanvas(SW, SH), g = s.g, w = PX_CARRO, x = SX - w / 2, y = SY;
+    if (anda) { // facho dos faróis
+      var gr = g.createLinearGradient(0, y, 0, y - 15);
+      gr.addColorStop(0, 'rgba(255,240,190,.32)'); gr.addColorStop(1, 'rgba(255,240,190,0)');
+      g.fillStyle = gr; g.beginPath(); g.moveTo(x + 1, y); g.lineTo(x + w - 1, y); g.lineTo(x + w + 3, y - 15); g.lineTo(x - 3, y - 15); g.fill();
+    }
+    if (halo) {
+      g.beginPath(); g.ellipse(SX, y + HC / 2, w / 2 + 5, HC / 2 + 5, 0, 0, 7);
+      g.fillStyle = halo + '33'; g.fill(); g.lineWidth = 1.6; g.strokeStyle = halo; g.stroke();
+    }
+    g.save(); g.shadowColor = 'rgba(0,0,0,.6)'; g.shadowBlur = 4; g.shadowOffsetY = 2;
+    var corpo = g.createLinearGradient(x, 0, x + w, 0);
+    corpo.addColorStop(0, tom(cor, 0.18)); corpo.addColorStop(0.5, cor); corpo.addColorStop(1, tom(cor, -0.28));
+    g.fillStyle = corpo; rr(g, x, y, w, HC, 4); g.fill(); g.restore();
+    g.fillStyle = '#16202A'; rr(g, x + 1.6, y + HC * 0.22, w - 3.2, HC * 0.18, 2.2); g.fill();          // para-brisa
+    g.fillStyle = tom(cor, -0.14); rr(g, x + 2.2, y + HC * 0.42, w - 4.4, HC * 0.30, 2); g.fill();       // teto
+    g.fillStyle = '#16202A'; rr(g, x + 2, y + HC * 0.75, w - 4, HC * 0.1, 1.5); g.fill();                // vidro traseiro
+    g.fillStyle = anda ? '#FFF6D2' : '#8E8C80'; g.fillRect(x + 1.2, y + 0.6, 2.6, 1.6); g.fillRect(x + w - 3.8, y + 0.6, 2.6, 1.6);
+    if (!anda) { g.save(); g.shadowColor = '#FF3B30'; g.shadowBlur = 6; }
+    g.fillStyle = anda ? '#7A1D1A' : '#FF3B30'; g.fillRect(x + 1.2, y + HC - 2.2, 2.8, 1.6); g.fillRect(x + w - 4, y + HC - 2.2, 2.8, 1.6);
+    if (!anda) g.restore();
+    if (con) { g.fillStyle = COR.con; g.beginPath(); g.arc(SX, y + HC * 0.57, 2.2, 0, 7); g.fill(); }
+    sprites[k] = s; return s;
+  }
+  var rastros = {};
+  function rastro(cor) {
+    if (rastros[cor]) return rastros[cor];
+    var s = novoCanvas(8, 64), gr = s.g.createLinearGradient(0, 0, 0, 64);
+    gr.addColorStop(0, cor + '66'); gr.addColorStop(1, cor + '00');
+    s.g.fillStyle = gr; rr(s.g, 0, 0, 8, 64, 3); s.g.fill(); rastros[cor] = s; return s;
+  }
+  function desenharCarro(g, x, y, cor, halo, anda, con, v) {
+    if (anda && v > 0.5) { var r = rastro(halo || '#9AA3AA'), L = Math.min(70, v * 4.5); g.drawImage(r.c, x - 4, y + HC - 2, 8, L); }
+    g.drawImage(sprite(cor, halo || '', anda ? 1 : 0, con ? 1 : 0).c, x - SX, y - SY, SW, SH);
+  }
+  function etiqueta(g, x, y, txt, cor) {
+    g.font = '700 11.5px ' + getComputedStyle(document.body).getPropertyValue('--mono');
+    var tw = g.measureText(txt).width;
+    g.fillStyle = 'rgba(12,15,17,.86)'; rr(g, x, y, tw + 12, 18, 9); g.fill();
+    g.fillStyle = cor; g.textAlign = 'left'; g.fillText(txt, x + 6, y + 13);
+  }
+
+  // ---------- fundo (desenhado uma vez por fila)
+  function montarFundo(nF, x0) {
+    var s = novoCanvas(W, H), g = s.g, larg = nF * PX_FAIXA;
+    g.fillStyle = '#1B2023'; g.fillRect(0, 0, W, H);
+    // calçadas
+    g.fillStyle = '#242A2E'; g.fillRect(x0 - 14, 0, 14, H); g.fillRect(x0 + larg, 0, 14, H);
+    // rua transversal
+    var topoX = LINHA_Y - 20 * ESCALA;
+    g.fillStyle = '#2B3135'; g.fillRect(0, topoX, W, LINHA_Y - topoX);
+    g.strokeStyle = 'rgba(242,183,5,.45)'; g.setLineDash([12, 10]); g.lineWidth = 1.5;
+    g.beginPath(); g.moveTo(0, (topoX + LINHA_Y) / 2 - 4); g.lineTo(W, (topoX + LINHA_Y) / 2 - 4); g.stroke(); g.setLineDash([]);
+    // pista principal
+    var gr = g.createLinearGradient(x0, 0, x0 + larg, 0);
+    gr.addColorStop(0, '#2C3236'); gr.addColorStop(0.5, '#30363A'); gr.addColorStop(1, '#2C3236');
+    g.fillStyle = gr; g.fillRect(x0, 0, larg, H);
+    // faixa de pedestres
+    g.fillStyle = 'rgba(233,228,212,.30)';
+    for (var zx = x0 + 3; zx < x0 + larg - 3; zx += 9) g.fillRect(zx, LINHA_Y - 22, 5, 16);
+    // divisórias e linha de retenção
+    g.strokeStyle = 'rgba(233,228,212,.32)'; g.lineWidth = 1.2; g.setLineDash([12, 12]);
+    for (var i = 1; i < nF; i++) { var x = x0 + i * PX_FAIXA; g.beginPath(); g.moveTo(x, LINHA_Y); g.lineTo(x, H); g.stroke(); }
+    g.setLineDash([]);
+    g.strokeStyle = 'rgba(233,228,212,.9)'; g.lineWidth = 3; g.beginPath(); g.moveTo(x0, LINHA_Y); g.lineTo(x0 + larg, LINHA_Y); g.stroke();
+    // régua
+    g.fillStyle = '#6E777E'; g.font = '11px ' + getComputedStyle(document.body).getPropertyValue('--mono'); g.textAlign = 'right';
+    for (var dm = 25; dm * ESCALA + LINHA_Y < H - 10; dm += 25) { var y = LINHA_Y + dm * ESCALA; g.fillText(dm + ' m', x0 - 20, y + 4); }
+    return s;
+  }
+  var vinheta = (function () {
+    var s = novoCanvas(W, H), gr = s.g.createRadialGradient(W / 2, H / 2, H * 0.35, W / 2, H / 2, H * 0.75);
+    gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(0,0,0,.45)');
+    s.g.fillStyle = gr; s.g.fillRect(0, 0, W, H); return s;
+  })();
+  function sobreposicao(g, nome, rel, rec, estimado) {
+    var mono = getComputedStyle(document.body).getPropertyValue('--mono');
+    g.drawImage(vinheta.c, 0, 0, W, H);
+    g.font = '600 11.5px ' + mono;
+    var bw = Math.max(150, g.measureText(nome).width + 40);
+    g.fillStyle = 'rgba(10,12,14,.6)'; rr(g, 10, 10, bw, 40, 8); g.fill(); g.textAlign = 'left'; g.fillStyle = '#E8EAEC'; g.fillText(nome, 20, 26);
+    g.fillStyle = '#98A2AA'; g.fillText(rel < 0 ? 'vermelho' : 'verde há ' + fmt(rel, 1) + ' s', 20, 42);
+    if (rec && Math.floor(rel * 2) % 2 === 0) { g.fillStyle = '#FF4B3E'; g.beginPath(); g.arc(bw - 4, 22, 4, 0, 7); g.fill(); }
+    // semáforo
+    g.fillStyle = 'rgba(10,12,14,.8)'; rr(g, W - 64, 12, 52, 24, 12); g.fill();
+    g.beginPath(); g.fillStyle = rel < 0 ? '#FF4B3E' : '#3A1E1C'; g.arc(W - 50, 24, 7, 0, 7); g.fill();
+    g.beginPath(); g.fillStyle = rel >= 0 ? '#3EE07A' : '#1C3A26'; g.arc(W - 26, 24, 7, 0, 7); g.fill();
+    if (estimado) { g.fillStyle = '#98A2AA'; g.font = '11px ' + mono; g.textAlign = 'right'; g.fillText('verde estimado', W - 12, 52); }
+  }
+
+  // ---------- dados
+  var sel = $('escolhaFila');
+  F.filas.forEach(function (f, i) {
+    var o = document.createElement('option'); o.value = i;
+    o.textContent = f.local.split(',')[0] + ', ' + f.aproximacao + ' (fila de ' + f.fila.length + (f.verde_estimado ? ', verde estimado)' : ')');
+    sel.appendChild(o);
+  });
+  sel.value = estado.fila;
+
+  function prepararReal(f) {
+    var ids = {}, faixas = {};
+    f.fila.forEach(function (c) { ids[c.id] = c; });
+    var carros = Object.keys(f.carros).map(function (id) {
+      var pts = f.carros[id], ult = 0;
+      pts.forEach(function (p) { if (p[2] === 0) p[2] = ult; else ult = p[2]; if (p[2]) faixas[p[2]] = true; });
+      return { id: +id, pts: pts, fila: ids[id] || null, cor: CARROCERIA[(+id * 7) % CARROCERIA.length] };
+    });
+    // ordem das faixas: baias da esquerda (11, 12...), faixas comuns (1, 2...), baia da direita (31)
+    var lista = Object.keys(faixas).map(Number).sort(function (a, b) {
+      var pa = a >= 31 ? 300 + a : a >= 11 ? a - 100 : a, pb = b >= 31 ? 300 + b : b >= 11 ? b - 100 : b;
+      return pa - pb;
+    });
+    var col = {}; lista.forEach(function (fx, i) { col[fx] = i; });
+    var x0 = Math.round((W - lista.length * PX_FAIXA) / 2 + 14);
+    return { f: f, carros: carros, col: col, nFaixas: lista.length, x0: x0, fundo: montarFundo(lista.length, x0) };
+  }
+  function posEm(pts, t) {
+    if (t < pts[0][0] || t > pts[pts.length - 1][0]) return null;
+    var lo = 0, hi = pts.length - 1;
+    while (hi - lo > 1) { var m = (lo + hi) >> 1; if (pts[m][0] <= t) lo = m; else hi = m; }
+    var a = pts[lo], b = pts[hi], u = b[0] > a[0] ? (t - a[0]) / (b[0] - a[0]) : 0;
+    return { d: a[1] + (b[1] - a[1]) * u, faixa: u < 0.5 ? a[2] : b[2], v: a[3] + (b[3] - a[3]) * u };
+  }
+  function rodarSim(n, cen) {
+    var op = { N: n, verde: JANELA - ANTES, amarelo: 0, amostrarCada: 0.1, semente: 7 };
+    var cal = CAL && CAL[estado.fila];
+    if (estado.mot === 'ajustado' && cal) {
+      op.posicoes = F.filas[estado.fila].fila.map(function (c) { return -c.d_parado; });
+      op.parametros = parametrosAjustados(cal);
+      op.fracaoDistraidos = 0;
+    }
+    for (var k in CEN[cen].op) op[k] = CEN[cen].op[k];
+    var r = nucleo.simularSemaforo(op);
+    r.carros.forEach(function (c, i) {
+      c.atraso = i === 0 ? c.inicio : (c.inicio !== null && r.carros[i - 1].inicio !== null ? c.inicio - r.carros[i - 1].inicio : null);
+      c.cor = CARROCERIA[(i * 5 + 3) % CARROCERIA.length];
+    });
+    return r;
+  }
+
+  // ---------- telas
+  var cursor = $('cursor'), cursorTxt = $('cursorTxt');
+  var cR = $('real'), cS = $('sim'), gR = preparar(cR, W, H), gS = preparar(cS, W, H);
+  var atual, simRes, simHoje;
+
+  function quadro(t) {
+    var R = atual, f = R.f, rel = t - ANTES, rotulos = [];
+    // rua real
+    gR.drawImage(R.fundo.c, 0, 0, W, H);
+    var passouReal = f.fila.filter(function (c) { return c.cruza <= rel; }).length;
+    for (var i = 0; i < R.carros.length; i++) {
+      var c = R.carros[i], p = posEm(c.pts, t); if (!p) continue;
+      var col = R.col[p.faixa]; if (col === undefined) continue;
+      var x = R.x0 + (col + 0.5) * PX_FAIXA, y = LINHA_Y + p.d * ESCALA;
+      if (y < -30 || y > H + 5) continue;
+      var q = c.fila;
+      if (!q) { gR.globalAlpha = 0.55; desenharCarro(gR, x, y, c.cor, '', p.v > 0.5, false, p.v); gR.globalAlpha = 1; continue; }
+      var partiu = rel >= q.parte, longa = q.atraso !== null && q.atraso > 2;
+      var halo = !partiu ? COR.parado : longa ? COR.longa : COR.anda;
+      desenharCarro(gR, x, y, c.cor, halo, partiu, false, p.v);
+      if (partiu && rel - q.parte < 3) rotulos.push([x + 12, y + 2, q.pos === 1 ? '1º  ' + sinal(q.parte) + ' do verde' : q.pos + 'º  ' + sinal(q.atraso), halo]);
+    }
+    rotulos.forEach(function (r) { etiqueta(gR, r[0], r[1], r[2], r[3]); });
+    sobreposicao(gR, 'CAM 01  ' + f.local.split(',')[0].toUpperCase(), rel, true, f.verde_estimado);
+
+    // simulado
+    rotulos = [];
+    gS.drawImage(R.fundo.c, 0, 0, W, H);
+    var xs = R.x0 + ((R.col[f.faixa_fila] || 0) + 0.5) * PX_FAIXA;
+    var tr = simRes.trajetorias, idx = Math.max(0, Math.min(tr.length - 1, Math.round(rel / 0.1))), passouSim = 0;
+    simRes.carros.forEach(function (c, i) {
+      var xm = tr[rel <= 0 ? 0 : idx].x[i], v = rel <= 0 ? 0 : tr[idx].v[i], y = LINHA_Y - xm * ESCALA;
+      if (c.cruzou !== null && c.cruzou <= rel) passouSim++;
+      if (y < -30 || y > H + 5) return;
+      var partiu = c.inicio !== null && rel >= c.inicio, con = c.tipo === 'conectado';
+      var longa = i > 0 && c.atraso !== null && c.atraso > 2;
+      var halo = con ? COR.con : !partiu ? COR.parado : longa ? COR.longa : COR.anda;
+      desenharCarro(gS, xs, y, c.cor, halo, partiu, con, v);
+      if (partiu && rel - c.inicio < 3 && c.atraso !== null) rotulos.push([xs + 12, y + 2, i === 0 ? '1º  ' + sinal(c.atraso) + ' do verde' : (i + 1) + 'º  ' + sinal(c.atraso), halo]);
+    });
+    rotulos.forEach(function (r) { etiqueta(gS, r[0], r[1], r[2], r[3]); });
+    sobreposicao(gS, 'MODELO  ' + { hoje: 'SEM AJUDA', aviso: 'AVISO', proposto: 'AVISO + 1/4 CONECTADO', todos: 'TODOS CONECTADOS' }[estado.cen], rel, false, false);
+
+    fita(rel);
+    lateral(rel, passouReal, passouSim);
+    if (Math.abs(+cursor.value - t) > 0.05) cursor.value = t.toFixed(1);
+    var ct = (rel < 0 ? '−' : '') + fmt(Math.abs(rel), 1) + ' s';
+    if (cursorTxt.textContent !== ct) { cursorTxt.textContent = ct; cursor.setAttribute('aria-valuetext', rel < 0 ? 'vermelho, ' + fmt(-rel, 1) + ' s antes do verde' : 'verde há ' + fmt(rel, 1) + ' s'); }
+  }
+
+  // ---------- fita de partidas
+  var cF = $('fita'), gF, FW = 0, FH = 190, fitaEsq = 190, fitaTMax = 25;
+  function medirFita() { FW = Math.max(300, cF.clientWidth); gF = preparar(cF, FW, FH); }
+  function fita(rel) {
+    var f = atual.f, n = f.fila.length, mono = getComputedStyle(document.body).getPropertyValue('--mono');
+    var linhas = [
+      { nome: 'Rua real', cor: COR.real, t: f.fila.map(function (c) { return c.parte; }) },
+      { nome: 'Simulado sem ajuda', cor: COR.sem, t: simHoje.carros.map(function (c) { return c.inicio; }) },
+      { nome: 'Simulado: ' + CEN[estado.cen].nome, cor: COR.com, t: simRes.carros.map(function (c) { return c.inicio; }) }
+    ];
+    var tMax = 5 * Math.ceil((Math.max.apply(null, linhas.map(function (l) { return Math.max.apply(null, l.t.filter(function (v) { return v !== null; })); })) + 1.5) / 5);
+    var esq = FW < 640 ? 112 : 190, dir = 16; fitaEsq = esq; fitaTMax = tMax; var X = function (s) { return esq + (FW - esq - dir) * s / tMax; };
+    var g = gF; g.clearRect(0, 0, FW, FH);
+    // grade
+    g.font = '11px ' + mono; g.textAlign = 'center';
+    for (var s = 0; s <= tMax; s += 5) {
+      g.fillStyle = '#2A3136'; g.fillRect(X(s), 6, 1, FH - 30);
+      g.fillStyle = '#6E777E'; g.fillText(s === 0 ? 'verde' : s + ' s', X(s), FH - 8);
+    }
+    linhas.forEach(function (l, k) {
+      var y = 26 + k * 50;
+      g.textAlign = 'left'; g.font = '600 13px ' + getComputedStyle(document.body).fontFamily; g.fillStyle = '#E8EAEC';
+      var nome = l.nome; while (g.measureText(nome).width > esq - 20 && nome.length > 4) nome = nome.slice(0, -2);
+      if (nome !== l.nome) nome = nome.replace(/.$/, '…');
+      g.fillStyle = l.cor; g.beginPath(); g.arc(8, y + 1, 4, 0, 7); g.fill();
+      g.fillStyle = '#E8EAEC'; g.fillText(nome, 18, y + 5);
+      g.fillStyle = '#20262A'; rr(g, esq, y - 9, FW - esq - dir, 20, 10); g.fill();
+      // buracos de tempo fantasma
+      for (var i = 1; i < l.t.length; i++) {
+        var a = l.t[i - 1], b = l.t[i];
+        if (a === null || b === null || b - a <= 2) continue;
+        var vis = Math.min(b, Math.max(a, rel));
+        if (vis <= a) continue;
+        g.fillStyle = 'rgba(255,107,90,.30)'; rr(g, X(a), y - 9, X(vis) - X(a), 20, 4); g.fill();
+        if (rel >= b && X(b) - X(a) > 34) { g.fillStyle = '#FF8B7D'; g.font = '700 10.5px ' + mono; g.textAlign = 'center'; g.fillText('+' + fmt(b - a, 1), (X(a) + X(b)) / 2, y + 24); }
+      }
+      // carros
+      l.t.forEach(function (v, i) {
+        if (v === null) return;
+        var x = X(v), feito = rel >= v;
+        g.fillStyle = feito ? l.cor : 'rgba(0,0,0,0)'; g.strokeStyle = l.cor; g.lineWidth = 1.4;
+        rr(g, x - 5, y - 4, 10, 10, 3); if (feito) g.fill(); else { g.globalAlpha = 0.4; g.stroke(); g.globalAlpha = 1; }
+      });
+      var ult = l.t[l.t.length - 1];
+      if (ult !== null && rel >= ult) { g.fillStyle = '#98A2AA'; g.font = '11px ' + mono; g.textAlign = 'left'; g.fillText('último ' + fmt(ult, 1) + ' s', Math.min(X(ult) + 10, FW - 90), y - 12); }
+    });
+    // cursor do tempo
+    if (rel >= 0 && rel <= tMax) { var xc = X(rel); g.fillStyle = '#F2B705'; g.fillRect(xc - 1, 4, 2, FH - 28); }
+  }
+
+  // ---------- lateral (só mexe no DOM quando o valor muda)
+  var cache = {};
+  function por(id, html) { if (cache[id] !== html) { $(id).innerHTML = html; cache[id] = html; } }
+  function barras(itens, max, fmtV) {
+    return itens.map(function (it) {
+      return '<div class="lb"><span>' + it[0] + '</span><div class="trilho"><i style="width:' + (max ? 100 * it[1] / max : 0).toFixed(1) + '%;color:' + it[2] + '"></i></div><em>' + fmtV(it[1]) + '</em></div>';
+    }).join('');
+  }
+  function soma(lista) { return lista.reduce(function (a, c) { return a + (c.inicio === null ? JANELA - ANTES : c.inicio); }, 0); }
+  function lateral(rel, pr, ps) {
+    var f = atual.f, n = f.fila.length;
+    var eReal = f.fila.reduce(function (a, c) { return a + c.parte; }, 0), eSem = soma(simHoje.carros), eCom = soma(simRes.carros);
+    var ph = simHoje.carros.filter(function (c) { return c.cruzou !== null && c.cruzou <= rel; }).length;
+    var ganho = eSem - eCom;
+    por('ganho', estado.cen === 'hoje' ? '–' : fmt(Math.abs(ganho), 1) + ' s');
+    por('ganhoTxt', estado.cen === 'hoje' ? 'Escolha uma ajuda nos filtros para ver a diferença.' :
+      (ganho >= 0 ? 'segundos a menos' : 'segundos a mais') + ' de espera somada nos ' + n + ' carros, ' + fmt(Math.abs(ganho) / n, 1) + ' s por carro. Diferença entre as duas filas simuladas.');
+    var max = Math.max(eReal, eSem, eCom);
+    por('barrasEspera', barras([['Rua real', eReal, COR.real], ['Sem ajuda', eSem, COR.sem], ['Com ajuda', eCom, COR.com]], max, function (v) { return fmt(v, 0) + ' s'; }));
+    por('barrasPassou', barras([['Rua real', pr, COR.real], ['Sem ajuda', ph, COR.sem], ['Com ajuda', ps, COR.com]], n, function (v) { return v + '/' + n; }));
+    var rl = $('relogio'), txt = rel < 0 ? 'vermelho' : 'verde há ' + fmt(rel, 1) + ' s';
+    if (rl.textContent !== txt) { rl.textContent = txt; rl.className = 'relogio ' + (rel < 0 ? 'vermelho' : 'verde'); }
+  }
+
+  function tabela() {
+    var f = atual.f, n = f.fila.length;
+    var lin = function (nome, a, b, c) { return '<tr><th scope="row">' + nome + '</th><td>' + a + '</td><td>' + b + '</td><td>' + c + '</td></tr>'; };
+    var s1 = function (v) { return v === null ? '–' : fmt(v, 1) + ' s'; };
+    var longas = function (arr) { return arr.filter(function (v) { return v !== null && v > 2; }).length; };
+    $('tabela').innerHTML = '<thead><tr><th></th><th>Rua real</th><th>Simulado sem ajuda</th><th>Simulado com ajuda</th></tr></thead><tbody>' +
+      lin('Carros na fila', n, n, n) +
+      lin('1º carro arranca depois do verde', s1(f.fila[0].parte), s1(simHoje.carros[0].inicio), s1(simRes.carros[0].inicio)) +
+      lin('Último carro arranca depois do verde', s1(f.fila[n - 1].parte), s1(simHoje.carros[n - 1].inicio), s1(simRes.carros[n - 1].inicio)) +
+      lin('Espera somada depois do verde', fmt(f.fila.reduce(function (a, c) { return a + c.parte; }, 0), 0) + ' s', fmt(soma(simHoje.carros), 0) + ' s', fmt(soma(simRes.carros), 0) + ' s') +
+      (CAL && CAL[estado.fila] ? lin('Erro no instante de cruzar a linha (média quadrática)', '–', fmt(estado.mot === 'ajustado' ? CAL[estado.fila].erroCalibrado : CAL[estado.fila].erroPadrao, 1) + ' s', estado.mot === 'ajustado' ? 'ajustado: reação ao verde ' + fmt(CAL[estado.fila].mediana, 1) + ' s, ao da frente ' + fmt(CAL[estado.fila].medianaSeguidor, 2) + ' s' : 'padrão: ' + fmt(CAL[estado.fila].erroPadrao, 1) + ' s; ajustado daria ' + fmt(CAL[estado.fila].erroCalibrado, 1) + ' s') : '') +
+      lin('Partidas longas (mais de 2 s)', longas(f.fila.map(function (c) { return c.atraso; })), longas(simHoje.carros.slice(1).map(function (c) { return c.atraso; })), longas(simRes.carros.slice(1).map(function (c) { return c.atraso; }))) +
+      '</tbody>';
+  }
+
+  function carregar() {
+    atual = prepararReal(F.filas[estado.fila]);
+    simHoje = rodarSim(atual.f.fila.length, 'hoje');
+    simRes = estado.cen === 'hoje' ? simHoje : rodarSim(atual.f.fila.length, estado.cen);
+    var f = atual.f;
+    $('tReal').textContent = f.local.split(',').slice(0, 2).join(',');
+    $('sReal').textContent = f.aproximacao + ', ' + f.local.split(',').slice(2).join('').trim() + ', fila de ' + f.fila.length + ' carros';
+    $('tSim').textContent = 'Mesma fila, ' + CEN[estado.cen].nome;
+    var cal = CAL && CAL[estado.fila];
+    $('sSim').textContent = estado.mot === 'ajustado' && cal
+      ? f.fila.length + ' carros nas posições da rua, reações ajustadas a esta fila'
+      : f.fila.length + ' carros parados a 6 m um do outro, motoristas padrão';
+    document.querySelectorAll('[data-mot]').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.mot === estado.mot ? 'true' : 'false'); b.disabled = !CAL; });
+    $('pReal').textContent = f.verde_estimado ? 'Verde estimado: 2,0 s antes da partida do 1º (mediana de Peachtree).' : 'Verde do arquivo de troca de sinal de Peachtree.';
+    if (cal && cal.mediana > 5) $('pReal').textContent += ' O 1º desta fila anda devagar (cerca de 2 m/s) dentro do cruzamento: algo à frente o segurava. O ajuste joga essa demora na reação ao verde.';
+    $('aviso').textContent = simRes.aviso + ' O lado esquerdo é rua real (NGSIM); o direito, o modelo do projeto.';
+    $('notaFonte').textContent = 'Fonte do lado real: ' + F.fonte + ' Linha de parada = borda da zona do cruzamento definida pelo NGSIM. Carros em cinza são de outras faixas ou não estavam na fila.';
+    document.querySelectorAll('[data-cen]').forEach(function (b) { b.setAttribute('aria-pressed', b.dataset.cen === estado.cen ? 'true' : 'false'); });
+    tabela(); quadro(estado.t);
+  }
+
+  // ---------- controles
+  sel.addEventListener('change', function () { estado.fila = +sel.value; estado.t = 0; carregar(); gravarEndereco(true); });
+  document.querySelectorAll('[data-cen]').forEach(function (b) { b.addEventListener('click', function () { if (estado.cen === b.dataset.cen) return; estado.cen = b.dataset.cen; carregar(); gravarEndereco(true); }); });
+  function marcarVel() { document.querySelectorAll('[data-vel]').forEach(function (o) { o.setAttribute('aria-pressed', +o.dataset.vel === estado.vel ? 'true' : 'false'); }); }
+  document.querySelectorAll('[data-vel]').forEach(function (b) { b.addEventListener('click', function () { estado.vel = +b.dataset.vel; marcarVel(); gravarEndereco(false); }); });
+  document.querySelectorAll('[data-mot]').forEach(function (b) { b.addEventListener('click', function () { if (estado.mot === b.dataset.mot) return; estado.mot = motValido(b.dataset.mot); carregar(); gravarEndereco(true); }); });
+  var bTocar = $('tocar');
+  function marcarTocar() { bTocar.textContent = estado.tocando ? '❚❚' : '▶'; bTocar.setAttribute('aria-label', estado.tocando ? 'Pausar' : 'Tocar'); }
+  function ir(t, pausar) {
+    estado.t = Math.max(0, Math.min(JANELA, t));
+    if (pausar) { estado.tocando = false; marcarTocar(); }
+    quadro(estado.t);
+  }
+  bTocar.addEventListener('click', function () { if (!estado.tocando && estado.t >= JANELA) estado.t = 0; estado.tocando = !estado.tocando; marcarTocar(); quadro(estado.t); pedir(); });
+  $('inicio').addEventListener('click', function () { ir(0, false); });
+  $('fim').addEventListener('click', function () { ir(JANELA, true); });
+  $('voltar').addEventListener('click', function () { ir(estado.t - 2, false); });
+  $('avancar').addEventListener('click', function () { ir(estado.t + 2, false); });
+  cursor.addEventListener('input', function () { ir(+cursor.value, true); });
+  // fita: clicar ou arrastar leva o tempo para aquele instante
+  var arrastando = false;
+  function tempoDaFita(ev) { var r = cF.getBoundingClientRect(), x = ev.clientX - r.left; return ANTES + (x - fitaEsq) / (FW - fitaEsq - 16) * fitaTMax; }
+  cF.addEventListener('pointerdown', function (ev) { arrastando = true; cF.setPointerCapture(ev.pointerId); ir(tempoDaFita(ev), true); });
+  cF.addEventListener('pointermove', function (ev) { if (arrastando) ir(tempoDaFita(ev), true); });
+  cF.addEventListener('pointerup', function () { arrastando = false; });
+  // atalhos só com o foco no console (câmeras, fita, linha do tempo, botões de tocar); espaço também no corpo da página
+  var CONTROLE = /^(INPUT|BUTTON|SUMMARY|A|SELECT|TEXTAREA)$/, EDITAVEL = /^(INPUT|SELECT|TEXTAREA)$/;
+  document.addEventListener('keydown', function (ev) {
+    if (ev.altKey || ev.ctrlKey || ev.metaKey) return;
+    var alvo = ev.target, tag = alvo.tagName || '';
+    if (alvo.isContentEditable || (EDITAVEL.test(tag) && alvo.type !== 'range')) return;
+    var noConsole = !!(alvo.closest && alvo.closest('.palco, .fita, .linha-tempo, .tocar'));
+    var passo = ev.shiftKey ? 5 : 1;
+    if (ev.key === ' ') {
+      if (CONTROLE.test(tag) || !(noConsole || alvo === document.body)) return;
+      ev.preventDefault(); bTocar.click();
+    }
+    else if (!noConsole) return;
+    else if (ev.key === 'ArrowLeft') { ev.preventDefault(); ir(estado.t - passo, true); }
+    else if (ev.key === 'ArrowRight') { ev.preventDefault(); ir(estado.t + passo, true); }
+    else if (ev.key === 'Home') { ev.preventDefault(); ir(0, true); }
+    else if (ev.key === 'End') { ev.preventDefault(); ir(JANELA, true); }
+  });
+  // endereço guarda fila, ajuda e velocidade: voltar e avançar do navegador funcionam
+  function gravarEndereco(novo) {
+    var q = '?fila=' + estado.fila + '&cenario=' + estado.cen + '&vel=' + estado.vel + '&mot=' + estado.mot;
+    if (location.search === q) return;
+    (novo ? history.pushState : history.replaceState).call(history, { fila: estado.fila, cen: estado.cen, vel: estado.vel, mot: estado.mot }, '', q);
+  }
+  window.addEventListener('popstate', function (ev) {
+    var st = ev.state || {}, u = new URLSearchParams(location.search);
+    estado.fila = filaValida(st.fila !== undefined ? st.fila : u.get('fila'));
+    estado.cen = cenValido(st.cen !== undefined ? st.cen : u.get('cenario'));
+    estado.vel = velValida(st.vel !== undefined ? st.vel : u.get('vel'));
+    estado.mot = motValido(st.mot !== undefined ? st.mot : u.get('mot'));
+    sel.value = estado.fila; marcarVel(); estado.t = 0; carregar();
+  });
+  window.addEventListener('resize', function () { medirFita(); quadro(estado.t); });
+
+  // gravação de vídeo: relógio manual
+  window.__quadro = function (t) { estado.tocando = false; estado.t = t; quadro(t); return true; };
+  window.__janela = JANELA;
+
+  // só pede quadro novo enquanto toca; pausar, mudar o tempo ou a janela redesenham uma vez
+  var antes = null, pedido = 0;
+  function laco(agora) {
+    pedido = 0;
+    if (!estado.tocando || document.hidden) { antes = null; return; }
+    if (antes === null) antes = agora;
+    var dt = Math.min(0.1, (agora - antes) / 1000); antes = agora;
+    estado.t += dt * estado.vel;
+    if (estado.t > JANELA) estado.t = 0;
+    quadro(estado.t);
+    pedir();
+  }
+  function pedir() { if (!pedido && estado.tocando && !document.hidden) pedido = requestAnimationFrame(laco); }
+  document.addEventListener('visibilitychange', pedir);
+  if (url.get('video')) { document.body.classList.add('video'); document.querySelector('.lado').appendChild(document.querySelector('.fita')); }
+  medirFita(); marcarVel(); carregar();
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches && !url.get('video')) { estado.tocando = false; marcarTocar(); estado.t = 14; quadro(14); }
+  pedir();
+})();
+</script>
+</body>
+</html>
