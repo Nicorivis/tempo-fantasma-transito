@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tempo fantasma: quanto tempo você perde no semáforo no horário de pico</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<link rel="stylesheet" href="comum.css">
+<style>
+  .destaques { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; margin: 8px 0 26px; }
+  .destaque { background: var(--cartao); border: 1px solid var(--linha); border-radius: 8px; padding: 14px 16px; }
+  .destaque h2 { font-size: .85rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--tinta-suave); margin: 0 0 6px; }
+  .destaque .grande { font-size: 2.1rem; font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; }
+  .destaque .grande span { font-size: 1rem; font-weight: 600; color: var(--tinta-suave); }
+  .destaque p { margin: 6px 0 0; color: var(--tinta-suave); font-size: .95rem; }
+  .destaque.ganho-card { border-left: 4px solid var(--ambar); }
+  .controles-pico { margin: 0 0 8px; }
+  .barras { list-style: none; margin: 18px 0 0; padding: 0; }
+  .barras li { display: grid; grid-template-columns: minmax(0, 15rem) minmax(0, 1fr); gap: 4px 12px; align-items: center; padding: 6px 0; }
+  .barras .nome { font-size: .92rem; }
+  .barras .trilho { position: relative; height: 22px; }
+  .barras .trilho b { position: absolute; inset: 0 auto 0 0; border-radius: 0 4px 4px 0; background: var(--tinta-suave); }
+  .barras li.hoje .trilho b { background: var(--vermelho-sinal); }
+  .barras li.ajuda .trilho b { background: var(--ciano); }
+  .barras .trilho span { position: absolute; left: 6px; top: 1px; font-weight: 700; font-size: .9rem; color: #fff; text-shadow: 0 0 3px rgba(0,0,0,.6); white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .placar td, .placar th { white-space: nowrap; }
+  .placar td.nome-cen { white-space: normal; font-weight: 600; min-width: 12rem; }
+  @media (max-width: 820px) {
+    .barras li { grid-template-columns: minmax(0, 1fr); }
+  }
+</style>
+</head>
+<body>
+<nav class="topo" aria-label="Páginas do projeto">
+  <a href="mapa.html">Mapa</a>
+  <a href="inicio.html">Início</a>
+  <a href="cruzamento.html">No semáforo</a>
+  <a href="duas-vias.html">No cruzamento</a>
+  <a href="estrada.html">Na estrada</a>
+  <a href="pico.html" aria-current="page">No pico</a>
+  <a href="camera.html">Câmera real</a>
+  <a href="index.html">Versão técnica</a>
+</nav>
+<main class="pagina">
+  <h1>Quanto tempo você perde no semáforo no horário de pico</h1>
+  <p class="abertura">No pico a fila não cabe num verde só. Se há 30 carros à sua frente e passam uns 15 por verde, você espera o vermelho e mais dois ciclos inteiros. Cada segundo perdido na largada vira carro que fica para o próximo verde. Mude os controles e veja quanto isso soma no dia e no ano, hoje e com ajuda.</p>
+
+  <div class="controles controles-pico">
+    <div class="grupo" role="group" aria-label="Rua depois do semáforo">
+      <span>Rua da frente:</span>
+      <button type="button" data-rua="livre" aria-pressed="true">Livre (a avenida escoa)</button>
+      <button type="button" data-rua="cheia" aria-pressed="false">Cheia (engarrafamento total)</button>
+    </div>
+  </div>
+  <div class="ajustes">
+    <div>
+      <label for="aFrente">Carros à sua frente na faixa <output id="oAFrente" for="aFrente">30</output></label>
+      <input type="range" id="aFrente" min="0" max="80" step="1" value="30">
+      <small>Quando você chega, no começo do vermelho. Uma fila de 30 carros tem uns 180 m.</small>
+    </div>
+    <div>
+      <label for="sinais">Semáforos cheios no caminho <output id="oSinais" for="sinais">8</output></label>
+      <input type="range" id="sinais" min="1" max="20" step="1" value="8">
+      <small>Só na ida. A conta usa ida e volta, 250 dias úteis por ano.</small>
+    </div>
+    <div>
+      <label for="ciclo">Ciclo do semáforo <output id="oCiclo" for="ciclo">90 s</output></label>
+      <input type="range" id="ciclo" min="45" max="150" step="5" value="90">
+      <small>Verde de 30 s, amarelo de 3 s e o resto de vermelho.</small>
+    </div>
+  </div>
+
+  <div class="destaques" aria-live="polite">
+    <div class="destaque">
+      <h2>Hoje, sem ajuda</h2>
+      <div class="grande" id="dHoje">…</div>
+      <p id="dHojeAno">Calculando 1.000 filas…</p>
+    </div>
+    <div class="destaque ganho-card">
+      <h2>Aviso para todos e 1 em cada 4 conectado</h2>
+      <div class="grande" id="dProposto">…</div>
+      <p id="dPropostoAno"></p>
+    </div>
+    <div class="destaque ganho-card">
+      <h2>Todos conectados</h2>
+      <div class="grande" id="dTodos">…</div>
+      <p id="dTodosAno"></p>
+    </div>
+  </div>
+
+  <section aria-labelledby="t-tabela">
+    <h2 id="t-tabela">Cada cenário, com os mesmos motoristas</h2>
+    <div class="rolagem">
+      <table class="placar">
+        <thead><tr>
+          <th scope="col">Cenário</th>
+          <th scope="col">Espera em cada semáforo</th>
+          <th scope="col">Verdes até você passar</th>
+          <th scope="col">Por dia</th>
+          <th scope="col">Por ano</th>
+          <th scope="col">A menos que hoje, por ano</th>
+          <th scope="col">Carros por hora na faixa</th>
+        </tr></thead>
+        <tbody id="tabela"></tbody>
+      </table>
+    </div>
+    <h3 class="so-leitor">Horas por ano paradas em semáforo, por cenário</h3>
+    <ul class="barras" id="barras" aria-label="Horas por ano paradas em semáforo, por cenário"></ul>
+  </section>
+
+  <section class="secao" aria-labelledby="t-conta">
+    <div>
+      <h2 id="t-conta">Como a conta é feita</h2>
+      <ol class="passos">
+        <li>O simulador abre o sinal para uma fila de 60 carros, 100 vezes, com motoristas sorteados (uns reagem rápido, outros estão no celular). Anota quantos passam no verde e quando cada um passa a linha.</li>
+        <li>Você chega no começo do vermelho com os carros à sua frente. Se passam 15 por verde e você é o 31º, sai no 3º verde, como o 1º daquele verde.</li>
+        <li>Espera = o vermelho + os ciclos inteiros que você vê passar + o tempo até você passar a linha no seu verde.</li>
+        <li>Soma tudo: semáforos do caminho, ida e volta, 250 dias úteis.</li>
+      </ol>
+      <p><strong>O que melhora no trânsito.</strong> Quando cada um sai mais perto do carro da frente, passam mais carros por verde. Isso faz a fila inteira andar mais rápido, não só a sua vez. A última coluna da tabela mostra quantos carros por hora a faixa entrega.</p>
+    </div>
+    <div>
+      <h2 id="t-limites">Onde a conta não vale</h2>
+      <p class="limites"><strong>Engarrafamento total:</strong> se a rua depois do semáforo está parada, quem segura a fila é a falta de espaço, não a reação. Aí passam uns 8 carros por verde em qualquer cenário, e a ajuda quase não devolve tempo. Para isso o que ajuda é outra coisa: semáforos coordenados entre si, menos carros na hora e não parar em cima do cruzamento.</p>
+      <p class="limites"><strong>A conta anda aos saltos:</strong> um carro a mais na fila pode custar um ciclo inteiro. Por isso o aviso sozinho às vezes não muda nada na tabela e, com outro número de carros, devolve um ciclo.</p>
+      <p class="limites"><strong>Simplificações:</strong> todo ciclo repete a mesma largada; não há carros chegando no meio, motos, ônibus, conversões nem semáforo que se ajusta sozinho. Ciclo, fila, número de semáforos e dias são escolhas do projeto para dar escala; não vêm de uma cidade medida. O sistema nunca manda ninguém andar: só avisa o que já aconteceu, e o motorista decide.</p>
+      <p class="limites">Veja a largada carro a carro em <a href="cruzamento.html">No semáforo</a>.</p>
+    </div>
+  </section>
+
+  <p class="aviso-sim" id="avisoSim"></p>
+</main>
+
+<script src="nucleo.js?v=pico"></script>
+<script>
+(function () {
+  'use strict';
+  var TF = window.TempoFantasma;
+  document.getElementById('avisoSim').textContent = TF.AVISO;
+
+  var CENARIOS = [
+    { id: 'hoje', nome: 'Hoje (ninguém com ajuda)', op: {} },
+    { id: 'aviso', nome: 'Aviso no celular para todos', op: { fracaoAviso: 1 } },
+    { id: 'proposto', nome: 'Aviso para todos e 1 em cada 4 conectado', op: { fracaoAviso: 1, fracaoConectados: 0.25 } },
+    { id: 'metade', nome: 'Metade conectados, metade sem ajuda', op: { fracaoConectados: 0.5 } },
+    { id: 'todos', nome: 'Todos conectados', op: { fracaoConectados: 1 } }
+  ];
+  var VIAGENS = TF.PARAMETROS_PADRAO.pico.viagensPorDia;
+  var DIAS = TF.PARAMETROS_PADRAO.pico.diasPorAno;
+  var cfg = { rua: 'livre' };
+  var filas = { livre: {}, cheia: {} }; // filas[rua][cenario]
+  var pronto = false;
+
+  var $ = function (id) { return document.getElementById(id); };
+  var num = function (x, casas) { return x.toLocaleString('pt-BR', { minimumFractionDigits: casas || 0, maximumFractionDigits: casas || 0 }); };
+  function duracao(seg) {
+    if (seg < 60) return num(seg) + ' s';
+    var m = Math.floor(seg / 60), s = Math.round(seg - m * 60);
+    if (s === 60) { m += 1; s = 0; }
+    return m + ' min ' + (s < 10 ? '0' : '') + s + ' s';
+  }
+  function minutos(m) { return m < 60 ? num(m) + ' min' : Math.floor(m / 60) + ' h ' + num(m % 60) + ' min'; }
+
+  // Sorteia as filas aos poucos, para a página não travar.
+  var tarefas = [];
+  ['livre', 'cheia'].forEach(function (rua) {
+    CENARIOS.forEach(function (c) { tarefas.push({ rua: rua, c: c }); });
+  });
+  function proxima() {
+    var t = tarefas.shift();
+    if (!t) { pronto = true; desenhar(); return; }
+    filas[t.rua][t.c.id] = TF.sortearFilasDoPico({ cenario: t.c.op, ruaCheia: t.rua === 'cheia' });
+    if (t.rua === 'livre' && t.c.id === 'todos') { pronto = true; desenhar(); }
+    setTimeout(proxima, 0);
+  }
+
+  function calcular() {
+    var op = { carrosAFrente: +$('aFrente').value, sinais: +$('sinais').value, ciclo: +$('ciclo').value };
+    return CENARIOS.map(function (c) {
+      var f = filas[cfg.rua][c.id];
+      if (!f) return null;
+      return { c: c, r: TF.tempoNoPico(Object.assign({ cenario: c.op, ruaCheia: cfg.rua === 'cheia', filas: f }, op)) };
+    });
+  }
+
+  function desenhar() {
+    $('oAFrente').textContent = $('aFrente').value;
+    $('oSinais').textContent = $('sinais').value;
+    $('oCiclo').textContent = $('ciclo').value + ' s';
+    if (!pronto) return;
+    var lista = calcular();
+    if (lista.some(function (x) { return !x; })) { $('dHojeAno').textContent = 'Calculando a rua cheia…'; return; }
+    var hoje = lista[0].r;
+    var porId = {};
+    lista.forEach(function (x) { porId[x.c.id] = x.r; });
+
+    $('dHoje').innerHTML = minutos(hoje.minutosPorDia) + ' <span>por dia</span>';
+    $('dHojeAno').textContent = num(hoje.horasPorAno) + ' horas por ano paradas em semáforo: o mesmo que ' +
+      num(hoje.horasPorAno / 8) + ' dias de 8 horas de trabalho.';
+    [['proposto', 'dProposto', 'dPropostoAno'], ['todos', 'dTodos', 'dTodosAno']].forEach(function (d) {
+      var r = porId[d[0]];
+      var menos = hoje.horasPorAno - r.horasPorAno;
+      $(d[1]).innerHTML = minutos(r.minutosPorDia) + ' <span>por dia</span>';
+      $(d[2]).textContent = menos >= 1
+        ? num(menos) + ' horas a menos por ano que hoje (' + num(100 * menos / hoje.horasPorAno) + '%).'
+        : 'Quase nada a menos que hoje' + (cfg.rua === 'cheia' ? ': com a rua da frente parada, o espaço é que manda.' : ' com essa fila: o ganho não chegou a poupar um ciclo.');
+    });
+
+    var tb = $('tabela');
+    tb.innerHTML = '';
+    var max = Math.max.apply(null, lista.map(function (x) { return x.r.horasPorAno; }));
+    var barras = $('barras');
+    barras.innerHTML = '';
+    lista.forEach(function (x, i) {
+      var r = x.r;
+      var menos = hoje.horasPorAno - r.horasPorAno;
+      var cap = 100 * (r.carrosPorHora / hoje.carrosPorHora - 1);
+      var tr = document.createElement('tr');
+      tr.innerHTML = '<td class="nome-cen"></td><td class="s"></td><td class="s"></td><td class="s"></td><td class="s"></td><td class="s ganho"></td><td class="s"></td>';
+      var td = tr.children;
+      td[0].textContent = x.c.nome;
+      td[1].textContent = duracao(r.esperaPorSinal);
+      td[2].textContent = num(r.ciclosMedia, 1);
+      td[3].textContent = minutos(r.minutosPorDia);
+      td[4].textContent = num(r.horasPorAno) + ' h';
+      td[5].textContent = i === 0 ? '' : (menos >= 0.5 ? num(menos) + ' h' : 'quase nada');
+      td[6].textContent = num(r.carrosPorHora) + (i === 0 ? '' : ' (' + (cap >= 0 ? '+' : '') + num(cap) + '%)');
+      tb.appendChild(tr);
+
+      var li = document.createElement('li');
+      li.className = i === 0 ? 'hoje' : 'ajuda';
+      li.innerHTML = '<span class="nome"></span><span class="trilho"><b></b><span></span></span>';
+      li.querySelector('.nome').textContent = x.c.nome;
+      li.querySelector('b').style.width = Math.max(2, 100 * r.horasPorAno / max) + '%';
+      li.querySelector('.trilho span').textContent = num(r.horasPorAno) + ' h por ano';
+      barras.appendChild(li);
+    });
+  }
+
+  ['aFrente', 'sinais', 'ciclo'].forEach(function (id) { $(id).addEventListener('input', desenhar); });
+  document.querySelectorAll('[data-rua]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      cfg.rua = b.getAttribute('data-rua');
+      document.querySelectorAll('[data-rua]').forEach(function (o) { o.setAttribute('aria-pressed', String(o === b)); });
+      desenhar();
+    });
+  });
+  desenhar();
+  setTimeout(proxima, 30);
+})();
+</script>
+</body>
+</html>

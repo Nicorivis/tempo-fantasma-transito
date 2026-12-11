@@ -84,6 +84,27 @@ CENARIOS.forEach(([nome, op]) => {
 out.push('');
 out.push('Quando a rua da frente está cheia, quem segura a fila é a falta de espaço, não a reação: o aviso e os conectados não aumentam quantos carros passam. A fila da frente é simplificada (anda sempre na mesma velocidade). ESCOLHA DO PROJETO.');
 out.push('');
+const PQ = TF.PARAMETROS_PADRAO.pico;
+const SV = TF.PARAMETROS_PADRAO.semaforo;
+out.push(`### Horário de pico: você chega no começo do vermelho com ${PQ.carrosAFrente} carros à frente, ${PQ.sinais} semáforos assim na ida, ida e volta, ${PQ.diasPorAno} dias por ano`);
+out.push('');
+out.push(`Ciclo de ${PQ.ciclo} s (verde ${SV.verde} s, amarelo ${SV.amarelo} s). Fila simulada de ${PQ.N} carros, ${PQ.sorteios} sorteios por cenário. Cada ciclo repete a mesma largada. Ciclo, fila, semáforos e dias: ESCOLHA DO PROJETO, para dar escala.`);
+out.push('');
+out.push('| Rua da frente | Cenário | Carros por hora na faixa | Espera por semáforo | Por dia | Por ano | A menos que hoje, por ano |');
+out.push('|---|---|---:|---:|---:|---:|---:|');
+[false, true].forEach((cheia) => {
+  let hoje = null;
+  CENARIOS.forEach(([nome, op]) => {
+    const r = TF.tempoNoPico({ cenario: op, ruaCheia: cheia });
+    if (!hoje) hoje = r;
+    const menos = hoje.horasPorAno - r.horasPorAno;
+    const cap = 100 * (r.carrosPorHora / hoje.carrosPorHora - 1);
+    out.push(`| ${cheia ? 'Cheia' : 'Livre'} | ${nome} | ${br(r.carrosPorHora, 0)}${r === hoje ? '' : ' (' + (cap >= 0 ? '+' : '') + br(cap, 0) + '%)'} | ${br(r.esperaPorSinal / 60, 1)} min | ${br(r.minutosPorDia, 0)} min | ${br(r.horasPorAno, 0)} h | ${r === hoje ? '' : br(menos, 0) + ' h'} |`);
+  });
+});
+out.push('');
+out.push('A conta anda aos saltos: um carro a mais na fila pode custar um ciclo inteiro. Por isso o aviso sozinho quase não muda a tabela com 30 carros à frente; com outra fila ele pode poupar um ciclo. Com a rua da frente cheia, a ajuda quase não devolve tempo. Simulação, não medição.');
+out.push('');
 out.push('### Estrada: 40 carros a 54 km/h, o primeiro freia forte por um animal (de 54 para 11 km/h)');
 out.push('');
 out.push('| Cenário | Carros que param (média, de 39) | Atraso médio por carro | Menor velocidade na fila (média) |');

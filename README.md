@@ -21,6 +21,16 @@ Fila de 20 carros, 30 s de verde, 20% dos motoristas distraídos (`docs/dados/ce
 Na estrada (40 carros, o primeiro freia forte), hoje 37 de 39 carros chegam a parar; com aviso para
 todos e 1 em cada 4 conectado, nenhum para. Números do simulador, não medição.
 
+**No horário de pico** (`pico.html`): você chega no vermelho com 30 carros à frente, em 8 semáforos
+assim na ida, ida e volta, 250 dias por ano, ciclo de 90 s (valores escolhidos para dar escala):
+
+| Cenário | Carros por hora na faixa | Parado em semáforo por dia | Por ano |
+|---|---:|---:|---:|
+| Hoje | 577 | 65 min | 270 h |
+| Aviso para todos e 1 em cada 4 conectado | 625 (+8%) | 54 min | 225 h (45 h a menos) |
+| Todos conectados | 960 (+66%) | 42 min | 175 h (95 h a menos) |
+| Rua da frente cheia, qualquer cenário | 320 | 93 a 94 min | 386 a 390 h |
+
 **Onde isso não vale:** num engarrafamento de cidade, quem segura a fila é a falta de espaço depois do
 cruzamento, não a reação. Com a rua da frente cheia (`Rua da frente: Cheia` na página do semáforo), passam
 8 carros por verde em todos os cenários: o aviso e os conectados não ajudam a vazão, e os últimos a entrar
@@ -43,6 +53,7 @@ O sistema estudado nunca manda avançar: ele só avisa o que já aconteceu, e o 
   - `nucleo.js`: o modelo (IDM com tempos de reação medidos em estudos de rua).
   - `camera.html`: filas reais do NGSIM, redesenhadas de cima, ao lado do simulado.
   - `duas-vias.html`: cruzamento com a outra via e quem avança o vermelho.
+  - `pico.html`: quanto tempo se perde em semáforo no horário de pico, hoje e com ajuda.
 - `analises/`: scripts que leem bases públicas e geram `docs/dados/`.
 - `docs/painel/index.html`: painel com os dados reais.
 

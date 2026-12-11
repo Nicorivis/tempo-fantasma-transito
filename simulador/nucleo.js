@@ -161,6 +161,18 @@
       espaco: 22,
       velocidade: 1.0 // m/s (3,6 km/h). A fila da frente anda a passo de quem sai de outro sinal. ESCOLHA DO PROJETO.
     },
+    // Horário de pico: a fila não cabe num verde e quem chega atrás espera vários ciclos (tempoNoPico).
+    // Conta simples: cada ciclo repete a largada simulada, com os mesmos motoristas. Todos os valores
+    // abaixo são ESCOLHA DO PROJETO, para dar escala; não vêm de uma cidade medida.
+    pico: {
+      ciclo: 90, // s. Verde 30 + amarelo 3 + vermelho 57. Ciclo comum em avenida no pico. ESCOLHA DO PROJETO.
+      carrosAFrente: 30, // carros na sua faixa, à sua frente, quando você chega no vermelho. ESCOLHA DO PROJETO.
+      sinais: 8, // semáforos cheios no trajeto de ida. ESCOLHA DO PROJETO.
+      viagensPorDia: 2, // ida e volta. ESCOLHA DO PROJETO.
+      diasPorAno: 250, // dias úteis. ESCOLHA DO PROJETO.
+      sorteios: 100, // filas sorteadas por cenário.
+      N: 60 // carros na fila simulada: maior que o que passa num verde, para não ter teto.
+    },
     // Cruzamento com duas vias (nota 23). A fila da via A sai no verde; um carro da via B pode ter avançado
     // o vermelho dela. Mede a folga na área onde a faixa de A cruza a faixa de B.
     cruzamento: {
@@ -625,6 +637,82 @@
     return sim.resultado();
   }
 
+  // ------------------------------------------------------------------ tempo perdido no horário de pico
+
+  // Quanto tempo você espera num semáforo de pico, chegando no começo do vermelho atrás de `carrosAFrente`
+  // carros, e quanto isso soma no ano. Para cada fila sorteada: passam `c` carros por verde; você é o
+  // (k+1)º, então sai no ciclo n = teto((k+1)/c), na posição j = k+1 − (n−1)·c daquele verde.
+  // Espera = vermelho + (n−1)·ciclo + instante em que o j-ésimo passa a linha no verde simulado.
+  // Simplificação: cada ciclo repete a mesma largada (mesmos motoristas, fila parada no começo do verde).
+  function opcoesDoPico(opcoes) {
+    var P = mesclar(PARAMETROS_PADRAO, opcoes.parametros);
+    var Q = mesclar(P.pico, {
+      ciclo: opcoes.ciclo, carrosAFrente: opcoes.carrosAFrente, sinais: opcoes.sinais,
+      viagensPorDia: opcoes.viagensPorDia, diasPorAno: opcoes.diasPorAno, sorteios: opcoes.sorteios, N: opcoes.N
+    });
+    Q.verde = opcoes.verde === undefined ? P.semaforo.verde : opcoes.verde;
+    Q.amarelo = opcoes.amarelo === undefined ? P.semaforo.amarelo : opcoes.amarelo;
+    return Q;
+  }
+
+  // As filas sorteadas de um cenário: quantos passam por verde e quando cada um passa a linha.
+  // Não depende do ciclo, de quantos carros estão à frente nem do trajeto: a página sorteia uma vez só.
+  function sortearFilasDoPico(opcoes) {
+    opcoes = opcoes || {};
+    var Q = opcoesDoPico(opcoes);
+    var sementeBase = opcoes.semente === undefined ? 1000 : opcoes.semente;
+    var filas = [];
+    for (var s = 1; s <= Q.sorteios; s++) {
+      var r = simularSemaforo(mesclar(opcoes.cenario || {}, {
+        semente: sementeBase + s, N: Q.N, verde: Q.verde, amarelo: Q.amarelo, amostrarCada: 0,
+        ruaCheia: opcoes.ruaCheia || undefined, parametros: opcoes.parametros
+      }));
+      var cruzou = [];
+      for (var i = 0; i < r.cruzaram; i++) cruzou.push(r.carros[i].cruzou);
+      filas.push({ cruzaram: r.cruzaram, cruzou: cruzou });
+    }
+    return filas;
+  }
+
+  function tempoNoPico(opcoes) {
+    opcoes = opcoes || {};
+    var Q = opcoesDoPico(opcoes);
+    var vermelho = Q.ciclo - Q.verde - Q.amarelo;
+    if (!(vermelho >= 0)) throw new Error('ciclo menor que verde + amarelo');
+    var filas = opcoes.filas || sortearFilasDoPico(opcoes);
+    var posicao = Q.carrosAFrente + 1;
+    var somaEspera = 0, somaCiclos = 0, somaPassam = 0, n = 0;
+    for (var s = 0; s < filas.length; s++) {
+      var c = filas[s].cruzaram;
+      if (c < 1) continue; // ninguém passou: a fila não anda (não entra na média)
+      var ciclos = Math.ceil(posicao / c);
+      var j = posicao - (ciclos - 1) * c;
+      somaEspera += vermelho + (ciclos - 1) * Q.ciclo + filas[s].cruzou[j - 1];
+      somaCiclos += ciclos;
+      somaPassam += c;
+      n += 1;
+    }
+    var espera = n ? somaEspera / n : null;
+    var porVerde = n ? somaPassam / n : 0;
+    return {
+      aviso: AVISO,
+      cenario: opcoes.cenario || {},
+      ruaCheia: !!opcoes.ruaCheia,
+      ciclo: Q.ciclo,
+      vermelho: vermelho,
+      carrosAFrente: Q.carrosAFrente,
+      sinais: Q.sinais,
+      sorteiosValidos: n,
+      carrosNaFilaSimulada: Q.N,
+      porVerde: arred(porVerde, 3),
+      carrosPorHora: arred(porVerde * 3600 / Q.ciclo, 3),
+      ciclosMedia: n ? arred(somaCiclos / n, 3) : null,
+      esperaPorSinal: espera === null ? null : arred(espera, 3),
+      minutosPorDia: espera === null ? null : arred(espera * Q.sinais * Q.viagensPorDia / 60, 3),
+      horasPorAno: espera === null ? null : arred(espera * Q.sinais * Q.viagensPorDia * Q.diasPorAno / 3600, 3)
+    };
+  }
+
   // ------------------------------------------------------------------ cenário CRUZAMENTO (duas vias)
 
   // Só o 1º carro de A encontra quem avançou o vermelho de B (os de trás chegam bem depois).
@@ -1005,6 +1093,8 @@
     criarSemaforo: criarSemaforo,
     simularSemaforo: simularSemaforo,
     simularCruzamento: simularCruzamento,
+    tempoNoPico: tempoNoPico,
+    sortearFilasDoPico: sortearFilasDoPico,
     criarAnel: criarAnel,
     simularAnel: simularAnel,
     velocidadeOnda: velocidadeOnda

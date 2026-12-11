@@ -26,6 +26,25 @@ Com todos conectados a fila de 20 carros passa inteira; o ganho real pode ser ma
 
 Quando a rua da frente está cheia, quem segura a fila é a falta de espaço, não a reação: o aviso e os conectados não aumentam quantos carros passam. A fila da frente é simplificada (anda sempre na mesma velocidade). ESCOLHA DO PROJETO.
 
+### Horário de pico: você chega no começo do vermelho com 30 carros à frente, 8 semáforos assim na ida, ida e volta, 250 dias por ano
+
+Ciclo de 90 s (verde 30 s, amarelo 3 s). Fila simulada de 60 carros, 100 sorteios por cenário. Cada ciclo repete a mesma largada. Ciclo, fila, semáforos e dias: ESCOLHA DO PROJETO, para dar escala.
+
+| Rua da frente | Cenário | Carros por hora na faixa | Espera por semáforo | Por dia | Por ano | A menos que hoje, por ano |
+|---|---|---:|---:|---:|---:|---:|
+| Livre | Hoje (ninguém com ajuda) | 577 | 4,1 min | 65 min | 270 h |  |
+| Livre | Aviso no celular para todos | 598 (+4%) | 4,0 min | 64 min | 266 h | 4 h |
+| Livre | Proposto: aviso para todos e 1 em cada 4 conectado | 625 (+8%) | 3,4 min | 54 min | 225 h | 45 h |
+| Livre | Metade conectados, metade sem ajuda | 673 (+17%) | 3,0 min | 48 min | 200 h | 70 h |
+| Livre | Todos conectados | 960 (+66%) | 2,6 min | 42 min | 175 h | 95 h |
+| Cheia | Hoje (ninguém com ajuda) | 320 | 5,9 min | 94 min | 390 h |  |
+| Cheia | Aviso no celular para todos | 320 (+0%) | 5,9 min | 94 min | 390 h | 0 h |
+| Cheia | Proposto: aviso para todos e 1 em cada 4 conectado | 320 (+0%) | 5,8 min | 94 min | 390 h | 1 h |
+| Cheia | Metade conectados, metade sem ajuda | 320 (+0%) | 5,8 min | 93 min | 389 h | 1 h |
+| Cheia | Todos conectados | 320 (+0%) | 5,8 min | 93 min | 386 h | 4 h |
+
+A conta anda aos saltos: um carro a mais na fila pode custar um ciclo inteiro. Por isso o aviso sozinho quase não muda a tabela com 30 carros à frente; com outra fila ele pode poupar um ciclo. Com a rua da frente cheia, a ajuda quase não devolve tempo. Simulação, não medição.
+
 ### Estrada: 40 carros a 54 km/h, o primeiro freia forte por um animal (de 54 para 11 km/h)
 
 | Cenário | Carros que param (média, de 39) | Atraso médio por carro | Menor velocidade na fila (média) |
