@@ -69,6 +69,21 @@ CENARIOS.forEach(([nome, op]) => {
 out.push('');
 out.push('Com todos conectados a fila de 20 carros passa inteira; o ganho real pode ser maior que o mostrado (teto da fila).');
 out.push('');
+const RC = TF.PARAMETROS_PADRAO.ruaCheia;
+out.push(`### Semáforo com a rua da frente cheia (engarrafamento de cidade): o fim da fila da frente a ${br(RC.espaco, 0)} m da linha, andando a ${br(RC.velocidade * 3.6, 1)} km/h`);
+out.push('');
+out.push('| Cenário | Carros que passam por verde (média) | 8 de cada 10 filas | Com a rua livre (média) |');
+out.push('|---|---:|---:|---:|');
+const baseCheia = semaforo({ ruaCheia: true });
+CENARIOS.forEach(([nome, op]) => {
+  const r = semaforo(Object.assign({ ruaCheia: true }, op));
+  const livre = semaforo(op);
+  const ganho = media(r.cruz) - media(baseCheia.cruz);
+  out.push(`| ${nome} | ${br(media(r.cruz), 1)}${Math.abs(ganho) > 0.05 ? ' (' + (ganho > 0 ? '+' : '') + br(ganho, 1) + ')' : ''} | ${quantil(r.cruz, 0.1)} a ${quantil(r.cruz, 0.9)} | ${br(media(livre.cruz), 1)} |`);
+});
+out.push('');
+out.push('Quando a rua da frente está cheia, quem segura a fila é a falta de espaço, não a reação: o aviso e os conectados não aumentam quantos carros passam. A fila da frente é simplificada (anda sempre na mesma velocidade). ESCOLHA DO PROJETO.');
+out.push('');
 out.push('### Estrada: 40 carros a 54 km/h, o primeiro freia forte por um animal (de 54 para 11 km/h)');
 out.push('');
 out.push('| Cenário | Carros que param (média, de 39) | Atraso médio por carro | Menor velocidade na fila (média) |');

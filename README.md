@@ -21,6 +21,12 @@ Fila de 20 carros, 30 s de verde, 20% dos motoristas distraídos (`docs/dados/ce
 Na estrada (40 carros, o primeiro freia forte), hoje 37 de 39 carros chegam a parar; com aviso para
 todos e 1 em cada 4 conectado, nenhum para. Números do simulador, não medição.
 
+**Onde isso não vale:** num engarrafamento de cidade, quem segura a fila é a falta de espaço depois do
+cruzamento, não a reação. Com a rua da frente cheia (`Rua da frente: Cheia` na página do semáforo), passam
+8 carros por verde em todos os cenários: o aviso e os conectados não ajudam a vazão, e os últimos a entrar
+param em cima do cruzamento e travam a outra via. Aí o que ajuda é a rede de semáforos (coordenação,
+semáforo adaptativo, não entrar no cruzamento sem saída).
+
 Contra dados reais:
 
 - **Rodovia I-80 (NGSIM):** a onda de freada anda para trás a 22 km/h (mediana medida); o modelo dá

@@ -66,6 +66,11 @@
       <button type="button" data-cenario="metade" aria-pressed="false">Metade conectados</button>
       <button type="button" data-cenario="todos" aria-pressed="false">Todos conectados</button>
     </div>
+    <div class="grupo" role="group" aria-label="Rua depois do cruzamento">
+      <span>Rua da frente:</span>
+      <button type="button" data-rua="livre" aria-pressed="true">Livre</button>
+      <button type="button" data-rua="cheia" aria-pressed="false">Cheia (engarrafamento)</button>
+    </div>
     <div class="grupo" role="group" aria-label="Velocidade da animação">
       <span>Velocidade:</span>
       <button type="button" data-vel="1" aria-pressed="true">1x</button>
@@ -109,7 +114,7 @@
         <div class="grande" id="sorteiosGrande"></div>
         <p id="sorteiosFaixa"></p>
       </div>
-      <p class="limites" style="margin-top:14px"><strong>O que este modelo não tem:</strong> uma faixa por vez, sem motos, pedestres, ônibus ou conversões, e sem semáforo que se ajusta sozinho. As reações vêm de medições publicadas, mas o ajuste fino é escolha do projeto e ainda vai ser calibrado. Os carros são desenhados por computador.</p>
+      <p class="limites" style="margin-top:14px"><strong>O que este modelo não tem:</strong> uma faixa por vez, sem motos, pedestres, ônibus ou conversões, e sem semáforo que se ajusta sozinho. Com a rua da frente livre, quem segura a fila é a reação dos motoristas. Num engarrafamento de cidade quem segura é a falta de espaço à frente: aí o aviso e os conectados quase não aumentam quantos carros passam (veja "Rua da frente: Cheia"). A fila da frente é simplificada: anda sempre a 3,6 km/h. As reações vêm de medições publicadas, mas o ajuste fino é escolha do projeto e ainda vai ser calibrado. Os carros são desenhados por computador.</p>
       <p class="limites">A freada fantasma na estrada: <a href="estrada.html">veja a outra cena</a>. Gráficos técnicos: <a href="index.html">versão técnica do simulador</a>.</p>
     </div>
   </section>
@@ -136,13 +141,15 @@
 
   // Padrão de motoristas no celular: o mesmo do núcleo (TF.PARAMETROS_PADRAO), para a tela e a versão técnica baterem.
   var distraidosPadrao = TF.PARAMETROS_PADRAO && TF.PARAMETROS_PADRAO.distracao && typeof TF.PARAMETROS_PADRAO.distracao.fracao === 'number' ? TF.PARAMETROS_PADRAO.distracao.fracao : 0.17;
-  var cfg = { cenario: 'aviso', vel: 1, distraidos: distraidosPadrao, verde: 30, semente: 7 };
+  var cfg = { cenario: 'aviso', vel: 1, distraidos: distraidosPadrao, verde: 30, semente: 7, rua: 'livre' };
+  var RC = TF.PARAMETROS_PADRAO.ruaCheia; // fim da fila da frente: espaco (m) e velocidade (m/s)
+  function fimDaFila(t) { return RC.espaco + RC.velocidade * t; }
 
   // ------------------------------------------------------------ estado da simulação
   var est; // { fase, hoje, outra, tSim, liberando, fim, eventos... }
   function novaRodada() {
     var c = CENARIOS[cfg.cenario];
-    var base = { semente: cfg.semente, N: N, verde: cfg.verde, fracaoDistraidos: cfg.distraidos, amostrarCada: 0 };
+    var base = { semente: cfg.semente, N: N, verde: cfg.verde, fracaoDistraidos: cfg.distraidos, amostrarCada: 0, ruaCheia: cfg.rua === 'cheia' };
     est = {
       fase: 'parado', // parado | liberando | rodando | pausado | fim
       faseAntesPausa: null,
@@ -158,6 +165,7 @@
     };
     narr = [];
     narrar('Sinal vermelho para a avenida. A fila espera; o trânsito da rua de cruzamento passa.', null);
+    if (cfg.rua === 'cheia') narrar('A rua depois do cruzamento está parada: o fim da fila da frente fica a ' + fmt(RC.espaco, 0) + ' m da linha e anda a ' + fmt(RC.velocidade * 3.6, 1) + ' km/h.', null);
     atualizarPainel();
     pedirQuadro();
   }
@@ -535,7 +543,7 @@
     for (var i = 0; i < lista.length; i++) {
       var c = lista[i];
       var lider = lista[i - 1];
-      var limite = lider ? lider.x - 4.5 - 2 : Infinity;
+      var limite = lider ? lider.x - 4.5 - 2 : (cfg.rua === 'cheia' ? fimDaFila(est.hoje.tFim + est.tPosFim) - 1.5 : Infinity);
       if (c.x < -0.5) limite = Math.min(limite, -0.6); // vermelho: para antes da retenção
       var dist = limite - c.x;
       var precisa = (c.v * c.v) / (2 * 4) + 0.3;
@@ -570,8 +578,14 @@
     atualizarPainel();
     if (precisaAnimar()) { ultimo = agora; pedirQuadro(); } else ultimo = null;
   }
+  // algum carro da avenida parado em cima da rua de cruzamento (rua da frente cheia)
+  function cruzamentoOcupado() {
+    return [est.visHoje, est.visOutra].some(function (lista) {
+      return lista && lista.some(function (c) { return c.x - 4.5 < RUA_X2 && c.x > RUA_X1; });
+    });
+  }
   function atualizar(dtReal) {
-    var liberadoCruz = est.fase === 'parado' || (est.fase === 'fim' && est.tPosFim > 3);
+    var liberadoCruz = est.fase === 'parado' || (est.fase === 'fim' && est.tPosFim > 3 && !cruzamentoOcupado());
     if (est.fase !== 'pausado') atualizarCruzamento(dtReal * cfg.vel, liberadoCruz);
 
     if (est.fase === 'liberando') {
@@ -621,14 +635,32 @@
     if (d > 0) frase += d === 1 ? 'Foi 1 carro a mais nesta faixa, só neste ciclo.' : 'Foram ' + d + ' carros a mais nesta faixa, só neste ciclo.';
     else if (d === 0) frase += 'Neste ciclo não mudou o número de carros; veja a média de 200 filas abaixo.';
     else frase += 'Neste ciclo a faixa com ajuda passou menos carros; veja a média de 200 filas abaixo.';
+    if (cfg.rua === 'cheia') {
+      var noMeio = est.hoje.carros.filter(function (c) { return c.x - 4.5 < RUA_X2 && c.x > RUA_X1; }).length;
+      if (noMeio) narrar('O sinal fechou com ' + (noMeio === 1 ? '1 carro' : noMeio + ' carros') + ' de hoje em cima do cruzamento: não couberam na rua da frente. Agora travam a outra via.', est.hoje.tFim);
+    }
+    if (cfg.rua === 'cheia') frase = 'Fim do verde. Hoje passaram ' + a + ' carros; ' + nome + ', ' + b + '. Com a rua da frente cheia, quem segura a fila é a falta de espaço, não a reação: sair mais rápido só faz parar antes.';
     narrar(frase, est.hoje.tFim);
     document.getElementById('btPrincipal').textContent = 'Repetir com os mesmos motoristas';
   }
 
+  // fila da frente: carros cinza parados ou andando devagar, do fim da fila para a frente, nas duas faixas
+  function desenharFilaDaFrente() {
+    var t = est.fase === 'rodando' || est.fase === 'pausado' ? est.hoje.t : est.fase === 'fim' ? est.hoje.tFim + est.tPosFim : 0;
+    var cauda = fimDaFila(t);
+    [0, 1].forEach(function (f) {
+      for (var k = 0; k < 8; k++) {
+        var frente = cauda + 4.5 + k * 6;
+        if (frente - 4.5 > V.uMax + 2) break;
+        desenharCarro(frente, centroFaixa(f), { cor: '#5A6067', freio: true, celular: false, tipo: 'humano', espera: null, bipe: null });
+      }
+    });
+  }
   function desenhar() {
     ctx.setTransform(V.dpr, 0, 0, V.dpr, 0, 0);
     ctx.drawImage(fundo, 0, 0, V.W, V.H);
     desenharCruzamento();
+    if (cfg.rua === 'cheia') desenharFilaDaFrente();
     var agoraMs = performance.now();
     [est.hoje, est.outra].forEach(function (sim, f) {
       var w = centroFaixa(f);
@@ -778,6 +810,13 @@
       aplicarNomes(); desenharFundo(); novaRodada(); btP.textContent = 'Abrir o sinal'; agendarSorteios();
     });
   });
+  document.querySelectorAll('[data-rua]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      cfg.rua = b.dataset.rua;
+      document.querySelectorAll('[data-rua]').forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); });
+      novaRodada(); btP.textContent = 'Abrir o sinal'; agendarSorteios();
+    });
+  });
   document.querySelectorAll('[data-vel]').forEach(function (b) {
     b.addEventListener('click', function () {
       cfg.vel = Number(b.dataset.vel);
@@ -833,7 +872,7 @@
       if (meu !== trabalhoSorteio) return;
       var fim = Math.min(total, feitos + 6); // lote pequeno: cada pedaço fica abaixo de 50 ms e a tela não engasga
       for (var s = feitos + 1; s <= fim; s++) {
-        var base = { semente: 1000 + s, N: N, verde: cfg.verde, fracaoDistraidos: cfg.distraidos, amostrarCada: 0 };
+        var base = { semente: 1000 + s, N: N, verde: cfg.verde, fracaoDistraidos: cfg.distraidos, amostrarCada: 0, ruaCheia: cfg.rua === 'cheia' };
         var a = TF.simularSemaforo(base).cruzaram;
         var b = TF.simularSemaforo(Object.assign({}, base, { fracaoAviso: c.fracaoAviso, fracaoConectados: c.fracaoConectados })).cruzaram;
         somaA += a; somaB += b; difs.push(b - a);
@@ -847,7 +886,7 @@
         'Em 200 filas com motoristas sorteados, passaram em média ' + fmt(mA, 1) + ' carros por verde hoje e ' + fmt(mB, 1) + ' na faixa ' + c.nome.toLowerCase() + '.';
       document.getElementById('sorteiosGrande').innerHTML = (d >= 0 ? '+' : '') + fmt(d, 1) + ' <span>' + (Math.abs(d) < 1.05 && Math.abs(d) >= 0.95 ? 'carro' : 'carros') + ' por verde, por faixa' + (mA > 0 ? ' (' + (d >= 0 ? '+' : '') + fmt(100 * d / mA, 0) + '%)' : '') + '</span>';
       document.getElementById('sorteiosFaixa').textContent =
-        'Em 8 de cada 10 filas, a diferença ficou entre ' + (p10 >= 0 ? '+' : '') + p10 + ' e ' + (p90 >= 0 ? '+' : '') + p90 + ' carros. Simulação com ' + cfg.verde + ' s de verde e ' + Math.round(cfg.distraidos * 100) + '% de motoristas no celular; não é medição de rua.';
+        'Em 8 de cada 10 filas, a diferença ficou entre ' + (p10 >= 0 ? '+' : '') + p10 + ' e ' + (p90 >= 0 ? '+' : '') + p90 + ' carros. Simulação com ' + cfg.verde + ' s de verde e ' + Math.round(cfg.distraidos * 100) + '% de motoristas no celular' + (cfg.rua === 'cheia' ? ', com a rua da frente cheia' : '') + '; não é medição de rua.';
     }
     lote();
   }

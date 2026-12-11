@@ -152,6 +152,15 @@
       dt: 0.05, // s. Passo de integração.
       amostrarCada: 0.5 // s. Intervalo das trajetórias guardadas (0 = não guarda).
     },
+    // Rua da frente cheia (engarrafamento de cidade): depois da linha há o fim de outra fila, que anda devagar.
+    // Quem segura a fila é a falta de espaço à frente, não a reação. Modelo simples: o último carro da fila da
+    // frente tem o para-choque traseiro em `espaco` metros da linha no verde e anda a `velocidade` constante.
+    ruaCheia: {
+      // m. O fim da fila da frente fica 2 m depois da rua de cruzamento (que tem 14 m na tela): cabem uns 3 carros
+      // parados, e o 2º e o 3º ficam dentro do cruzamento. ESCOLHA DO PROJETO.
+      espaco: 22,
+      velocidade: 1.0 // m/s (3,6 km/h). A fila da frente anda a passo de quem sai de outro sinal. ESCOLHA DO PROJETO.
+    },
     // Cruzamento com duas vias (nota 23). A fila da via A sai no verde; um carro da via B pode ter avançado
     // o vermelho dela. Mede a folga na área onde a faixa de A cruza a faixa de B.
     cruzamento: {
@@ -341,6 +350,8 @@
     var esperaMinimaPrimeiro = opcoes.esperaMinimaPrimeiro || 0;
     // Posições paradas (para-choque dianteiro, metros, negativas) vindas de uma fila real. Sem elas, 6 m entre frentes.
     var posicoes = Array.isArray(opcoes.posicoes) ? opcoes.posicoes : null;
+    // Rua da frente cheia: true usa P.ruaCheia; um objeto troca espaco e/ou velocidade.
+    var ruaCheia = opcoes.ruaCheia ? mesclar(P.ruaCheia, opcoes.ruaCheia === true ? {} : opcoes.ruaCheia) : null;
     var L = P.geometria.comprimento;
     var s0 = P.geometria.s0;
     var tFim = verde + amarelo;
@@ -504,6 +515,7 @@
       for (idx = 0; idx < N; idx++) {
         var car = carros[idx];
         var lider = carros[idx - 1];
+        if (!lider && ruaCheia) lider = { x: ruaCheia.espaco + ruaCheia.velocidade * t + L, v: ruaCheia.velocidade };
         var s = lider ? lider.x - L - car.x : Infinity;
         var vL = lider ? lider.v : null;
         var a = 0;
@@ -580,6 +592,7 @@
         fracaoDistraidos: fracaoDistraidos,
         verde: verde,
         amarelo: amarelo,
+        ruaCheia: ruaCheia,
         carros: lista,
         cruzaram: cruzaram,
         headwaySaturacao: headway,

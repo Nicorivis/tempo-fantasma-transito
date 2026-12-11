@@ -14,6 +14,18 @@ Gerado por `node analises/cenarios.js` em 2026-12-11. Simulação: carros desenh
 
 Com todos conectados a fila de 20 carros passa inteira; o ganho real pode ser maior que o mostrado (teto da fila).
 
+### Semáforo com a rua da frente cheia (engarrafamento de cidade): o fim da fila da frente a 22 m da linha, andando a 3,6 km/h
+
+| Cenário | Carros que passam por verde (média) | 8 de cada 10 filas | Com a rua livre (média) |
+|---|---:|---:|---:|
+| Hoje (ninguém com ajuda) | 8,0 | 8 a 8 | 14,5 |
+| Aviso no celular para todos | 8,0 | 8 a 8 | 15,0 |
+| Proposto: aviso para todos e 1 em cada 4 conectado | 8,0 | 8 a 8 | 15,6 |
+| Metade conectados, metade sem ajuda | 8,0 | 8 a 8 | 16,8 |
+| Todos conectados | 8,0 | 8 a 8 | 20,0 |
+
+Quando a rua da frente está cheia, quem segura a fila é a falta de espaço, não a reação: o aviso e os conectados não aumentam quantos carros passam. A fila da frente é simplificada (anda sempre na mesma velocidade). ESCOLHA DO PROJETO.
+
 ### Estrada: 40 carros a 54 km/h, o primeiro freia forte por um animal (de 54 para 11 km/h)
 
 | Cenário | Carros que param (média, de 39) | Atraso médio por carro | Menor velocidade na fila (média) |
