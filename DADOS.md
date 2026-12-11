@@ -4,7 +4,7 @@ O código é MIT. Os arquivos abaixo derivam de bases de terceiros e seguem a li
 
 | Arquivos | Base | Licença | Situação |
 |---|---|---|---|
-| `simulador/filas-reais.js`, `simulador/filas-calibradas.js`, `docs/dados/ngsim*.md`, `docs/dados/ngsim-semaforo.json` | NGSIM, USDOT (data.transportation.gov) | CC BY-SA 3.0. Estes arquivos são distribuídos sob CC BY-SA 3.0, não sob MIT. Mudanças: recorte de filas paradas no semáforo, coordenadas convertidas para distância até a linha, ajuste do modelo. | conferida |
+| `simulador/filas-reais.js`, `simulador/filas-calibradas.js`, `docs/dados/ngsim*.md`, `docs/dados/ngsim*.json`, `docs/dados/corredor.md` (parte de Peachtree) | NGSIM, USDOT (data.transportation.gov) | CC BY-SA 3.0. Estes arquivos são distribuídos sob CC BY-SA 3.0, não sob MIT. Mudanças: recorte de filas paradas no semáforo, coordenadas convertidas para distância até a linha, contagem de paradas entre semáforos seguidos, tempos de sinal resumidos, ajuste do modelo. | conferida |
 | `docs/dados/rodovias-traseiras.*` (parte ARTESP) | ARTESP, acidentes nas concessões de SP | CC BY | conferida |
 | `docs/dados/paises-mesma-via.*`, `comparacao-paises.*` (França) | ONISR, BAAC | Licence Ouverte 2.0 | conferida |
 | `docs/dados/paises-mesma-via.*` (Alemanha) | Unfallatlas | dl-de/by-2-0: © Statistische Ämter des Bundes und der Länder | conferida |

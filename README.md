@@ -31,6 +31,18 @@ assim na ida, ida e volta, 250 dias por ano, ciclo de 90 s (valores escolhidos p
 | Todos conectados | 960 (+66%) | 42 min | 175 h (95 h a menos) |
 | Rua da frente cheia, qualquer cenário | 320 | 93 a 94 min | 386 a 390 h |
 
+**Num corredor** (`corredor.html`): 3 semáforos a 200 m, fila de 30 carros, ciclo de 90 s, verde de 30 s.
+Atraso médio por carro para passar os três (100 filas, `docs/dados/corredor.md`):
+
+| Semáforos | Hoje | Aviso para todos e 1 em cada 4 conectado | Todos conectados |
+|---|---:|---:|---:|
+| Coordenados (onda verde) | 78 s | 68 s | 47 s |
+| Sem coordenação (abrem juntos) | 153 s | 138 s | 112 s |
+
+Coordenar os semáforos pesa mais que a ajuda no carro; a ajuda soma por cima. Na rua (NGSIM), quem parou
+num semáforo parou de novo no seguinte em 17% das vezes em Lankershim e 40% em Peachtree; com os tempos
+de sinal reais de Peachtree o modelo dá 61%: acerta qual sentido para mais, mas exagera.
+
 **Onde isso não vale:** num engarrafamento de cidade, quem segura a fila é a falta de espaço depois do
 cruzamento, não a reação. Com a rua da frente cheia (`Rua da frente: Cheia` na página do semáforo), passam
 8 carros por verde em todos os cenários: o aviso e os conectados não ajudam a vazão, e os últimos a entrar
@@ -54,6 +66,7 @@ O sistema estudado nunca manda avançar: ele só avisa o que já aconteceu, e o 
   - `camera.html`: filas reais do NGSIM, redesenhadas de cima, ao lado do simulado.
   - `duas-vias.html`: cruzamento com a outra via e quem avança o vermelho.
   - `pico.html`: quanto tempo se perde em semáforo no horário de pico, hoje e com ajuda.
+  - `corredor.html` e `corredor.js`: 3 semáforos seguidos, com e sem coordenação.
 - `analises/`: scripts que leem bases públicas e geram `docs/dados/`.
 - `docs/painel/index.html`: painel com os dados reais.
 

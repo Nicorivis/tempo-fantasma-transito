@@ -1,0 +1,228 @@
+{
+ "locais": {
+  "lankershim": {
+   "nome": "Lankershim Blvd (Los Angeles, 2005)",
+   "pares": [
+    {
+     "sentido": "norte",
+     "de": 1,
+     "para": 2,
+     "distancia": 93.6,
+     "carros": 362,
+     "pararamNo1": 41,
+     "paramDeNovo": 27,
+     "semPararNo1": 321,
+     "paramNo2SemParar1": 224,
+     "tempoMediana": 34.05
+    },
+    {
+     "sentido": "norte",
+     "de": 2,
+     "para": 3,
+     "distancia": 208.1,
+     "carros": 584,
+     "pararamNo1": 491,
+     "paramDeNovo": 71,
+     "semPararNo1": 93,
+     "paramNo2SemParar1": 33,
+     "tempoMediana": 15.98
+    },
+    {
+     "sentido": "norte",
+     "de": 3,
+     "para": 4,
+     "distancia": 138.6,
+     "carros": 494,
+     "pararamNo1": 66,
+     "paramDeNovo": 16,
+     "semPararNo1": 428,
+     "paramNo2SemParar1": 129,
+     "tempoMediana": 11.25
+    },
+    {
+     "sentido": "sul",
+     "de": 2,
+     "para": 1,
+     "distancia": 118.5,
+     "carros": 730,
+     "pararamNo1": 223,
+     "paramDeNovo": 9,
+     "semPararNo1": 507,
+     "paramNo2SemParar1": 163,
+     "tempoMediana": 10.7
+    },
+    {
+     "sentido": "sul",
+     "de": 3,
+     "para": 2,
+     "distancia": 193.1,
+     "carros": 1107,
+     "pararamNo1": 110,
+     "paramDeNovo": 53,
+     "semPararNo1": 997,
+     "paramNo2SemParar1": 459,
+     "tempoMediana": 22.86
+    },
+    {
+     "sentido": "sul",
+     "de": 4,
+     "para": 3,
+     "distancia": 144.2,
+     "carros": 1085,
+     "pararamNo1": 110,
+     "paramDeNovo": 4,
+     "semPararNo1": 975,
+     "paramNo2SemParar1": 60,
+     "tempoMediana": 11.78
+    }
+   ],
+   "paramDeNovo": 0.1729106628242075,
+   "paramSemParar1": 0.3215898825654923
+  },
+  "peachtree": {
+   "nome": "Peachtree St (Atlanta, 2006)",
+   "pares": [
+    {
+     "sentido": "norte",
+     "de": 1,
+     "para": 2,
+     "distancia": 154.6,
+     "carros": 212,
+     "pararamNo1": 74,
+     "paramDeNovo": 1,
+     "semPararNo1": 138,
+     "paramNo2SemParar1": 36,
+     "tempoMediana": 16.47
+    },
+    {
+     "sentido": "norte",
+     "de": 2,
+     "para": 3,
+     "distancia": 163.4,
+     "carros": 278,
+     "pararamNo1": 72,
+     "paramDeNovo": 8,
+     "semPararNo1": 206,
+     "paramNo2SemParar1": 130,
+     "tempoMediana": 24.6
+    },
+    {
+     "sentido": "sul",
+     "de": 2,
+     "para": 1,
+     "distancia": 165.8,
+     "carros": 252,
+     "pararamNo1": 136,
+     "paramDeNovo": 87,
+     "semPararNo1": 116,
+     "paramNo2SemParar1": 72,
+     "tempoMediana": 65.11
+    },
+    {
+     "sentido": "sul",
+     "de": 3,
+     "para": 2,
+     "distancia": 140.8,
+     "carros": 291,
+     "pararamNo1": 52,
+     "paramDeNovo": 38,
+     "semPararNo1": 239,
+     "paramNo2SemParar1": 112,
+     "tempoMediana": 27.41
+    }
+   ],
+   "paramDeNovo": 0.40119760479041916,
+   "paramSemParar1": 0.5007153075822603
+  }
+ },
+ "peachtreeSinais": [
+  {
+   "sentido": "NB",
+   "periodo": "0400-0415",
+   "de": "10th",
+   "para": "11th",
+   "ciclo": 100.39999999999992,
+   "verde": 41.400000000000034,
+   "amarelo": 3.1999999999999886,
+   "defasagem": 18.200000000000045,
+   "ciclos": 15
+  },
+  {
+   "sentido": "NB",
+   "periodo": "0400-0415",
+   "de": "11th",
+   "para": "12th",
+   "ciclo": 100.09999999999991,
+   "verde": 60.89999999999998,
+   "amarelo": 3.2000000000000455,
+   "defasagem": 58.55000000000001,
+   "ciclos": 14
+  },
+  {
+   "sentido": "NB",
+   "periodo": "1245-0100",
+   "de": "10th",
+   "para": "11th",
+   "ciclo": 95.10000000000002,
+   "verde": 36.40000000000009,
+   "amarelo": 3.1999999999999886,
+   "defasagem": 92.75000000000006,
+   "ciclos": 14
+  },
+  {
+   "sentido": "NB",
+   "periodo": "1245-0100",
+   "de": "11th",
+   "para": "12th",
+   "ciclo": 95.0,
+   "verde": 56.799999999999955,
+   "amarelo": 3.2000000000000455,
+   "defasagem": 73.74999999999994,
+   "ciclos": 14
+  },
+  {
+   "sentido": "SB",
+   "periodo": "0400-0415",
+   "de": "11th",
+   "para": "10th",
+   "ciclo": 100.09999999999991,
+   "verde": 34.700000000000045,
+   "amarelo": 3.6000000000000227,
+   "defasagem": 82.34999999999997,
+   "ciclos": 16
+  },
+  {
+   "sentido": "SB",
+   "periodo": "0400-0415",
+   "de": "12th",
+   "para": "11th",
+   "ciclo": 100.24999999999994,
+   "verde": 41.400000000000034,
+   "amarelo": 3.1999999999999886,
+   "defasagem": 41.14999999999992,
+   "ciclos": 14
+  },
+  {
+   "sentido": "SB",
+   "periodo": "1245-0100",
+   "de": "11th",
+   "para": "10th",
+   "ciclo": 95.0,
+   "verde": 26.0,
+   "amarelo": 3.6000000000000227,
+   "defasagem": 2.349999999999966,
+   "ciclos": 16
+  },
+  {
+   "sentido": "SB",
+   "periodo": "1245-0100",
+   "de": "12th",
+   "para": "11th",
+   "ciclo": 95.40000000000009,
+   "verde": 36.40000000000009,
+   "amarelo": 3.1999999999999886,
+   "defasagem": 23.0,
+   "ciclos": 15
+  }
+ ]
+}

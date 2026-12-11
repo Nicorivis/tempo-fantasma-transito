@@ -1088,6 +1088,7 @@
     PARAMETROS_PADRAO: PARAMETROS_PADRAO,
     ORIGEM_PARAMETROS: ORIGEM_PARAMETROS,
     criarAleatorio: criarAleatorio,
+    subSemente: subSemente,
     aceleracaoIDM: aceleracaoIDM,
     contarParadas: contarParadas,
     criarSemaforo: criarSemaforo,

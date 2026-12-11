@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tempo fantasma: corredor de semáforos, com e sem coordenação</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<link rel="stylesheet" href="comum.css">
+<style>
+  .diagramas { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; margin-top: 16px; }
+  .diagramas figure { margin: 0; }
+  .diagramas figcaption { font-size: .9rem; color: var(--tinta-suave); margin: 0 0 6px; }
+  .diagramas canvas { display: block; width: 100%; height: 260px; background: var(--cartao); border: 1px solid var(--linha); border-radius: 8px; }
+  .grade { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; margin-top: 8px; }
+  .grade th, .grade td { padding: 8px 8px 8px 0; border-bottom: 1px solid var(--linha); text-align: left; }
+  .grade th { font-size: .85rem; color: var(--tinta-suave); font-weight: 600; }
+  .grade td.n { font-weight: 800; font-size: 1.25rem; white-space: nowrap; }
+  @media (max-width: 820px) { .diagramas { grid-template-columns: minmax(0, 1fr); } }
+</style>
+</head>
+<body>
+<nav class="topo" aria-label="Páginas do projeto">
+  <a href="mapa.html">Mapa</a>
+  <a href="inicio.html">Início</a>
+  <a href="cruzamento.html">No semáforo</a>
+  <a href="duas-vias.html">No cruzamento</a>
+  <a href="estrada.html">Na estrada</a>
+  <a href="pico.html">No pico</a>
+  <a href="corredor.html" aria-current="page">No corredor</a>
+  <a href="camera.html">Câmera real</a>
+  <a href="index.html">Versão técnica</a>
+</nav>
+<main class="pagina">
+  <h1>Três semáforos seguidos na mesma avenida</h1>
+  <p class="abertura">Numa avenida principal, quem sai de um semáforo logo encontra o seguinte. Se os verdes estão coordenados (a "onda verde"), a fila passa os três sem parar. Se não estão, ela para de novo em cada um, e o tempo fantasma da largada se repete. Escolha <strong>coordenados</strong> ou <strong>sem coordenação</strong> e compare a faixa de hoje com a faixa com ajuda: os mesmos motoristas, na mesma ordem.</p>
+
+  <div class="camera">
+    <canvas id="cena" tabindex="0" role="img" aria-label="Vista de cima de uma avenida com três semáforos. Duas faixas: a de cima mostra o trânsito de hoje e a de baixo a mesma fila com ajuda."></canvas>
+  </div>
+
+  <ul class="legenda" aria-label="Legenda">
+    <li><svg width="30" height="16" viewBox="0 0 30 16" aria-hidden="true"><rect x="1" y="2" width="28" height="12" rx="3" fill="#B9BDC2"/></svg>Carro comum</li>
+    <li><svg width="30" height="16" viewBox="0 0 30 16" aria-hidden="true"><rect x="1" y="2" width="28" height="12" rx="3" fill="#B9BDC2"/><circle cx="11" cy="8" r="3.2" fill="#9B7BFF"/></svg>Com aviso no celular</li>
+    <li><svg width="30" height="16" viewBox="0 0 30 16" aria-hidden="true"><rect x="1" y="2" width="28" height="12" rx="3" fill="#B9BDC2"/><rect x="6" y="6" width="10" height="4" rx="2" fill="#2BC0D6"/></svg>Carro conectado</li>
+    <li><svg width="30" height="16" viewBox="0 0 30 22" aria-hidden="true"><rect x="5" y="5" width="20" height="12" rx="3" fill="none" stroke="#FF4D4D" stroke-width="2.5"/></svg>Parado de novo depois do 1º semáforo</li>
+  </ul>
+
+  <div class="painel">
+    <div>
+      <table class="placar">
+        <thead><tr><th scope="col">Faixa</th><th scope="col">Passaram o 3º semáforo</th><th scope="col">Pararam de novo</th><th scope="col">Atraso médio por carro</th></tr></thead>
+        <tbody>
+          <tr><td class="faixa-nome">Hoje<em>motoristas sem ajuda</em></td><td class="n" id="pHoje">0</td><td class="s" id="rHoje">0</td><td class="s" id="aHoje">—</td></tr>
+          <tr><td class="faixa-nome" id="nomeAjuda">Com ajuda<em id="descAjuda"></em></td><td class="n" id="pAjuda">0</td><td class="s" id="rAjuda">0</td><td class="s" id="aAjuda">—</td></tr>
+        </tbody>
+      </table>
+      <p class="limites" id="relogio" style="margin-top:8px">0 s</p>
+    </div>
+    <div class="narracao">
+      <h3>O que está acontecendo</h3>
+      <ol id="narracao"></ol>
+      <p id="narracaoViva" class="so-leitor" aria-live="polite"></p>
+    </div>
+  </div>
+
+  <div class="controles">
+    <div class="grupo">
+      <button class="principal" id="btPrincipal" type="button">Abrir o sinal</button>
+      <button id="btRecomecar" type="button">Recomeçar</button>
+      <button id="btOutros" type="button">Outros motoristas</button>
+    </div>
+    <div class="grupo" role="group" aria-label="Semáforos da avenida">
+      <span>Semáforos:</span>
+      <button type="button" data-def="ondaVerde" aria-pressed="true">Coordenados (onda verde)</button>
+      <button type="button" data-def="simultaneo" aria-pressed="false">Sem coordenação</button>
+      <button type="button" data-def="contraOnda" aria-pressed="false">Contra a onda</button>
+    </div>
+    <div class="grupo" role="group" aria-label="Comparar hoje com">
+      <span>Comparar hoje com:</span>
+      <button type="button" data-cen="aviso" aria-pressed="false">Aviso no celular</button>
+      <button type="button" data-cen="proposto" aria-pressed="true">Aviso + 1 em 4 conectado</button>
+      <button type="button" data-cen="todos" aria-pressed="false">Todos conectados</button>
+    </div>
+    <div class="grupo" role="group" aria-label="Velocidade da animação">
+      <span>Velocidade:</span>
+      <button type="button" data-vel="2" aria-pressed="false">2x</button>
+      <button type="button" data-vel="5" aria-pressed="true">5x</button>
+      <button type="button" data-vel="10" aria-pressed="false">10x</button>
+    </div>
+  </div>
+
+  <details>
+    <summary>Ajustar mais</summary>
+    <div class="ajustes">
+      <div>
+        <label for="dist">Distância entre os semáforos <output id="oDist" for="dist">200 m</output></label>
+        <input type="range" id="dist" min="100" max="400" step="10" value="200">
+        <small>Nas avenidas medidas nos EUA (NGSIM), de 94 a 208 m.</small>
+      </div>
+      <div>
+        <label for="verde">Tempo de verde <output id="oVerde" for="verde">30 s</output></label>
+        <input type="range" id="verde" min="20" max="60" step="5" value="30">
+        <small>Ciclo de 90 s em todos; depois do verde, 3 s de amarelo.</small>
+      </div>
+      <div>
+        <label for="nCarros">Carros na fila do 1º semáforo <output id="oN" for="nCarros">30</output></label>
+        <input type="range" id="nCarros" min="10" max="40" step="1" value="30">
+        <small>Com 30, a fila não cabe num verde só.</small>
+      </div>
+    </div>
+  </details>
+
+  <section aria-labelledby="t-diag">
+    <h2 id="t-diag" style="margin-top:28px">Cada carro no tempo</h2>
+    <p class="limites">Cada linha é um carro: subindo, ele anda; reta, está parado. As faixas coloridas são os três semáforos, com a cor de cada instante. A linha amarela marca o tempo da animação.</p>
+    <div class="diagramas">
+      <figure><figcaption>Hoje</figcaption><canvas id="diagHoje" role="img" aria-label="Diagrama de posição pelo tempo da faixa de hoje"></canvas></figure>
+      <figure><figcaption id="capAjuda">Com ajuda</figcaption><canvas id="diagAjuda" role="img" aria-label="Diagrama de posição pelo tempo da faixa com ajuda"></canvas></figure>
+    </div>
+  </section>
+
+  <section class="secao" aria-labelledby="t-resumo">
+    <div>
+      <h2 id="t-resumo">Uma fila só pode enganar</h2>
+      <div class="sorteios" aria-live="polite">
+        <p id="resumoTexto">Calculando 30 filas com motoristas diferentes…</p>
+        <table class="grade">
+          <thead><tr><th scope="col">Semáforos</th><th scope="col">Hoje</th><th scope="col" id="colAjuda">Com ajuda</th></tr></thead>
+          <tbody id="resumo"></tbody>
+        </table>
+        <p class="limites" id="resumoFrase" style="margin-top:10px"></p>
+      </div>
+    </div>
+    <div>
+      <h2 id="t-real">E na rua?</h2>
+      <p>Em duas avenidas gravadas do alto de prédios nos EUA, quem parou num semáforo parou de novo no seguinte em <strong>17%</strong> das vezes em Los Angeles (Lankershim Blvd, 2005) e em <strong>40%</strong> em Atlanta (Peachtree St, 2006). Em Atlanta isso muda com o sentido: de 1% a 11% num sentido e de 64% a 73% no outro, com os mesmos semáforos. <span class="marca">Medido em rua (NGSIM, docs/dados/ngsim-corredor.md)</span></p>
+      <p>Com a distância, o ciclo e a defasagem reais de Atlanta, o modelo também faz um sentido parar muito mais que o outro, mas exagera no sentido bom (61% contra 40% no total). <span class="marca">Comparação, não calibração (docs/dados/corredor.md)</span></p>
+      <p class="limites"><strong>O que este modelo não tem:</strong> uma faixa só; só a fila que saiu junto do 1º semáforo, sem carros entrando pelas transversais, conversões, motos, ônibus ou pedestres; semáforo de tempo fixo. Geometria e tempos são escolhas do projeto. O sistema nunca manda ninguém andar: só avisa o que já aconteceu, e o motorista decide. Coordenar os semáforos é decisão da prefeitura; o projeto só mostra quanto pesa.</p>
+    </div>
+  </section>
+
+  <p class="aviso-sim" id="avisoSim"></p>
+</main>
+
+<script src="nucleo.js?v=corredor"></script>
+<script src="corredor.js?v=corredor"></script>
+<script>
+(function () {
+  'use strict';
+  var TF = window.TempoFantasma, CO = window.CorredorFantasma;
+  document.getElementById('avisoSim').textContent = TF.AVISO;
+  var $ = function (id) { return document.getElementById(id); };
+  var num = function (x, c) { return x.toLocaleString('pt-BR', { minimumFractionDigits: c || 0, maximumFractionDigits: c || 0 }); };
+
+  var CEN = { aviso: { fracaoAviso: 1 }, proposto: { fracaoAviso: 1, fracaoConectados: 0.25 }, todos: { fracaoConectados: 1 } };
+  var NOME = { aviso: 'aviso no celular para todos', proposto: 'aviso para todos e 1 em cada 4 conectado', todos: 'todos conectados' };
+  var DEFN = { ondaVerde: 'Coordenados (onda verde)', simultaneo: 'Sem coordenação (abrem juntos)', contraOnda: 'Contra a onda' };
+  var COR = { verde: '#34D27B', amarelo: '#F2B705', vermelho: '#FF4D4D' };
+  var cfg = { def: 'ondaVerde', cen: 'proposto', vel: 5, semente: 1001, dist: 200, verde: 30, N: 30 };
+  var AMOSTRA = 0.25;
+  var L = CO.PADRAO.comprimento;
+  var hoje, ajuda, t = 0, tocando = false, tFim = 0, ultimo = null, eventos = [], ditos = 0;
+
+  function sinais() {
+    return [0, 1, 2].map(function (j) { return { x: j * cfg.dist, verde: cfg.verde, amarelo: 3, ciclo: 90 }; });
+  }
+  function duracao() { return 90 * (Math.ceil(cfg.N / (cfg.verde / 2.3)) + 2) + 60; }
+  function opcoes(extra) {
+    return Object.assign({ semente: cfg.semente, N: cfg.N, sinais: sinais(), defasagem: cfg.def, duracao: duracao() }, extra || {});
+  }
+
+  function preparar() {
+    hoje = CO.simularCorredor(opcoes({ amostrarCada: AMOSTRA }));
+    ajuda = CO.simularCorredor(opcoes(Object.assign({ amostrarCada: AMOSTRA }, CEN[cfg.cen])));
+    tFim = 0;
+    [hoje, ajuda].forEach(function (r) {
+      r.carros.forEach(function (c) { if (c.cruzou[2] !== null) tFim = Math.max(tFim, c.cruzou[2]); });
+    });
+    tFim = Math.ceil(tFim + 4);
+    t = 0; tocando = false; ditos = 0;
+    $('btPrincipal').textContent = 'Abrir o sinal';
+    $('descAjuda').textContent = NOME[cfg.cen];
+    $('capAjuda').textContent = 'Com ' + NOME[cfg.cen];
+    montarEventos();
+    $('narracao').innerHTML = '';
+    narrar('Fila de ' + cfg.N + ' carros no 1º semáforo. ' + DEFN[cfg.def] + '. Aperte Abrir o sinal.');
+    desenhar();
+  }
+
+  // ---------------------------------------------------------------- narração
+  function primeiraParada(r, j) {
+    var sx = r.sinais, melhor = null;
+    r.trajetorias.forEach(function (q) {
+      if (melhor !== null) return;
+      for (var i = 0; i < q.x.length; i++) {
+        if (q.v[i] < 0.5 && q.x[i] > sx[j - 1].x + 1 && q.x[i] < sx[j].x) { melhor = q.t; return; }
+      }
+    });
+    return melhor;
+  }
+  function ultimoPassa(r) {
+    var m = 0;
+    r.carros.forEach(function (c) { if (c.cruzou[2] !== null) m = Math.max(m, c.cruzou[2]); });
+    return m;
+  }
+  function montarEventos() {
+    eventos = [{ t: 0, txt: 'O 1º semáforo abre. A fila começa a sair, um motorista esperando o outro.' }];
+    [[hoje, 'hoje'], [ajuda, 'com ajuda']].forEach(function (par) {
+      [1, 2].forEach(function (j) {
+        var tp = primeiraParada(par[0], j);
+        if (tp !== null) eventos.push({ t: tp, txt: 'A fila ' + par[1] + ' pega o vermelho no ' + (j + 1) + 'º semáforo e para de novo.' });
+      });
+      eventos.push({ t: ultimoPassa(par[0]), txt: 'Último carro ' + (par[1] === 'hoje' ? 'de hoje' : 'com ajuda') + ' passa o 3º semáforo.' });
+    });
+    eventos.sort(function (a, b) { return a.t - b.t; });
+  }
+  function narrar(txt, tt) {
+    var li = document.createElement('li');
+    li.innerHTML = (tt !== undefined ? '<time>' + num(tt, 0) + ' s</time> ' : '');
+    li.appendChild(document.createTextNode(txt));
+    var ol = $('narracao');
+    ol.insertBefore(li, ol.firstChild);
+    while (ol.children.length > 7) ol.removeChild(ol.lastChild);
+    $('narracaoViva').textContent = txt;
+  }
+  function narrarAte(tt) {
+    while (ditos < eventos.length && eventos[ditos].t <= tt) { narrar(eventos[ditos].txt, eventos[ditos].t); ditos++; }
+  }
+  function terminar() {
+    var rh = paradasDeNovo(hoje), ra = paradasDeNovo(ajuda);
+    var frase = 'Fim. Atraso médio por carro: hoje ' + num(hoje.atrasoMedio, 0) + ' s, com ajuda ' + num(ajuda.atrasoMedio, 0) + ' s. ';
+    frase += cfg.def === 'ondaVerde'
+      ? (rh > ra ? 'Com a fila mais curta, ' + (rh - ra) + ' carro(s) a menos pegaram o vermelho.' : 'Com os verdes coordenados, quase ninguém para de novo.')
+      : 'Sem coordenação, a fila para de novo de qualquer jeito: a ajuda só encurta cada largada.';
+    narrar(frase, tFim);
+  }
+  function paradasDeNovo(r) {
+    return r.carros.filter(function (c) { return c.paradas[1] + c.paradas[2] > 0; }).length;
+  }
+
+  // ---------------------------------------------------------------- desenho
+  var cena = $('cena'), ctx = cena.getContext('2d');
+  function ajustar(cv, alt) {
+    var dpr = window.devicePixelRatio || 1, w = cv.clientWidth;
+    cv.width = Math.round(w * dpr); cv.height = Math.round(alt * dpr);
+    cv.style.height = alt + 'px';
+    var c = cv.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return w;
+  }
+  function amostra(r, tt) {
+    var i = Math.min(r.trajetorias.length - 1, Math.floor(tt / AMOSTRA));
+    var a = r.trajetorias[i], b = r.trajetorias[Math.min(r.trajetorias.length - 1, i + 1)];
+    var f = Math.min(1, Math.max(0, (tt - a.t) / AMOSTRA));
+    return { x: a.x.map(function (x, k) { return x + f * (b.x[k] - x); }), v: a.v.map(function (v, k) { return v + f * (b.v[k] - v); }) };
+  }
+  function desenharCena() {
+    var W = ajustar(cena, window.innerWidth < 820 ? 170 : 200), H = window.innerWidth < 820 ? 170 : 200;
+    var xmin = -(cfg.N * (L + 1.5)) - 8, xmax = 2 * cfg.dist + 70;
+    var px = function (x) { return 12 + (x - xmin) / (xmax - xmin) * (W - 24); };
+    var esc = (W - 24) / (xmax - xmin);
+    ctx.fillStyle = '#2A2D31'; ctx.fillRect(0, 0, W, H);
+    var faixas = [[hoje, H * 0.32, 'Hoje'], [ajuda, H * 0.74, 'Com ajuda']];
+    var alt = Math.max(9, Math.min(16, esc * 2.0 + 6));
+    faixas.forEach(function (fx) {
+      var r = fx[0], y = fx[1];
+      ctx.fillStyle = '#3A3F44'; ctx.fillRect(0, y - alt, W, alt * 2);
+      ctx.fillStyle = '#C9CDD2'; ctx.font = '600 12px system-ui, sans-serif'; ctx.textBaseline = 'bottom';
+      ctx.fillText(fx[2], 12, y - alt - 4);
+      r.sinais.forEach(function (s, j) {
+        var c = CO.cor(s, t), x = px(s.x);
+        ctx.fillStyle = '#E8EAEC'; ctx.fillRect(x - 1, y - alt, 2, alt * 2);
+        ctx.fillStyle = COR[c]; ctx.beginPath(); ctx.arc(x + 7, y - alt - 9, 6, 0, 7); ctx.fill();
+        ctx.fillStyle = '#C9CDD2'; ctx.textBaseline = 'bottom'; ctx.fillText((j + 1) + 'º', x + 16, y - alt - 2);
+      });
+      var a = amostra(r, t);
+      r.carros.forEach(function (c, k) {
+        var x = px(a.x[k]), w = Math.max(5, L * esc), h = alt * 1.1;
+        if (x < -20 || x > W + 20) return;
+        ctx.fillStyle = '#B9BDC2'; ctx.fillRect(x - w, y - h / 2, w, h);
+        if (c.tipo === 'aviso') { ctx.fillStyle = '#9B7BFF'; ctx.beginPath(); ctx.arc(x - w * 0.6, y, Math.min(h, w) * 0.28, 0, 7); ctx.fill(); }
+        if (c.tipo === 'conectado') { ctx.fillStyle = '#2BC0D6'; ctx.fillRect(x - w * 0.85, y - h * 0.18, w * 0.5, h * 0.36); }
+        if (a.v[k] < 0.5 && a.x[k] > r.sinais[0].x + 1) { ctx.strokeStyle = '#FF4D4D'; ctx.lineWidth = 2; ctx.strokeRect(x - w - 1.5, y - h / 2 - 1.5, w + 3, h + 3); }
+      });
+    });
+  }
+  function desenharDiagrama(cv, r) {
+    var W = ajustar(cv, 260), H = 260, c = cv.getContext('2d');
+    var tinta = '#8A939B'; // cinza legível no claro e no escuro (o canvas não entende light-dark())
+    var m = { e: 44, d: 8, c: 10, b: 26 };
+    var ymin = -(cfg.N * (L + 1.5)), ymax = 2 * cfg.dist + 40;
+    var X = function (tt) { return m.e + tt / tFim * (W - m.e - m.d); };
+    var Y = function (x) { return H - m.b - (x - ymin) / (ymax - ymin) * (H - m.b - m.c); };
+    c.clearRect(0, 0, W, H);
+    c.font = '11px system-ui, sans-serif'; c.fillStyle = tinta; c.textBaseline = 'middle';
+    r.sinais.forEach(function (s, j) {
+      for (var tt = 0; tt < tFim; tt += 1) { c.fillStyle = COR[CO.cor(s, tt)]; c.fillRect(X(tt), Y(s.x) - 2, X(tt + 1) - X(tt) + 0.5, 4); }
+      c.fillStyle = tinta; c.fillText((j + 1) + 'º', 6, Y(s.x));
+    });
+    c.textBaseline = 'top';
+    for (var tk = 0; tk <= tFim; tk += tFim > 300 ? 90 : 60) { c.fillText(tk + ' s', X(tk) - 10, H - m.b + 6); }
+    r.carros.forEach(function (car, k) {
+      c.strokeStyle = car.tipo === 'conectado' ? '#2BC0D6' : car.tipo === 'aviso' ? '#9B7BFF' : 'rgba(150,158,166,.85)';
+      c.lineWidth = 1.2; c.beginPath();
+      r.trajetorias.forEach(function (q, i) { if (q.t > tFim) return; var x = X(q.t), y = Y(Math.min(q.x[k], ymax)); if (i) c.lineTo(x, y); else c.moveTo(x, y); });
+      c.stroke();
+    });
+    c.strokeStyle = '#F2B705'; c.lineWidth = 2; c.beginPath(); c.moveTo(X(t), m.c); c.lineTo(X(t), H - m.b); c.stroke();
+  }
+  function placar() {
+    [[hoje, 'pHoje', 'rHoje', 'aHoje'], [ajuda, 'pAjuda', 'rAjuda', 'aAjuda']].forEach(function (p) {
+      var r = p[0];
+      $(p[1]).textContent = r.carros.filter(function (c) { return c.cruzou[2] !== null && c.cruzou[2] <= t; }).length;
+      var a = amostra(r, t), n = 0;
+      r.carros.forEach(function (c, k) {
+        // conta quem vai parar depois do 1º semáforo a partir do instante em que está parado ou já passou o 3º
+        if (c.cruzou[0] !== null && c.cruzou[0] <= t && (c.paradas[1] + c.paradas[2]) > 0 &&
+            ((a.v[k] < 0.5 && a.x[k] > r.sinais[0].x + 1) || (c.cruzou[2] !== null && c.cruzou[2] <= t))) n++;
+      });
+      $(p[2]).textContent = n;
+      $(p[3]).textContent = t >= tFim ? num(r.atrasoMedio, 0) + ' s' : '—';
+    });
+    $('relogio').textContent = num(t, 0) + ' s de ' + num(tFim, 0) + ' s';
+  }
+  function desenhar() {
+    desenharCena();
+    desenharDiagrama($('diagHoje'), hoje);
+    desenharDiagrama($('diagAjuda'), ajuda);
+    placar();
+  }
+  function quadro(agora) {
+    if (!tocando) return;
+    var dt = ultimo === null ? 0 : Math.min(0.1, (agora - ultimo) / 1000);
+    ultimo = agora;
+    t = Math.min(tFim, t + cfg.vel * dt);
+    narrarAte(t);
+    desenhar();
+    if (t >= tFim) { tocando = false; $('btPrincipal').textContent = 'Ver de novo'; terminar(); return; }
+    requestAnimationFrame(quadro);
+  }
+  $('btPrincipal').addEventListener('click', function () {
+    if (t >= tFim) { t = 0; ditos = 0; $('narracao').innerHTML = ''; }
+    tocando = !tocando;
+    $('btPrincipal').textContent = tocando ? 'Pausar' : 'Continuar';
+    ultimo = null;
+    if (tocando) requestAnimationFrame(quadro);
+  });
+  $('btRecomecar').addEventListener('click', preparar);
+  $('btOutros').addEventListener('click', function () { cfg.semente += 1; preparar(); });
+  function chave(attr, campo, depois) {
+    document.querySelectorAll('[' + attr + ']').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var v = b.getAttribute(attr);
+        cfg[campo] = campo === 'vel' ? +v : v;
+        document.querySelectorAll('[' + attr + ']').forEach(function (o) { o.setAttribute('aria-pressed', String(o === b)); });
+        if (depois) depois();
+      });
+    });
+  }
+  chave('data-def', 'def', function () { preparar(); resumir(); });
+  chave('data-cen', 'cen', function () { preparar(); resumir(); });
+  chave('data-vel', 'vel');
+  [['dist', 'oDist', ' m', 'dist'], ['verde', 'oVerde', ' s', 'verde'], ['nCarros', 'oN', '', 'N']].forEach(function (a) {
+    $(a[0]).addEventListener('input', function () { $(a[1]).textContent = $(a[0]).value + a[2]; });
+    $(a[0]).addEventListener('change', function () { cfg[a[3]] = +$(a[0]).value; preparar(); resumir(); });
+  });
+  window.addEventListener('resize', desenhar);
+
+  // ---------------------------------------------------------------- 30 filas: com e sem coordenação
+  var RES = 30, trabalho = 0;
+  function resumir() {
+    var meu = ++trabalho;
+    var combos = [];
+    ['ondaVerde', 'simultaneo', 'contraOnda'].forEach(function (d) { combos.push([d, {}]); combos.push([d, CEN[cfg.cen]]); });
+    var soma = combos.map(function () { return 0; }), s = 1;
+    $('resumoTexto').textContent = 'Calculando ' + RES + ' filas com motoristas diferentes…';
+    $('colAjuda').textContent = 'Com ' + NOME[cfg.cen];
+    function lote() {
+      if (meu !== trabalho) return;
+      combos.forEach(function (cb, i) {
+        soma[i] += CO.simularCorredor(Object.assign({ semente: 1000 + s, N: cfg.N, sinais: sinais(), defasagem: cb[0], duracao: duracao() }, cb[1])).atrasoMedio;
+      });
+      s++;
+      if (s <= RES) { setTimeout(lote, 0); return; }
+      var m = soma.map(function (x) { return x / RES; });
+      $('resumoTexto').textContent = 'Atraso médio por carro para passar os 3 semáforos, em ' + RES + ' filas sorteadas:';
+      var tb = $('resumo'); tb.innerHTML = '';
+      [['ondaVerde', 0], ['simultaneo', 2], ['contraOnda', 4]].forEach(function (d) {
+        var tr = document.createElement('tr');
+        tr.innerHTML = '<td></td><td class="n"></td><td class="n"></td>';
+        tr.children[0].textContent = DEFN[d[0]];
+        tr.children[1].textContent = num(m[d[1]], 0) + ' s';
+        tr.children[2].textContent = num(m[d[1] + 1], 0) + ' s (−' + num(m[d[1]] - m[d[1] + 1], 0) + ' s)';
+        tb.appendChild(tr);
+      });
+      $('resumoFrase').textContent = 'Coordenar os semáforos tira ' + num(m[2] - m[0], 0) + ' s de cada carro, hoje. A ajuda tira mais ' +
+        num(m[0] - m[1], 0) + ' s com os semáforos coordenados e ' + num(m[2] - m[3], 0) + ' s sem coordenação. Simulação, não medição.';
+    }
+    setTimeout(lote, 50);
+  }
+
+  preparar();
+  resumir();
+  window.__teste = { avancar: function (s) { t = Math.min(tFim, t + s); narrarAte(t); desenhar(); if (t >= tFim) terminar(); return t; }, estado: function () { return { t: t, tFim: tFim, hoje: hoje.atrasoMedio, ajuda: ajuda.atrasoMedio }; } };
+})();
+</script>
+</body>
+</html>
