@@ -6,9 +6,11 @@
 <title>Tempo fantasma: por que a fila demora a andar quando o sinal abre</title>
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="stylesheet" href="comum.css">
+<script src="junto.js"></script>
 </head>
 <body>
 <nav class="topo" aria-label="Páginas do projeto">
+  <a href="tudo.html#semaforo">Tudo junto</a>
   <a href="mapa.html">Mapa</a>
   <a href="inicio.html">Início</a>
   <a href="cruzamento.html" aria-current="page">No semáforo</a>
@@ -21,10 +23,10 @@
 </nav>
 <main class="pagina">
   <h1>Por que a fila demora a andar quando o sinal abre</h1>
-  <p class="abertura">Cada motorista espera ver o carro da frente andar para só então reagir. Esses pedaços de segundo somam, e no fim do verde alguns carros ficam para trás. Aperte <strong>Abrir o sinal</strong> e compare as duas faixas: os mesmos motoristas, na mesma ordem. A de baixo recebe ajuda.</p>
+  <p class="abertura">Cada motorista espera ver o carro da frente andar para só então reagir. Esses pedaços de segundo somam, e no fim do verde alguns carros ficam para trás. Aperte <strong>Abrir o sinal</strong> e compare as duas faixas: os mesmos motoristas, na mesma ordem. A faixa "Hoje" anda sem ajuda; a outra recebe ajuda.</p>
 
   <div class="camera">
-    <canvas id="cena" tabindex="0" role="img" aria-label="Vista de cima de um cruzamento simulado. Duas faixas com uma fila de carros parada no sinal: a de cima mostra o trânsito de hoje e a de baixo mostra a mesma fila com ajuda."></canvas>
+    <canvas id="cena" tabindex="0" role="img" aria-label="Vista de cima de um cruzamento simulado. Duas faixas com a mesma fila de carros parada no sinal: uma mostra o trânsito de hoje e a outra, a mesma fila com ajuda."></canvas>
   </div>
 
   <ul class="legenda" aria-label="Legenda da câmera">
@@ -68,6 +70,12 @@
       <button type="button" data-cenario="metade" aria-pressed="false">Metade conectados</button>
       <button type="button" data-cenario="todos" aria-pressed="false">Todos conectados</button>
     </div>
+    <div class="grupo" role="group" aria-label="Quando o aviso chega" id="grupoAtraso">
+      <span>O aviso chega:</span>
+      <button type="button" data-atraso="" aria-pressed="true">Na hora</button>
+      <button type="button" data-atraso="1" aria-pressed="false">1 s depois</button>
+      <button type="button" data-atraso="2" aria-pressed="false">2 s depois (Hamburgo)</button>
+    </div>
     <div class="grupo" role="group" aria-label="Rua depois do cruzamento">
       <span>Rua da frente:</span>
       <button type="button" data-rua="livre" aria-pressed="true">Livre</button>
@@ -108,6 +116,7 @@
         <li>No fim do verde, de 1 a 1,5 carro por faixa deixa de passar a cada 30 s de verde, ou seja, de 7% a 10%. <span class="marca">Estimativa do estudo (nota 01)</span></li>
       </ol>
       <p><strong>O que a ajuda muda.</strong> O aviso no celular toca quando o sinal abre e quando o carro da frente anda. Ele não manda ninguém andar: só conta o que já aconteceu, e quem decide é o motorista. Um carro conectado recebe o verde pela rede e sai quase junto com o da frente.</p>
+      <p><strong>E se o aviso atrasar?</strong> "Na hora" é o caso ideal. No dado aberto dos semáforos de Hamburgo, a mensagem chegou uns 2 s depois da troca do sinal <span class="marca">Medido pelo projeto em 11/12/2026, 10 minutos à noite</span>. Com atraso, o app só avisa o verde e boa parte do ganho some: muita gente já viu o sinal abrir. Escolha "2 s depois" e compare.</p>
     </div>
     <div>
       <h2 id="t-sorteios">Uma fila só pode enganar</h2>
@@ -124,7 +133,7 @@
   <p class="aviso-sim" id="avisoSim"></p>
 </main>
 
-<script src="nucleo.js"></script>
+<script src="nucleo.js?v=atraso"></script>
 <script>
 (function () {
   'use strict';
@@ -143,7 +152,7 @@
 
   // Padrão de motoristas no celular: o mesmo do núcleo (TF.PARAMETROS_PADRAO), para a tela e a versão técnica baterem.
   var distraidosPadrao = TF.PARAMETROS_PADRAO && TF.PARAMETROS_PADRAO.distracao && typeof TF.PARAMETROS_PADRAO.distracao.fracao === 'number' ? TF.PARAMETROS_PADRAO.distracao.fracao : 0.17;
-  var cfg = { cenario: 'aviso', vel: 1, distraidos: distraidosPadrao, verde: 30, semente: 7, rua: 'livre' };
+  var cfg = { cenario: 'aviso', vel: 1, distraidos: distraidosPadrao, verde: 30, semente: 7, rua: 'livre', atraso: null };
   var RC = TF.PARAMETROS_PADRAO.ruaCheia; // fim da fila da frente: espaco (m) e velocidade (m/s)
   function fimDaFila(t) { return RC.espaco + RC.velocidade * t; }
 
@@ -157,7 +166,7 @@
       faseAntesPausa: null,
       relogioLiberar: 0,
       hoje: TF.criarSemaforo(Object.assign({}, base)),
-      outra: TF.criarSemaforo(Object.assign({}, base, { fracaoAviso: c.fracaoAviso, fracaoConectados: c.fracaoConectados })),
+      outra: TF.criarSemaforo(Object.assign({}, base, { fracaoAviso: c.fracaoAviso, fracaoConectados: c.fracaoConectados, atrasoAviso: cfg.atraso })),
       acumulado: 0,
       tPosFim: 0,
       visHoje: null,
@@ -663,7 +672,7 @@
     ctx.drawImage(fundo, 0, 0, V.W, V.H);
     desenharCruzamento();
     if (cfg.rua === 'cheia') desenharFilaDaFrente();
-    var agoraMs = performance.now();
+    var agoraMs = performance.now(), fora = [0, 0];
     [est.hoje, est.outra].forEach(function (sim, f) {
       var w = centroFaixa(f);
       var vis = est.fase === 'fim' ? (f === 0 ? est.visHoje : est.visOutra) : null;
@@ -697,8 +706,11 @@
           rotulo(c.x, w, f, '+' + fmt(tg.valor, 1) + ' s', Math.max(0, 1 - (sim.t - tg.t) / 2.5) * 0.85);
         });
       }
-      nomeFaixa(f, foraDaVista);
+      fora[f] = foraDaVista;
     });
+    // por último: nenhum carro cobre a etiqueta
+    nomeFaixa(0, fora[0]);
+    nomeFaixa(1, fora[1]);
     desenharSemaforo();
     hud();
   }
@@ -819,6 +831,13 @@
       novaRodada(); btP.textContent = 'Abrir o sinal'; agendarSorteios();
     });
   });
+  document.querySelectorAll('[data-atraso]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      cfg.atraso = b.dataset.atraso === '' ? null : Number(b.dataset.atraso);
+      document.querySelectorAll('[data-atraso]').forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); });
+      aplicarNomes(); novaRodada(); btP.textContent = 'Abrir o sinal'; agendarSorteios();
+    });
+  });
   document.querySelectorAll('[data-vel]').forEach(function (b) {
     b.addEventListener('click', function () {
       cfg.vel = Number(b.dataset.vel);
@@ -854,7 +873,8 @@
     var c = CENARIOS[cfg.cenario];
     var td = document.getElementById('nomeOutra');
     td.firstChild.textContent = c.nome;
-    document.getElementById('descOutra').textContent = c.desc;
+    document.getElementById('descOutra').textContent = c.desc + (cfg.cenario === 'aviso' && cfg.atraso !== null ? ', que chega ' + cfg.atraso + ' s depois do verde' : '');
+    document.getElementById('grupoAtraso').style.display = cfg.cenario === 'aviso' ? '' : 'none'; // só o aviso usa a nuvem neste modelo
   }
 
   // ------------------------------------------------------------ 200 sorteios
@@ -876,7 +896,7 @@
       for (var s = feitos + 1; s <= fim; s++) {
         var base = { semente: 1000 + s, N: N, verde: cfg.verde, fracaoDistraidos: cfg.distraidos, amostrarCada: 0, ruaCheia: cfg.rua === 'cheia' };
         var a = TF.simularSemaforo(base).cruzaram;
-        var b = TF.simularSemaforo(Object.assign({}, base, { fracaoAviso: c.fracaoAviso, fracaoConectados: c.fracaoConectados })).cruzaram;
+        var b = TF.simularSemaforo(Object.assign({}, base, { fracaoAviso: c.fracaoAviso, fracaoConectados: c.fracaoConectados, atrasoAviso: cfg.atraso })).cruzaram;
         somaA += a; somaB += b; difs.push(b - a);
       }
       feitos = fim;
@@ -888,7 +908,7 @@
         'Em 200 filas com motoristas sorteados, passaram em média ' + fmt(mA, 1) + ' carros por verde hoje e ' + fmt(mB, 1) + ' na faixa ' + c.nome.toLowerCase() + '.';
       document.getElementById('sorteiosGrande').innerHTML = (d >= 0 ? '+' : '') + fmt(d, 1) + ' <span>' + (Math.abs(d) < 1.05 && Math.abs(d) >= 0.95 ? 'carro' : 'carros') + ' por verde, por faixa' + (mA > 0 ? ' (' + (d >= 0 ? '+' : '') + fmt(100 * d / mA, 0) + '%)' : '') + '</span>';
       document.getElementById('sorteiosFaixa').textContent =
-        'Em 8 de cada 10 filas, a diferença ficou entre ' + (p10 >= 0 ? '+' : '') + p10 + ' e ' + (p90 >= 0 ? '+' : '') + p90 + ' carros. Simulação com ' + cfg.verde + ' s de verde e ' + Math.round(cfg.distraidos * 100) + '% de motoristas no celular' + (cfg.rua === 'cheia' ? ', com a rua da frente cheia' : '') + '; não é medição de rua.';
+        'Em 8 de cada 10 filas, a diferença ficou entre ' + (p10 >= 0 ? '+' : '') + p10 + ' e ' + (p90 >= 0 ? '+' : '') + p90 + ' carros. Simulação com ' + cfg.verde + ' s de verde e ' + Math.round(cfg.distraidos * 100) + '% de motoristas no celular' + (cfg.rua === 'cheia' ? ', com a rua da frente cheia' : '') + (cfg.cenario === 'aviso' && cfg.atraso !== null ? ', com o aviso ' + cfg.atraso + ' s depois do verde' : '') + '; não é medição de rua.';
     }
     lote();
   }
@@ -897,7 +917,7 @@
   aplicarNomes();
   medir();
   novaRodada();
-  if ('ResizeObserver' in window) new ResizeObserver(function () { medir(); pedirQuadro(); }).observe(canvas.parentElement);
+  if ('ResizeObserver' in window) new ResizeObserver(function () { if (!canvas.parentElement.clientWidth) return; medir(); pedirQuadro(); }).observe(canvas.parentElement);
   else window.addEventListener('resize', function () { medir(); pedirQuadro(); });
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { desenharFundo(); pedirQuadro(); });
   agendarSorteios();

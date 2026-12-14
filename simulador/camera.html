@@ -109,9 +109,11 @@ body.video { overflow: hidden; }
 .video .fita { margin-top: 0; }
 .video .aviso-fixo { position: absolute; left: 36px; right: 36px; bottom: 22px; margin: 0; }
 </style>
+<script src="junto.js"></script>
 </head>
 <body>
 <nav class="topo" aria-label="Páginas do projeto">
+  <a href="tudo.html#camera">Tudo junto</a>
   <a href="mapa.html">Mapa</a>
   <a href="inicio.html">Início</a>
   <a href="cruzamento.html">No semáforo</a>
@@ -125,7 +127,7 @@ body.video { overflow: hidden; }
 <main class="console">
   <div class="cabeca">
     <h1>A fila real do semáforo e a mesma fila com ajuda</h1>
-    <p>À esquerda, carros de verdade, gravados do alto de prédios nos EUA e redesenhados sem placas nem rostos. À direita, a mesma fila no simulador. Os dois relógios contam a partir do verde.</p>
+    <p>No quadro RUA REAL, carros de verdade, gravados do alto de prédios nos EUA e redesenhados sem placas nem rostos. No quadro SIMULAÇÃO, a mesma fila no simulador. Os dois relógios contam a partir do verde.</p>
   </div>
 
   <div class="filtros" role="group" aria-label="Filtros">
@@ -626,7 +628,8 @@ body.video { overflow: hidden; }
   function gravarEndereco(novo) {
     var q = '?fila=' + estado.fila + '&cenario=' + estado.cen + '&vel=' + estado.vel + '&mot=' + estado.mot;
     if (location.search === q) return;
-    (novo ? history.pushState : history.replaceState).call(history, { fila: estado.fila, cen: estado.cen, vel: estado.vel, mot: estado.mot }, '', q);
+    // dentro de tudo.html, Voltar troca de tela: a câmera não cria passos próprios
+    (novo && window.parent === window ? history.pushState : history.replaceState).call(history, { fila: estado.fila, cen: estado.cen, vel: estado.vel, mot: estado.mot }, '', q);
   }
   window.addEventListener('popstate', function (ev) {
     var st = ev.state || {}, u = new URLSearchParams(location.search);

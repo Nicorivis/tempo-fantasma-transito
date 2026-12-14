@@ -8,6 +8,7 @@ O código é MIT. Os arquivos abaixo derivam de bases de terceiros e seguem a li
 | `docs/dados/rodovias-traseiras.*` (parte ARTESP) | ARTESP, acidentes nas concessões de SP | CC BY | conferida |
 | `docs/dados/paises-mesma-via.*`, `comparacao-paises.*` (França) | ONISR, BAAC | Licence Ouverte 2.0 | conferida |
 | `docs/dados/paises-mesma-via.*` (Alemanha) | Unfallatlas | dl-de/by-2-0: © Statistische Ämter des Bundes und der Länder | conferida |
+| `docs/dados/hamburgo.md` | Semáforos de Hamburgo, API SensorThings e MQTT (tld.iot.hamburg.de) | dl-de/by-2-0 (https://www.govdata.de/dl-de/by-2-0): © Freie und Hansestadt Hamburg. Dados alterados: só tempos agregados de 10 minutos. | conferida |
 | `docs/dados/paises-mesma-via.*`, `cruzamento.*` (Reino Unido) | STATS19, Department for Transport | Open Government Licence v3.0: "Contains public sector information licensed under the Open Government Licence v3.0." | conferida |
 | `docs/dados/cruzamento.*` (EUA) | FARS e CRSS, NHTSA | domínio público (governo dos EUA) | conferida |
 | `docs/dados/prf.md`, `brasil-series.*`, `rodovias-traseiras.*` (parte PRF) | PRF, dados abertos (datatran) | Sem licença nomeada no conjunto; a PRF declara uso, reuso e redistribuição livres, e o Decreto 8.777/2016 pede só o crédito da fonte. Fonte: Polícia Rodoviária Federal, Dados Abertos. Usamos os CSV, não os anuários (estes são não comerciais). | só trecho |

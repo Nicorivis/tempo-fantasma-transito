@@ -10,26 +10,30 @@ o que muda quando a informação chega antes: o aviso de que o sinal abriu e car
 
 ## O que o modelo mostra
 
-Fila de 20 carros, 30 s de verde, 20% dos motoristas distraídos (`docs/dados/cenarios.md`):
+Fila de 20 carros, 30 s de verde, 17% dos motoristas distraídos (`docs/dados/cenarios.md`):
 
 | Cenário | Carros que passam por verde (média) | O 10º da fila sai aos |
 |---|---:|---:|
 | Hoje | 14,5 | 12,5 s |
 | Aviso para todos e 1 em cada 4 carros conectado | 15,6 | 10,1 s |
-| Todos conectados | 20,0 (a fila inteira) | 0,5 s |
+| Todos conectados | 20,0 (a fila inteira; 24,0 com fila de 40) | 0,5 s |
+
+O aviso aqui é o caso ideal: chega na hora. No dado aberto dos semáforos de Hamburgo, a mensagem chegou uns
+2 s depois da troca do sinal (`docs/dados/hamburgo.md`). Com esse atraso, o ganho do aviso para todos cai de
++0,5 para +0,2 carro por verde (`docs/dados/cenarios.md`).
 
 Na estrada (40 carros, o primeiro freia forte), hoje 37 de 39 carros chegam a parar; com aviso para
 todos e 1 em cada 4 conectado, nenhum para. Números do simulador, não medição.
 
-**No horário de pico** (`pico.html`): você chega no vermelho com 30 carros à frente, em 8 semáforos
-assim na ida, ida e volta, 250 dias por ano, ciclo de 90 s (valores escolhidos para dar escala):
+**No horário de pico** (`pico.html`): você chega no vermelho com 20 a 40 carros à frente (média), em 8
+semáforos assim na ida, ida e volta, 250 dias por ano, ciclo de 90 s (valores escolhidos para dar escala):
 
 | Cenário | Carros por hora na faixa | Parado em semáforo por dia | Por ano |
 |---|---:|---:|---:|
-| Hoje | 577 | 65 min | 270 h |
-| Aviso para todos e 1 em cada 4 conectado | 625 (+8%) | 54 min | 225 h (45 h a menos) |
-| Todos conectados | 960 (+66%) | 42 min | 175 h (95 h a menos) |
-| Rua da frente cheia, qualquer cenário | 320 | 93 a 94 min | 386 a 390 h |
+| Hoje | 577 | 59 min | 244 h |
+| Aviso para todos e 1 em cada 4 conectado | 625 (+8%) | 55 min | 229 h (15 h a menos; de 4 a 45 h conforme a fila) |
+| Todos conectados | 960 (+66%) | 39 min | 163 h (82 h a menos; de 29 a 113 h) |
+| Rua da frente cheia, qualquer cenário | 320 | 97 a 98 min | 406 a 409 h |
 
 **Num corredor** (`corredor.html`): 3 semáforos a 200 m, fila de 30 carros, ciclo de 90 s, verde de 30 s.
 Atraso médio por carro para passar os três (100 filas, `docs/dados/corredor.md`):
@@ -61,7 +65,8 @@ O sistema estudado nunca manda avançar: ele só avisa o que já aconteceu, e o 
 
 ## O que tem aqui
 
-- `simulador/`: páginas que abrem no navegador, sem instalar nada. Comece por `simulador/mapa.html`.
+- `simulador/`: páginas que abrem no navegador, sem instalar nada. Comece por `simulador/tudo.html`:
+  simulação e cronômetro numa página só, no celular e no computador.
   - `nucleo.js`: o modelo (IDM com tempos de reação medidos em estudos de rua).
   - `camera.html`: filas reais do NGSIM, redesenhadas de cima, ao lado do simulado.
   - `duas-vias.html`: cruzamento com a outra via e quem avança o vermelho.

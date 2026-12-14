@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Cronômetro de campo: o arranque da fila no semáforo</title>
+<!--
+  Arquivo único: abre no celular sem internet. Guarda só tempos e tipo de veículo, no próprio aparelho.
+  Não usa câmera, localização nem rede. No celular o fundo é claro de propósito: é para ler no sol.
+  No computador segue o tema do sistema. Também aparece dentro de tudo.html, como a tela "Medir".
+  As contas ficam no bloco "contas" e são testadas em simulador/cronometro-campo.test.js.
+-->
+<style>
+  :root { color-scheme: light; --fundo: #fff; --alerta: #B3201F; --foco: #0A66C2; --tinta: #14181B; --suave: #4A5359; --linha: #C3C8CC; --ambar: #F2B705; --verde: #0B7A3B; --vermelho: #B3201F; }
+  @media (pointer: fine) and (prefers-color-scheme: dark) {
+    :root { color-scheme: dark; --fundo: #16191C; --tinta: #E8EAEC; --suave: #A7AFB6; --linha: #343A40; --alerta: #FF8A80; --foco: #2BC0D6; }
+  }
+  * { box-sizing: border-box; }
+  html { overscroll-behavior-y: contain; } /* puxar para baixo não recarrega no meio da medição */
+  body { margin: 0; background: var(--fundo); color: var(--tinta); font: 400 17px/1.45 system-ui, "Segoe UI", Roboto, Arial, sans-serif; }
+  main { max-width: 560px; margin: 0 auto; padding: 14px 14px 48px; }
+  h1 { font-size: 1.35rem; line-height: 1.2; margin: 0 0 6px; }
+  h2 { font-size: 1.1rem; margin: 26px 0 8px; }
+  p { margin: 0 0 10px; }
+  summary { min-height: 44px; display: flex; align-items: center; gap: 6px; cursor: pointer; } summary::before { content: "▸"; } details[open] > summary::before { content: "▾"; }
+  .suave { color: var(--suave); font-size: .95rem; }
+  label { display: block; font-weight: 600; margin: 10px 0 4px; }
+  input, select { width: 100%; min-height: 48px; font: inherit; padding: 8px 10px; border: 1px solid var(--linha); border-radius: 8px; background: var(--fundo); color: inherit; }
+  button { font: inherit; font-weight: 700; min-height: 48px; padding: 10px 14px; border-radius: 10px; border: 2px solid var(--tinta); background: var(--fundo); color: var(--tinta); touch-action: manipulation; -webkit-user-select: none; user-select: none; }
+  button:disabled { opacity: .35; }
+  button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-visible { outline: 3px solid var(--foco); outline-offset: 2px; }
+  .enorme { width: 100%; min-height: 120px; font-size: 1.7rem; }
+  .btVerde { background: var(--verde); border-color: var(--verde); color: #fff; }
+  .btVermelho { background: var(--vermelho); border-color: var(--vermelho); color: #fff; }
+  .btAmbar { background: var(--ambar); border-color: #14181B; color: #14181B; }
+  .linha { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+  .relogio { font: 700 2.4rem/1 ui-monospace, Consolas, monospace; text-align: center; margin: 10px 0 4px; font-variant-numeric: tabular-nums; }
+  .estado { text-align: center; min-height: 1.5em; font-weight: 600; }
+  .conta { display: grid; grid-template-columns: 60px 1fr 60px; gap: 10px; align-items: center; }
+  .conta output { text-align: center; font-size: 1.6rem; font-weight: 800; }
+  .rolagem { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; font-size: .95rem; }
+  th, td { text-align: left; padding: 7px 6px; border-bottom: 1px solid var(--linha); font-variant-numeric: tabular-nums; vertical-align: top; }
+  td button { min-height: 40px; padding: 4px 10px; font-weight: 600; }
+  .veredito { border: 2px solid var(--linha); border-radius: 10px; padding: 12px; font-weight: 600; }
+  .veredito[data-cor="verde"] { border-color: var(--verde); }
+  .veredito[data-cor="amarelo"] { border-color: var(--ambar); }
+  .veredito[data-cor="vermelho"] { border-color: var(--vermelho); }
+  .alerta { color: var(--alerta); font-weight: 600; }
+  /* O botão grande não pode sair do lugar entre ABRIU, 1º ANDOU e CRUZOU: quem mede olha o carro, não a tela.
+     Por isso o cronômetro vem antes do texto, e a contagem da fila some sem liberar o espaço. */
+  .esquerda { display: flex; flex-direction: column; }
+  .crono { order: -1; }
+  .so-parado { margin-top: 18px; }
+  .seguro { font-size: .9rem; font-weight: 600; margin: 0; }
+  #preparo h2 { margin-top: 4px; }
+  .crono > .estado { min-height: 2.9em; margin-bottom: 4px; }
+  .medindo #preparo { visibility: hidden; }
+  .medindo #principal { touch-action: none; } /* dedo que escorrega conta como toque, não como rolagem */
+  .teclas { display: none; }
+  @media (pointer: fine) { .teclas { display: block; margin-top: 10px; } }
+  kbd { font: 600 .85em ui-monospace, Consolas, monospace; border: 1px solid var(--linha); border-radius: 4px; padding: 1px 5px; }
+
+  /* Tela larga: cronômetro à esquerda, resultado à direita. */
+  @media (min-width: 820px) {
+    main { max-width: 1120px; padding: 24px 24px 48px; display: grid; grid-template-columns: minmax(340px, 440px) minmax(0, 1fr); column-gap: 40px; align-items: start; }
+    .direita h2:first-child { margin-top: 0; }
+  }
+  /* Celular bem pequeno em pé: tudo do ciclo cabe sem rolar. */
+  @media (orientation: portrait) and (max-height: 540px) {
+    main { padding-top: 8px; }
+    #preparo p:not(.seguro) { display: none; }
+    .enorme { min-height: 92px; }
+    .relogio { font-size: 1.7rem; margin: 6px 0 2px; }
+    .crono > .linha { margin-top: 8px; gap: 8px; }
+    .crono > .linha button { padding: 4px 6px; font-size: .95rem; line-height: 1.15; }
+  }
+  /* Celular deitado: botão grande à esquerda, os outros à direita, tudo sem rolar durante o ciclo. */
+  @media (orientation: landscape) and (max-height: 500px) {
+    main { display: block; max-width: 820px; padding-top: 8px; }
+    .crono { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); column-gap: 14px; align-items: start; }
+    #preparo { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); column-gap: 14px; align-items: center; }
+    #preparo h2 { margin: 0; }
+    #preparo p { display: none; }
+    #preparo .seguro { display: block; grid-column: 1 / -1; }
+    #preparo .conta { margin-bottom: 8px; }
+    #principal { grid-column: 1; grid-row: 2 / span 4; min-height: 190px; }
+    .relogio, .crono > .estado, .crono > .linha { grid-column: 2; margin-top: 0; }
+    .relogio { font-size: min(2rem, 34px); margin: 0 0 4px; }
+    .crono > .estado { margin-bottom: 6px; font-size: min(.95rem, 18px); line-height: 1.25; min-height: 2.5em; }
+    .crono > .linha { margin-bottom: 8px; gap: 8px; }
+    .crono > .linha button { padding: 6px; font-size: min(.95rem, 18px); line-height: 1.15; }
+    .medindo .so-parado { display: none; }
+  }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <div class="esquerda">
+  <div class="so-parado">
+  <h1>Cronômetro de campo: o arranque da fila</h1>
+  <p class="suave">Fique longe da guia. Sem foto, sem vídeo, sem placa: só tempos e tipo de veículo. Meça a rua, não a simulação.</p>
+  <p class="alerta" id="semMemoria" hidden>Este navegador não deixa guardar os dados. Copie os dados antes de fechar a página.</p>
+
+  <details id="local" open>
+    <summary><strong>Local e condição</strong></summary>
+    <label for="cruzamento">Cruzamento, sentido e faixa</label>
+    <input id="cruzamento" autocomplete="off" placeholder="Ex.: Av. A x Av. B, sentido centro, faixa do meio">
+    <label for="clima">Tempo</label>
+    <select id="clima"><option>seco</option><option>garoa</option><option>chuva</option></select>
+  </details>
+  </div>
+
+  <section class="crono" aria-label="Cronômetro">
+    <div id="preparo">
+      <p class="seguro">Só parado na calçada. Nunca dirigindo.</p>
+      <h2>Ciclo <span id="numero">1</span>: no vermelho</h2>
+      <p>Conte os carros, ônibus e caminhões parados na sua faixa. Motos não entram na conta.</p>
+      <div class="conta">
+        <button type="button" id="menos" aria-label="Um carro a menos">−</button>
+        <output id="fila" aria-live="polite">10</output>
+        <button type="button" id="mais" aria-label="Um carro a mais">+</button>
+      </div>
+    </div>
+    <div class="relogio" id="relogio" aria-hidden="true">0,0</div>
+    <p class="estado" id="estado" aria-live="polite">Espere o verde.</p>
+    <button type="button" class="enorme btVerde" id="principal">ABRIU</button>
+    <div class="linha">
+      <button type="button" id="moto" disabled>Cruzou moto</button>
+      <button type="button" id="grande" disabled>Cruzou ônibus ou caminhão</button>
+    </div>
+    <div class="linha">
+      <button type="button" id="desfazer" disabled>Desfazer toque</button>
+      <button type="button" class="btVermelho" id="fechou" disabled>FECHOU</button>
+    </div>
+  </section>
+  <p class="suave teclas">No teclado (clique antes nesta tela): <kbd>espaço</kbd> botão grande, <kbd>M</kbd> moto, <kbd>G</kbd> ônibus ou caminhão, <kbd>F</kbd> fechou, <kbd>Z</kbd> desfazer.</p>
+  </div>
+
+  <div class="direita">
+  <section aria-labelledby="t-resumo">
+    <h2 id="t-resumo">Resultado até agora</h2>
+    <p class="suave" id="deOnde"></p>
+    <div class="veredito" id="veredito" data-cor="cinza"></div>
+    <div class="rolagem"><table>
+      <thead><tr><th scope="col">Medida</th><th scope="col">Aqui</th><th scope="col">Outras ruas</th></tr></thead>
+      <tbody id="resumo"></tbody>
+    </table></div>
+    <p class="suave" style="margin-top:8px">"Outras ruas" vem de medições publicadas em outros lugares (nota 01 do projeto). O toque no botão tem erro de algumas décimas de segundo: vale a média, não um ciclo só.</p>
+    <div class="linha">
+      <button type="button" class="btAmbar" id="compartilhar">Enviar dados</button>
+      <button type="button" id="copiar">Copiar dados</button>
+    </div>
+    <p class="estado" id="saida" aria-live="polite"></p>
+  </section>
+
+  <section aria-labelledby="t-ciclos">
+    <h2 id="t-ciclos">Ciclos medidos</h2>
+    <div class="rolagem"><table>
+      <thead><tr><th scope="col">Nº</th><th scope="col">1º andou</th><th scope="col">Passaram</th><th scope="col">Motos</th><th scope="col"><span>Apagar</span></th></tr></thead>
+      <tbody id="ciclos"></tbody>
+    </table></div>
+  </section>
+
+  <details style="margin-top:22px">
+    <summary><strong>Como medir</strong></summary>
+    <ol>
+      <li>Escolha uma faixa só, que siga reto, e fique nela o tempo todo.</li>
+      <li>No vermelho, ajuste o número de carros parados na fila.</li>
+      <li>Abriu o verde: toque em <strong>ABRIU</strong>.</li>
+      <li>O 1º carro começou a se mexer: toque em <strong>1º ANDOU</strong>.</li>
+      <li>Cada vez que as rodas da frente de um carro passarem a linha de parada, toque em <strong>CRUZOU</strong>. Para moto, ônibus e caminhão, use os botões próprios.</li>
+      <li>Entrou o vermelho: toque em <strong>FECHOU</strong>. O ciclo fica guardado.</li>
+      <li>Errou? <strong>Desfazer toque</strong> tira o último. Ciclo ruim: apague na lista.</li>
+    </ol>
+    <p>Treine 3 ciclos e apague antes de valer. A meta é 30 ciclos, cerca de 1 hora. Envie os dados ao terminar.</p>
+  </details>
+  </div>
+</main>
+
+<script id="contas">
+var Medicao = (function () {
+  'use strict';
+  // Limites do placar (docs/PLANO.md, seção 8). ESCOLHA DO PROJETO.
+  var LIMIAR_LONGA = 2.3; // s, do verde até o 1º carro andar
+  var VERMELHO = 0.05, VERDE = 0.10, MINIMO = 15;
+
+  function media(v) { return v.length ? v.reduce(function (a, b) { return a + b; }, 0) / v.length : null; }
+
+  // ciclo: { andou, fila, fechou, passagens: [{ t, tipo }] }, tempos em s desde o verde; tipo: carro | moto | grande
+  function contasDoCiclo(c) {
+    var motos = c.passagens.filter(function (p) { return p.tipo === 'moto'; }).length;
+    // Moto passa entre os carros: não ocupa posição. Só vale quem estava parado na fila.
+    var f = c.passagens.filter(function (p) { return p.tipo !== 'moto'; })
+      .sort(function (a, b) { return a.t - b.t; }).slice(0, c.fila);
+    var difs = [];
+    for (var i = 4; i < f.length; i++) { // do 5º em diante, como em simulador/calibracao.js
+      if (f[i].tipo === 'carro' && f[i - 1].tipo === 'carro') difs.push(f[i].t - f[i - 1].t);
+    }
+    var sat = difs.length >= 2 ? media(difs) : null;
+    var temReacao = typeof c.andou === 'number';
+    return {
+      reacao: temReacao ? c.andou : null,
+      longa: temReacao ? c.andou > LIMIAR_LONGA : null,
+      saturacao: sat,
+      // Ônibus ou caminhão entre os 5 primeiros demora por ser grande: não é tempo perdido na largada.
+      perdido: sat === null || f.slice(0, 5).some(function (p) { return p.tipo !== 'carro'; }) ? null : f[4].t - 5 * sat,
+      passaram: f.length,
+      motos: motos
+    };
+  }
+
+  // Intervalo de 95% de uma proporção (Wilson).
+  function wilson(x, n) {
+    if (!n) return [0, 1];
+    var z = 1.96, p = x / n, d = 1 + z * z / n;
+    var meio = (p + z * z / (2 * n)) / d;
+    var meia = z * Math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / d;
+    return [Math.max(0, meio - meia), Math.min(1, meio + meia)];
+  }
+
+  function veredito(x, n) {
+    var i = wilson(x, n);
+    if (n < MINIMO) return { cor: 'cinza', texto: 'Poucos ciclos: ' + n + ' de 30. Com menos de ' + MINIMO + ', ainda não dá para dizer nada.' };
+    if (i[0] >= VERDE) return { cor: 'verde', texto: 'Partidas longas em 10% ou mais: o aviso merece um teste.' };
+    if (i[1] < VERMELHO) return { cor: 'vermelho', texto: 'Partidas longas abaixo de 5%: o aviso no celular perde sentido. A medição e o estudo seguem.' };
+    return { cor: 'amarelo', texto: 'Ainda não dá para decidir: a faixa provável cruza os limites de 5% e 10%. É o esperado com 30 ciclos; perto de 100 a resposta fica mais firme.' };
+  }
+
+  // Falta marcar o 1º carro? Moto que fura a fila antes dele não conta.
+  function esperaAndar(c) { return c.andou === null && !c.passagens.some(function (p) { return p.tipo !== 'moto'; }); }
+
+  // Tira o último toque, na ordem do tempo. Devolve false se só sobrou o verde.
+  function desfazer(c) {
+    var u = c.passagens[c.passagens.length - 1];
+    if (c.andou !== null && (!u || c.andou > u.t)) c.andou = null;
+    else if (u) c.passagens.pop();
+    else return false;
+    return true;
+  }
+
+  // Ciclos de um cruzamento só, com a posição na lista completa.
+  function doLocal(ciclos, local) {
+    return ciclos.map(function (c, i) { return { c: c, i: i }; }).filter(function (x) { return x.c.local === local; });
+  }
+
+  function num(x, casas) { return x.toFixed(casas).replace('.', ','); }
+  function limpar(s) { return String(s || '').replace(/[;\r\n]+/g, ',').replace(/^[=+@-]+/, ''); }
+
+  function csv(ciclos) {
+    var out = ['ciclo;local;data;clima;fila;evento;tipo;segundos'];
+    ciclos.forEach(function (c, i) {
+      var base = [i + 1, limpar(c.local), c.data, c.clima, c.fila].join(';');
+      var linha = function (evento, tipo, t) { out.push(base + ';' + evento + ';' + tipo + ';' + num(t, 2)); };
+      if (typeof c.andou === 'number') linha('andou', '', c.andou);
+      c.passagens.forEach(function (p) { linha('cruzou', p.tipo, p.t); });
+      if (typeof c.fechou === 'number') linha('fechou', '', c.fechou);
+    });
+    return out.join('\n') + '\n';
+  }
+
+  return { contasDoCiclo: contasDoCiclo, wilson: wilson, veredito: veredito, csv: csv, esperaAndar: esperaAndar, desfazer: desfazer, doLocal: doLocal, media: media, num: num, LIMIAR_LONGA: LIMIAR_LONGA };
+})();
+</script>
+<script>
+(function () {
+  'use strict';
+  var M = Medicao, CHAVE = 'tempo-fantasma-campo-v1';
+  var $ = function (id) { return document.getElementById(id); };
+  var ciclos = [], atual = null, zero = 0, filaN = 10, trava = null, memoria = true, dedo = null;
+
+  // ---------------------------------------------------------------- memória do aparelho
+  function ler() {
+    try {
+      var d = JSON.parse(localStorage.getItem(CHAVE) || '{}');
+      ciclos = Array.isArray(d.ciclos) ? d.ciclos : [];
+      $('cruzamento').value = d.local || '';
+      $('clima').value = d.clima || 'seco';
+      filaN = d.fila || 10;
+    } catch (e) { semMemoria(); }
+  }
+  function semMemoria() { memoria = false; $('semMemoria').hidden = false; }
+  // Outra aba pode ter medido depois: pega a lista guardada antes de mudar, para não apagar os ciclos dela.
+  function reler() {
+    if (!memoria) return;
+    try {
+      var d = JSON.parse(localStorage.getItem(CHAVE) || 'null');
+      if (d && Array.isArray(d.ciclos)) ciclos = d.ciclos;
+    } catch (e) { semMemoria(); }
+  }
+  function outraAba() { reler(); pintar(); resumir(); }
+  function local() { return $('cruzamento').value.trim(); }
+  function guardar() {
+    try {
+      localStorage.setItem(CHAVE, JSON.stringify({ ciclos: ciclos, local: $('cruzamento').value, clima: $('clima').value, fila: filaN }));
+    } catch (e) { semMemoria(); }
+  }
+
+  // A tela não pode apagar no meio do ciclo. Se o navegador não tiver isso, segue sem.
+  function acordada() {
+    if (navigator.wakeLock && !trava) {
+      navigator.wakeLock.request('screen').then(function (t) { trava = t; t.addEventListener('release', function () { trava = null; }); }, function () {});
+    }
+  }
+
+  // ---------------------------------------------------------------- toques
+  function agora() { return (performance.now() - zero) / 1000; }
+
+  function tocarPrincipal() {
+    if (!atual) {
+      zero = performance.now();
+      acordada();
+      atual = { local: local(), data: dataLocal(), clima: $('clima').value, fila: filaN, andou: null, fechou: null, passagens: [] };
+      requestAnimationFrame(tique);
+    } else if (M.esperaAndar(atual)) atual.andou = agora();
+    else cruzou('carro');
+    vibrar(); pintar();
+  }
+  function cruzou(tipo) { atual.passagens.push({ t: agora(), tipo: tipo }); }
+  function vibrar() { if (navigator.vibrate) navigator.vibrate(25); }
+  function dataLocal() { var d = new Date(); return new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 19); }
+
+  function fechar() {
+    atual.fechou = agora();
+    reler(); ciclos.push(atual); atual = null;
+    $('local').open = false;
+    guardar(); vibrar(); pintar(); resumir();
+  }
+  function desfazer() {
+    if (!M.desfazer(atual)) atual = null;
+    pintar();
+  }
+
+  function tique() {
+    if (!atual) return;
+    $('relogio').textContent = M.num(agora(), 1);
+    requestAnimationFrame(tique);
+  }
+
+  function pintar() {
+    var p = $('principal'), n = atual ? atual.passagens.filter(function (x) { return x.tipo !== 'moto'; }).length : 0;
+    var esperaAndar = atual && M.esperaAndar(atual);
+    p.textContent = !atual ? 'ABRIU' : esperaAndar ? '1º ANDOU' : 'CRUZOU';
+    p.className = 'enorme ' + (atual ? 'btAmbar' : 'btVerde');
+    $('estado').textContent = !atual ? 'Espere o verde.' : esperaAndar ? 'Olhe o 1º carro: toque quando ele se mexer.'
+      : n < atual.fila ? 'Próximo: ' + (n + 1) + 'º de ' + atual.fila + '.' : 'A fila toda passou. Espere o vermelho.';
+    document.body.classList.toggle('medindo', !!atual);
+    $('menos').disabled = $('mais').disabled = !!atual;
+    // Recarregar ou fechar no meio do ciclo: o navegador pergunta antes.
+    window.onbeforeunload = atual ? function (e) { e.preventDefault(); return ''; } : null;
+    if (window.parent !== window) window.parent.postMessage({ medindo: !!atual }, '*'); // ponto vermelho no menu de tudo.html
+    ['moto', 'grande', 'desfazer', 'fechou'].forEach(function (id) { $(id).disabled = !atual; });
+    if (!atual) $('relogio').textContent = '0,0';
+    $('numero').textContent = M.doLocal(ciclos, local()).length + 1;
+    $('fila').textContent = filaN;
+  }
+
+  // ---------------------------------------------------------------- resultado
+  function resumir() {
+    var daqui = M.doLocal(ciclos, local()), outros = ciclos.length - daqui.length;
+    var cs = daqui.map(function (x) { return M.contasDoCiclo(x.c); });
+    $('deOnde').textContent = (local() || 'Local sem nome') + ': ' + daqui.length + (daqui.length === 1 ? ' ciclo.' : ' ciclos.') + (outros ? ' Outros locais: ' + outros + '.' : '');
+    var pega = function (k) { return cs.map(function (c) { return c[k]; }).filter(function (x) { return x !== null; }); };
+    var longas = pega('longa'), nl = longas.filter(Boolean).length, w = M.wilson(nl, longas.length);
+    var v = M.veredito(nl, longas.length);
+    $('veredito').textContent = v.texto; $('veredito').dataset.cor = v.cor;
+    var s = function (k) { var m = M.media(pega(k)); return m === null ? '—' : M.num(m, 2) + ' s (' + pega(k).length + ')'; };
+    var linhas = [
+      ['1º carro leva para andar', s('reacao'), '1,3 a 2,1 s'],
+      ['Partidas longas (mais de 2,3 s)', longas.length ? nl + ' de ' + longas.length + ' (provável: ' + M.num(100 * w[0], 0) + '% a ' + M.num(100 * w[1], 0) + '%)' : '—', 'sem dado do ES'],
+      ['Intervalo entre carros, fila andando', s('saturacao'), '1,8 a 2,3 s'],
+      ['Tempo perdido no começo do verde', s('perdido'), '2 a 3,5 s'],
+      ['Motos por ciclo', cs.length ? M.num(M.media(pega('motos')), 1) : '—', '']
+    ];
+    encher($('resumo'), linhas);
+    encher($('ciclos'), cs.map(function (c, i) {
+      return [String(i + 1), c.reacao === null ? '—' : M.num(c.reacao, 2) + ' s', String(c.passaram), String(c.motos), daqui[i]];
+    }));
+    $('compartilhar').disabled = $('copiar').disabled = !ciclos.length;
+  }
+  function encher(tb, linhas) {
+    tb.textContent = '';
+    linhas.forEach(function (l) {
+      var tr = document.createElement('tr');
+      l.forEach(function (x) {
+        var td = document.createElement('td');
+        if (typeof x === 'object') {
+          var b = document.createElement('button');
+          var n = l[0], nome = 'Apagar o ciclo ' + n;
+          b.type = 'button'; b.textContent = 'Apagar'; b.setAttribute('aria-label', nome);
+          b.addEventListener('keydown', function (e) { if (e.repeat) e.preventDefault(); }); // tecla segurada não confirma
+          b.addEventListener('click', function (e) {
+            // Dois toques em vez de confirm(): o navegador bloqueia essa caixa em página embutida.
+            if (!b.dataset.certeza) {
+              b.dataset.certeza = performance.now(); b.textContent = 'Confirmar'; b.setAttribute('aria-label', 'Confirmar: apagar o ciclo ' + n + '. Não dá para desfazer.');
+              setTimeout(function () { delete b.dataset.certeza; b.textContent = 'Apagar'; b.setAttribute('aria-label', nome); }, 4000);
+              return;
+            }
+            if (performance.now() - b.dataset.certeza < 600) return; // duplo clique não confirma
+            var alvo = JSON.stringify(x.c);
+            reler();
+            var onde = ciclos.map(function (c) { return JSON.stringify(c); }).indexOf(alvo);
+            if (onde >= 0) ciclos.splice(onde, 1);
+            guardar(); pintar(); resumir();
+            var sobra = tb.querySelectorAll('button');
+            if (!e.detail && sobra.length) sobra[Math.min(n - 1, sobra.length - 1)].focus(); // teclado: foco no próximo
+          });
+          td.appendChild(b);
+        } else td.textContent = x;
+        tr.appendChild(td);
+      });
+      tb.appendChild(tr);
+    });
+  }
+
+  // ---------------------------------------------------------------- saída
+  function copiar() {
+    var texto = M.csv(ciclos), ok = function () { $('saida').textContent = 'Copiado. Cole numa mensagem para você mesmo.'; };
+    var naMao = function () {
+      var a = document.createElement('textarea'); a.value = texto; document.body.appendChild(a); a.select();
+      var foi = document.execCommand('copy'); a.remove();
+      if (foi) ok(); else $('saida').textContent = 'Não consegui copiar. Use Enviar dados.';
+    };
+    if (navigator.clipboard) navigator.clipboard.writeText(texto).then(ok, naMao); else naMao();
+  }
+  function enviar() {
+    var nome = 'medicao-' + dataLocal().slice(0, 10) + '.csv';
+    var arq = new File(['﻿' + M.csv(ciclos)], nome, { type: 'text/csv' });
+    if (navigator.canShare && navigator.canShare({ files: [arq] })) {
+      navigator.share({ files: [arq] }).catch(function (e) { if (e.name !== 'AbortError') baixar(arq); }); // AbortError: a pessoa desistiu
+    } else baixar(arq);
+  }
+  function baixar(arq) {
+    var a = document.createElement('a'); a.href = URL.createObjectURL(arq); a.download = arq.name; a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 60000);
+    $('saida').textContent = 'Arquivo ' + arq.name + ' salvo nos downloads.';
+  }
+
+  $('principal').addEventListener('pointerdown', function (e) {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    window.focus(); // dentro de tudo.html, traz o teclado para cá
+    dedo = atual ? null : e.pointerId;
+    tocarPrincipal();
+  });
+  // O dedo queria rolar a página, e não abrir o sinal: cancela a largada que ele criou.
+  $('principal').addEventListener('pointercancel', function (e) { if (atual && e.pointerId === dedo) { atual = null; pintar(); } });
+  $('principal').addEventListener('keydown', function (e) { if ((e.key === 'Enter' || e.key === ' ') && !e.repeat) { e.preventDefault(); tocarPrincipal(); } });
+  [['moto', 'moto'], ['grande', 'grande']].forEach(function (x) {
+    $(x[0]).addEventListener('click', function () { cruzou(x[1]); vibrar(); pintar(); });
+  });
+  $('desfazer').addEventListener('click', desfazer);
+  $('fechou').addEventListener('click', fechar);
+  $('mais').addEventListener('click', function () { reler(); filaN = Math.min(60, filaN + 1); guardar(); pintar(); });
+  $('menos').addEventListener('click', function () { reler(); filaN = Math.max(1, filaN - 1); guardar(); pintar(); });
+  $('copiar').addEventListener('click', copiar);
+  $('compartilhar').addEventListener('click', enviar);
+  ['cruzamento', 'clima'].forEach(function (id) { $(id).addEventListener('change', function () { reler(); guardar(); pintar(); resumir(); }); });
+  window.addEventListener('storage', function (e) { if (e.key === CHAVE) outraAba(); });
+  window.addEventListener('pageshow', function (e) { if (e.persisted) outraAba(); });
+  // Girou o celular no meio do ciclo: traz os botões de volta para a tela.
+  window.addEventListener('resize', function () { if (atual) document.querySelector('.crono').scrollIntoView({ block: 'nearest' }); });
+
+  // Computador: atalhos de teclado. Depois de um clique, o foco sai do botão: o espaço volta a ser o botão grande.
+  document.addEventListener('click', function (e) { var b = e.target.closest('button'); if (b && e.detail > 0) b.blur(); });
+  var TECLAS = { m: 'moto', g: 'grande', f: 'fechou', z: 'desfazer' };
+  document.addEventListener('keydown', function (e) {
+    if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || e.target.closest('input, select, summary')) return;
+    if (e.key === ' ' && !e.target.closest('button')) { e.preventDefault(); tocarPrincipal(); }
+    else if (TECLAS[e.key.toLowerCase()]) $(TECLAS[e.key.toLowerCase()]).click();
+  });
+
+  ler(); pintar(); resumir();
+})();
+</script>
+</body>
+</html>

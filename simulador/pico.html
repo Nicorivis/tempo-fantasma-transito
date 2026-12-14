@@ -29,9 +29,11 @@
     .barras li { grid-template-columns: minmax(0, 1fr); }
   }
 </style>
+<script src="junto.js"></script>
 </head>
 <body>
 <nav class="topo" aria-label="Páginas do projeto">
+  <a href="tudo.html#pico">Tudo junto</a>
   <a href="mapa.html">Mapa</a>
   <a href="inicio.html">Início</a>
   <a href="cruzamento.html">No semáforo</a>
@@ -55,9 +57,9 @@
   </div>
   <div class="ajustes">
     <div>
-      <label for="aFrente">Carros à sua frente na faixa <output id="oAFrente" for="aFrente">30</output></label>
+      <label for="aFrente">Carros à sua frente na faixa <output id="oAFrente" for="aFrente">20 a 40</output></label>
       <input type="range" id="aFrente" min="0" max="80" step="1" value="30">
-      <small>Quando você chega, no começo do vermelho. Uma fila de 30 carros tem uns 180 m.</small>
+      <small>Quando você chega, no começo do vermelho. A conta é a média das filas desta faixa. Uma fila de 30 carros tem uns 180 m.</small>
     </div>
     <div>
       <label for="sinais">Semáforos cheios no caminho <output id="oSinais" for="sinais">8</output></label>
@@ -81,11 +83,13 @@
       <h2>Aviso para todos e 1 em cada 4 conectado</h2>
       <div class="grande" id="dProposto">…</div>
       <p id="dPropostoAno"></p>
+      <p id="dPropostoFaixa"></p>
     </div>
     <div class="destaque ganho-card">
       <h2>Todos conectados</h2>
       <div class="grande" id="dTodos">…</div>
       <p id="dTodosAno"></p>
+      <p id="dTodosFaixa"></p>
     </div>
   </div>
 
@@ -117,13 +121,15 @@
         <li>Você chega no começo do vermelho com os carros à sua frente. Se passam 15 por verde e você é o 31º, sai no 3º verde, como o 1º daquele verde.</li>
         <li>Espera = o vermelho + os ciclos inteiros que você vê passar + o tempo até você passar a linha no seu verde.</li>
         <li>Soma tudo: semáforos do caminho, ida e volta, 250 dias úteis.</li>
+        <li>Repete para cada fila da faixa (de 10 carros a menos a 10 a mais) e tira a média.</li>
       </ol>
       <p><strong>O que melhora no trânsito.</strong> Quando cada um sai mais perto do carro da frente, passam mais carros por verde. Isso faz a fila inteira andar mais rápido, não só a sua vez. A última coluna da tabela mostra quantos carros por hora a faixa entrega.</p>
     </div>
     <div>
       <h2 id="t-limites">Onde a conta não vale</h2>
       <p class="limites"><strong>Engarrafamento total:</strong> se a rua depois do semáforo está parada, quem segura a fila é a falta de espaço, não a reação. Aí passam uns 8 carros por verde em qualquer cenário, e a ajuda quase não devolve tempo. Para isso o que ajuda é outra coisa: semáforos coordenados entre si, menos carros na hora e não parar em cima do cruzamento.</p>
-      <p class="limites"><strong>A conta anda aos saltos:</strong> um carro a mais na fila pode custar um ciclo inteiro. Por isso o aviso sozinho às vezes não muda nada na tabela e, com outro número de carros, devolve um ciclo.</p>
+      <p class="limites"><strong>A conta anda aos saltos:</strong> um carro a mais na fila pode custar um ciclo inteiro. Com uma fila exata, o ganho pode ser quase zero ou um ciclo inteiro. Por isso a página mostra a média e, nos quadros, de quanto a quanto o ganho vai.</p>
+      <p class="limites"><strong>Aviso na hora:</strong> a conta supõe que o aviso chega junto com o verde. O dado aberto de Hamburgo chega uns 2 s depois (medido pelo projeto); aí o ganho do aviso é menor.</p>
       <p class="limites"><strong>Simplificações:</strong> todo ciclo repete a mesma largada; não há carros chegando no meio, motos, ônibus, conversões nem semáforo que se ajusta sozinho. Ciclo, fila, número de semáforos e dias são escolhas do projeto para dar escala; não vêm de uma cidade medida. O sistema nunca manda ninguém andar: só avisa o que já aconteceu, e o motorista decide.</p>
       <p class="limites">Veja a largada carro a carro em <a href="cruzamento.html">No semáforo</a>.</p>
     </div>
@@ -132,7 +138,7 @@
   <p class="aviso-sim" id="avisoSim"></p>
 </main>
 
-<script src="nucleo.js?v=pico"></script>
+<script src="nucleo.js?v=media"></script>
 <script>
 (function () {
   'use strict';
@@ -180,12 +186,13 @@
     return CENARIOS.map(function (c) {
       var f = filas[cfg.rua][c.id];
       if (!f) return null;
-      return { c: c, r: TF.tempoNoPico(Object.assign({ cenario: c.op, ruaCheia: cfg.rua === 'cheia', filas: f }, op)) };
+      return { c: c, r: TF.tempoNoPicoMedio(Object.assign({ cenario: c.op, ruaCheia: cfg.rua === 'cheia', filas: f }, op)) };
     });
   }
 
   function desenhar() {
-    $('oAFrente').textContent = $('aFrente').value;
+    var q = +$('aFrente').value, M = TF.PARAMETROS_PADRAO.pico.margem;
+    $('oAFrente').textContent = Math.max(0, q - M) + ' a ' + (q + M);
     $('oSinais').textContent = $('sinais').value;
     $('oCiclo').textContent = $('ciclo').value + ' s';
     if (!pronto) return;
@@ -198,13 +205,15 @@
     $('dHoje').innerHTML = minutos(hoje.minutosPorDia) + ' <span>por dia</span>';
     $('dHojeAno').textContent = num(hoje.horasPorAno) + ' horas por ano paradas em semáforo: o mesmo que ' +
       num(hoje.horasPorAno / 8) + ' dias de 8 horas de trabalho.';
-    [['proposto', 'dProposto', 'dPropostoAno'], ['todos', 'dTodos', 'dTodosAno']].forEach(function (d) {
+    [['proposto', 'dProposto', 'dPropostoAno', 'dPropostoFaixa'], ['todos', 'dTodos', 'dTodosAno', 'dTodosFaixa']].forEach(function (d) {
       var r = porId[d[0]];
       var menos = hoje.horasPorAno - r.horasPorAno;
       $(d[1]).innerHTML = minutos(r.minutosPorDia) + ' <span>por dia</span>';
       $(d[2]).textContent = menos >= 1
         ? num(menos) + ' horas a menos por ano que hoje (' + num(100 * menos / hoje.horasPorAno) + '%).'
-        : 'Quase nada a menos que hoje' + (cfg.rua === 'cheia' ? ': com a rua da frente parada, o espaço é que manda.' : ' com essa fila: o ganho não chegou a poupar um ciclo.');
+        : 'Quase nada a menos que hoje' + (cfg.rua === 'cheia' ? ': com a rua da frente parada, o espaço é que manda.' : ' com essas filas.');
+      var dif = r.porFila.map(function (x, i) { return hoje.porFila[i].horasPorAno - x.horasPorAno; });
+      $(d[3]).textContent = 'Conforme a fila, de ' + num(Math.min.apply(null, dif)) + ' a ' + num(Math.max.apply(null, dif)) + ' horas.';
     });
 
     var tb = $('tabela');

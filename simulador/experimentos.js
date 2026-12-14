@@ -17,6 +17,8 @@ const CAL = require('./calibracao.js');
 
 const SEMENTES_SEMAFORO = 300;
 const SEMENTES_ANEL = 50;
+const N_SEM_TETO = 40; // carros na fila da tabela sem teto: mais do que passa num verde em qualquer cenário
+const ATRASOS_AVISO = [0, 1, 2, 4]; // s
 const SEMENTES_CALIBRACAO_ANEL = 20;
 const CONECTADOS = [0, 0.1, 0.25, 0.5, 0.75, 1];
 const AVISO_CELULAR = [0, 0.25, 0.5, 1];
@@ -277,6 +279,38 @@ function gerar() {
     tabela(['Distraídos', 'Conectados', 'Aviso no celular', 'Cruzam no verde + amarelo', 'Atraso do 10º carro (s)'], linhasDist)
   );
 
+  // atraso do aviso do verde (medido em Hamburgo: mediana de 2,0 s)
+  const atrasos = {};
+  const linhasAtraso = [['na hora, e também avisa do carro da frente (padrão)', null], ...ATRASOS_AVISO.map((a) => [`só o verde, ${num(a, 1)} s depois`, a])].map(([nome, at]) => {
+    const r = rodarSemaforo({ fracaoAviso: 1, atrasoAviso: at });
+    atrasos[at] = variacao(r.cruzaram.media, ref.cruzaram.media);
+    return [nome, comIntervalo(r.cruzaram, 2), comIntervalo(diferencaPareada(r, ref), 2), atrasos[at]];
+  });
+  partes.push('### Sensibilidade: atraso do aviso do verde');
+  partes.push(
+    'O padrão do modelo é o caso ideal: o app sabe do verde e do carro da frente na hora. Um aviso que vem da nuvem chega depois. ' +
+      'Em Hamburgo, em 11/12/2026, a mediana foi de 2,0 s entre a troca do sinal e a chegada da mensagem (`docs/dados/hamburgo.md`, CONFIRMADO, teste próprio). ' +
+      'Aqui o app avisa só o verde, com atraso fixo, para 100% dos motoristas. Vale o que vier primeiro: ver o verde sozinho ou receber o aviso. ' +
+      'O distraído volta a olhar a rua quando o aviso toca (HIPÓTESE).'
+  );
+  partes.push(tabela(['Aviso chega', `Cruzam em ${S.verde} s + ${S.amarelo} s`, 'Carros a mais por verde', 'Variação'], linhasAtraso));
+
+  // sem o teto da fila
+  const refLonga = rodarSemaforo({ N: N_SEM_TETO });
+  const semTeto = {};
+  const linhasTeto = CONECTADOS.filter((fc) => fc > 0).map((fc) => {
+    const r = rodarSemaforo({ N: N_SEM_TETO, fracaoConectados: fc });
+    semTeto[fc] = variacao(r.cruzaram.media, refLonga.cruzaram.media);
+    return [pct(fc), comIntervalo(r.cruzaram, 2), semTeto[fc], linhasGanho.find((l) => l[0] === pct(fc) && (l[1] === '0%' || l[1] === '—'))[3]];
+  });
+  partes.push(`### Sem o teto da fila: ${N_SEM_TETO} carros`);
+  partes.push(
+    `Com ${S.N} carros, a fila inteira passa quando todos são conectados, e o ganho fica cortado. Com ${N_SEM_TETO} carros parados, sempre sobra fila. ` +
+      `Para "todos conectados", o número certo do modelo é o desta tabela. A fila só de humanos dá ${num(refLonga.cruzaram.media, 2)} carros por verde. ` +
+      'As outras linhas mudam um pouco também porque os conectados caem em outras posições.'
+  );
+  partes.push(tabela(['Conectados', `Cruzam em ${S.verde} s + ${S.amarelo} s`, `Variação, fila de ${N_SEM_TETO}`, `Variação, fila de ${S.N}`], linhasTeto));
+
   // ---------------- anel
   const aneis = AMORTECEDORES.map((k) => [k, rodarAnel(k)]);
   const base = aneis[0][1];
@@ -347,7 +381,8 @@ function gerar() {
         'Se o app vale alguma coisa depende de ele tirar mesmo a distração, e isso é HIPÓTESE a testar com gente.',
       `- Com 100% de carros conectados, a variação média é ${ultimo[3]}. O ganho vem de duas coisas: todos arrancam juntos ao receber o verde pela rede ` +
         `e andam mais perto uns dos outros (intervalo de ${num(P.conectado.Tc, 2)} s contra ${num(P.humano.T, 2)} s do humano), com a mesma aceleração máxima. ` +
-        `Atenção ao teto: a fila tem só ${S.N} carros, e com 100% conectados todos cruzam. O ganho real do modelo pode ser maior que o mostrado.`,
+        `Atenção ao teto: a fila tem só ${S.N} carros, e com 100% conectados todos cruzam. Com ${N_SEM_TETO} carros na fila, sem teto, a variação é ${semTeto[1]}.`,
+      `- Esses ganhos do app supõem aviso na hora. Se ele só avisa o verde e chega 2 s depois, como em Hamburgo, a variação cai de ${soAviso[3]} para ${atrasos[2]}.`,
       `- Com poucos conectados, o ganho é pequeno (${linhasGanho.find((l) => l[0] === '10%' && l[1] === '0%')[3]} com 10% e ` +
         `${linhasGanho.find((l) => l[0] === '25%' && l[1] === '0%')[3]} com 25%, sem app): um carro conectado atrás de um humano ainda espera o humano andar.`,
       `- O headway que surge do modelo só com humanos é ${num(ref.headway.media, 3)} s. A faixa de calibração é de 1,9 a 2,1 s (notas 01 e 10, RUA REAL), ` +
@@ -368,8 +403,8 @@ function gerar() {
       '- Semáforo de tempo fixo, sem semáforo atuado (que muda o tempo conforme a fila).',
       '- Carros iguais: mesmo tamanho e mesma aceleração máxima. Na rua, a frota é misturada.',
       '- Fila sempre cheia e parada no início; sem chegada de carros durante o verde.',
-      `- Fila de ${S.N} carros: com muitos conectados, quase todos cruzam e o resultado bate no teto.`,
-      '- Rede perfeita: latência fixa, sem perda de mensagem, sem ataque (hacker) e sem falha de sensor.',
+      `- Fila de ${S.N} carros: com muitos conectados, quase todos cruzam e o resultado bate no teto (veja a tabela sem o teto).`,
+      '- Rede perfeita para os conectados: latência fixa de 0,2 s, bem abaixo dos 2,0 s medidos em Hamburgo, sem perda de mensagem, sem ataque (hacker) e sem falha de sensor.',
       '- O motorista com app sempre reage ao aviso e não se distrai. Na rua, isso é HIPÓTESE.',
       `- O anel de ${A.L} m com ${A.N} carros (${num(A.N / A.L, 3)} carro/m) é mais denso que o de Stern (0,081 carro/m). ` +
         `Nele, a velocidade média é ${num(base.vmedia.media * 3.6, 1)} km/h sem amortecedor. ` +

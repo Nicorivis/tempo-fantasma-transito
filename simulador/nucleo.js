@@ -131,7 +131,11 @@
       // s. Reação ao verde com aviso. ESCOLHA DO PROJETO, conservadora: num teste de tela pela internet
       // (Kuźmiński et al. 2020, nota 01), um bipe baixou a reação mediana de 0,680 para 0,446 s (fator 0,66);
       // aplicado a 1,0 s daria 0,66 s. Medição em rua: NÃO ENCONTRADO.
-      medianaReacao: 0.8
+      medianaReacao: 0.8,
+      // s. Atraso do aviso de que o sinal abriu. null = caso ideal: o app sabe na hora do verde e do carro da
+      // frente. Com um número, o app só avisa o VERDE, e a mensagem chega esse tempo depois (nuvem). Hamburgo,
+      // 11/12/2026: mediana de 2,0 s (docs/dados/hamburgo.md, CONFIRMADO, teste próprio). ESCOLHA DO PROJETO.
+      atraso: null
     },
     // Carro conectado ou automatizado.
     conectado: {
@@ -167,6 +171,9 @@
     pico: {
       ciclo: 90, // s. Verde 30 + amarelo 3 + vermelho 57. Ciclo comum em avenida no pico. ESCOLHA DO PROJETO.
       carrosAFrente: 30, // carros na sua faixa, à sua frente, quando você chega no vermelho. ESCOLHA DO PROJETO.
+      // carros a mais e a menos na média de tempoNoPicoMedio. Com uma fila exata a conta anda aos saltos (um carro
+      // a mais pode custar um ciclo), e o ganho dependeria da fila escolhida. ESCOLHA DO PROJETO.
+      margem: 10,
       sinais: 8, // semáforos cheios no trajeto de ida. ESCOLHA DO PROJETO.
       viagensPorDia: 2, // ida e volta. ESCOLHA DO PROJETO.
       diasPorAno: 250, // dias úteis. ESCOLHA DO PROJETO.
@@ -262,6 +269,7 @@
     ['Fração de distraídos no vermelho', '17% dos humanos', 'Arlington 2022: 12% a 22% dos veículos; Erzurum 2023: 17% no celular (nota 01; RUA REAL)', 'ESCOLHA DO PROJETO dentro da faixa medida'],
     ['Quando o distraído volta a olhar a rua', 'lognormal, mediana 2,25 s, sigma 0,5, contado do verde; só atrasa se o carro da frente já andou', 'ajustado: 1 distraído nas posições 1 a 5 soma 0,6 a 0,95 s ao tempo perdido (Arlington 2022); nas posições 4 a 10 quase nada (Dammam 2021) (nota 01; RUA REAL)', 'ESCOLHA DO PROJETO (ajustado)'],
     ['Reação com aviso no celular', 'ao verde: mediana 0,8 s; ao carro da frente: igual ao atento; sem distração', 'um teste de tela daria 0,66 s (Kuźmiński 2020, nota 01; TESTE DE TELA); medição em rua NÃO ENCONTRADO. Que o app tire a distração é HIPÓTESE', 'ESCOLHA DO PROJETO (conservadora)'],
+    ['Atraso do aviso do verde', 'nenhum no padrão (caso ideal); 0 a 4 s na tabela de sensibilidade', 'Hamburgo, 11/12/2026: mediana de 2,0 s da troca do sinal até a mensagem chegar (docs/dados/hamburgo.md; CONFIRMADO, teste próprio)', 'ESCOLHA DO PROJETO'],
     ['Latência de rede', '0,2 s', 'sem fonte conferida', 'ESCOLHA DO PROJETO'],
     ['Reação de máquina (sensor)', '0,3 s; percebe 0,1 m/s ou 0,05 m andados', 'sem fonte conferida; Fuzhou 2026 supõe 0,3 a 0,5 s para autônomo, sem medir (nota 01)', 'ESCOLHA DO PROJETO'],
     ['Intervalo de tempo do CACC (Tc)', '0,7 s', 'PATH 2018: CACC baixa o intervalo de cerca de 1,4 s para cerca de 0,7 s (SIMULAÇÃO); Milanés e Shladover 2014: 0,6 s (RUA REAL, teste controlado); PATH 2009 oferece 0,6 a 1,1 s (nota 10)', 'ESCOLHA DO PROJETO dentro da faixa publicada'],
@@ -356,6 +364,9 @@
     var fracaoDistraidos = opcoes.fracaoDistraidos === undefined ? P.distracao.fracao : opcoes.fracaoDistraidos;
     // Lista de posições (0 = 1º da fila) forçadas como distraídas; as outras ficam atentas. Para testes e calibração.
     var forcados = Array.isArray(opcoes.distraidos) ? opcoes.distraidos : null;
+    // Atraso do aviso do verde (s). null = ideal, na hora e também para o carro da frente.
+    var atrasoAviso = opcoes.atrasoAviso === undefined ? P.aviso.atraso : opcoes.atrasoAviso;
+    if (atrasoAviso !== null && !(atrasoAviso >= 0)) throw new Error('atrasoAviso precisa ser null ou um número >= 0');
     // Regra de segurança do cruzamento (nota 23): o 1º da fila não recebe ajuda e vê o verde sozinho.
     var primeiroSemAjuda = !!opcoes.primeiroSemAjuda;
     // Outra regra: o 1º recebe ajuda, mas não arranca antes de `esperaMinimaPrimeiro` segundos do verde.
@@ -429,6 +440,13 @@
         // Para seguir, a reação é a do humano atento (o app não enxerga melhor que o olho).
         reacaoVerde = P.aviso.medianaReacao * fatorVerde;
         reacao = P.reacao.medianaSeguidor * fatorSeguidor;
+        if (atrasoAviso !== null) {
+          // Aviso que chega tarde: vale o que vier primeiro. O motorista pode ver o verde sozinho, como hoje,
+          // ou reagir ao aviso. O distraído volta a olhar a rua quando o aviso toca (HIPÓTESE).
+          var olhaSozinho = distraido ? P.distracao.mediana * Math.exp(P.distracao.sigma * zDistracao) : 0;
+          olhaEm = Math.min(olhaSozinho, atrasoAviso);
+          reacaoVerde = Math.min(olhaSozinho + P.reacao.mediana * fatorVerde, atrasoAviso + reacaoVerde) - olhaEm;
+        }
       } else {
         reacaoVerde = P.conectado.latencia;
         reacao = P.conectado.reacaoMaquina;
@@ -601,6 +619,7 @@
         semente: semente,
         fracaoConectados: fracaoConectados,
         fracaoAviso: fracaoAviso,
+        atrasoAviso: atrasoAviso,
         fracaoDistraidos: fracaoDistraidos,
         verde: verde,
         amarelo: amarelo,
@@ -711,6 +730,24 @@
       minutosPorDia: espera === null ? null : arred(espera * Q.sinais * Q.viagensPorDia / 60, 3),
       horasPorAno: espera === null ? null : arred(espera * Q.sinais * Q.viagensPorDia * Q.diasPorAno / 3600, 3)
     };
+  }
+
+  // Média de tempoNoPico nas filas de carrosAFrente − margem a carrosAFrente + margem (sem passar de 0 para baixo).
+  // É o número para mostrar: não depende de a fila escolhida cair logo antes ou logo depois de um salto.
+  function tempoNoPicoMedio(opcoes) {
+    opcoes = opcoes || {};
+    var Q = opcoesDoPico(opcoes);
+    var margem = opcoes.margem === undefined ? Q.margem : opcoes.margem;
+    var de = Math.max(0, Q.carrosAFrente - margem), ate = Q.carrosAFrente + margem;
+    var filas = opcoes.filas || sortearFilasDoPico(opcoes);
+    var porFila = [];
+    for (var q = de; q <= ate; q++) porFila.push(tempoNoPico(Object.assign({}, opcoes, { filas: filas, carrosAFrente: q })));
+    var saida = Object.assign({}, porFila[0], { carrosAFrente: Q.carrosAFrente, faixaCarros: [de, ate], porFila: porFila });
+    ['ciclosMedia', 'esperaPorSinal', 'minutosPorDia', 'horasPorAno'].forEach(function (k) {
+      saida[k] = porFila[0][k] === null ? null
+        : arred(porFila.reduce(function (s, r) { return s + r[k]; }, 0) / porFila.length, 3);
+    });
+    return saida;
   }
 
   // ------------------------------------------------------------------ cenário CRUZAMENTO (duas vias)
@@ -1095,6 +1132,7 @@
     simularSemaforo: simularSemaforo,
     simularCruzamento: simularCruzamento,
     tempoNoPico: tempoNoPico,
+    tempoNoPicoMedio: tempoNoPicoMedio,
     sortearFilasDoPico: sortearFilasDoPico,
     criarAnel: criarAnel,
     simularAnel: simularAnel,

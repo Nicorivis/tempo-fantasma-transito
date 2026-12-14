@@ -1,0 +1,86 @@
+/* Ponte entre a página única (tudo.html) e as páginas que ela mostra.
+   Dentro de tudo.html: esconde o menu de cada página e troca de tela quando alguém clica num link entre elas.
+   Aberta sozinha, a página continua igual. */
+(function (raiz, fabrica) {
+  'use strict';
+  var J = fabrica();
+  if (typeof module === 'object' && module.exports) module.exports = J;
+  else { raiz.Junto = J; J.ligar(raiz); }
+})(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+
+  var NOME = 'tela-tempo-fantasma'; // nome dos quadros de tudo.html
+  var PADRAO = 'semaforo';
+  var ROTAS = {
+    semaforo: 'cruzamento.html',
+    cronometro: 'cronometro.html',
+    pico: 'pico.html',
+    inicio: 'inicio.html',
+    cruzamento: 'duas-vias.html',
+    estrada: 'estrada.html',
+    corredor: 'corredor.html',
+    camera: 'camera.html',
+    tecnica: 'index.html',
+    mapa: 'mapa.html'
+  };
+
+  function existe(rota) { return Object.prototype.hasOwnProperty.call(ROTAS, rota); }
+
+  // '#pico' -> 'pico'; endereço desconhecido -> tela inicial
+  function rotaDoHash(hash) {
+    var r = String(hash || '').replace(/^#/, '');
+    return existe(r) ? r : PADRAO;
+  }
+
+  // Link entre páginas do simulador -> rota. Qualquer outro link -> null.
+  function rotaDe(href) {
+    var m = /^(?:\.\/)?([a-z-]+\.html)(?:#([\w-]*))?$/.exec(String(href || ''));
+    if (!m) return null;
+    if (m[1] === 'tudo.html') return m[2] ? (existe(m[2]) ? m[2] : null) : PADRAO;
+    for (var r in ROTAS) if (ROTAS[r] === m[1]) return r;
+    return null;
+  }
+
+  // Navegador continua chamando requestAnimationFrame em quadro escondido. Aqui os pedidos esperam a tela voltar.
+  function pausarEscondida(janela) {
+    var pedir = janela.requestAnimationFrame.bind(janela), cancelar = janela.cancelAnimationFrame.bind(janela);
+    var visivel = true, espera = {}, n = 0;
+    janela.requestAnimationFrame = function (fn) {
+      if (visivel) return pedir(fn);
+      espera[--n] = fn; // número negativo: não se confunde com os do navegador
+      return n;
+    };
+    janela.cancelAnimationFrame = function (id) { if (id < 0) delete espera[id]; else cancelar(id); };
+    janela.addEventListener('message', function (e) {
+      if (e.source !== janela.parent || !e.data || typeof e.data.visivel !== 'boolean') return;
+      visivel = e.data.visivel;
+      if (!visivel) return;
+      var fila = espera; espera = {};
+      Object.keys(fila).forEach(function (id) { pedir(fila[id]); });
+    });
+  }
+
+  function ligar(janela) {
+    // Outra moldura qualquer (por exemplo, a do site que hospeda a página) não conta: o menu precisa continuar.
+    if (!janela.document || janela.parent === janela || janela.name !== NOME) return;
+    var doc = janela.document;
+    pausarEscondida(janela);
+    doc.documentElement.classList.add('junto');
+    var estilo = doc.createElement('style');
+    estilo.textContent = '.junto .topo{display:none}';
+    doc.head.appendChild(estilo);
+    doc.addEventListener('click', function (ev) {
+      var a = ev.target.closest && ev.target.closest('a[href]');
+      if (!a || ev.defaultPrevented || ev.button || ev.ctrlKey || ev.metaKey || ev.shiftKey) return;
+      var href = a.getAttribute('href'), rota = rotaDe(href);
+      if (rota) {
+        ev.preventDefault();
+        janela.parent.postMessage({ irPara: rota }, '*'); // só o nome da tela; nada sigiloso
+      } else if (href.charAt(0) !== '#' && !a.target) {
+        a.target = '_blank'; a.rel = 'noopener'; // outro site não cabe aqui dentro
+      }
+    });
+  }
+
+  return { NOME: NOME, ROTAS: ROTAS, PADRAO: PADRAO, rotaDoHash: rotaDoHash, rotaDe: rotaDe, ligar: ligar };
+});

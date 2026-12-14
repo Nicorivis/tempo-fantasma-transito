@@ -36,9 +36,11 @@
 .l3 { --cor: #5AA9FF; --cor-texto: light-dark(#1A63B8, #5AA9FF); } .l4 { --cor: #C792EA; --cor-texto: light-dark(#7A3FA8, #C792EA); }
 .rodape { margin-top: 28px; padding: 14px 16px; border-left: 4px solid #F2B705; background: rgba(242,183,5,.08); border-radius: 0 10px 10px 0; font-size: 14.5px; color: var(--tinta); }
 </style>
+<script src="junto.js"></script>
 </head>
 <body>
 <nav class="topo" aria-label="Páginas do projeto">
+  <a href="tudo.html#mapa">Tudo junto</a>
   <a href="mapa.html" aria-current="page">Mapa</a>
   <a href="inicio.html">Início</a>
   <a href="cruzamento.html">No semáforo</a>
@@ -52,7 +54,7 @@
 <main class="mapa">
   <header>
     <h1>O que cada página mostra e para quem serve</h1>
-    <p>Tudo fica neste mesmo endereço: o menu do topo leva a qualquer página. Escolha a linha pela pergunta que você tem. O código, os dados e as análises estão neste repositório aberto.</p>
+    <p>Tudo fica neste mesmo endereço: o menu leva a qualquer página. Escolha a linha pela pergunta que você tem. O código, os dados e as análises estão neste repositório aberto.</p>
   </header>
 
   <section class="linha l1" aria-labelledby="h1l">
@@ -71,6 +73,7 @@
     <div><h2 id="h2l">Ver funcionando com dado real</h2><p>Para mostrar a quem pergunta "isso existe na rua?".</p></div>
     <ul class="paradas">
       <li><a href="camera.html"><strong>Câmera real</strong><em>vídeo e controles</em><small>Fila gravada do alto de prédios nos EUA (NGSIM), redesenhada sem placas nem rostos, ao lado da mesma fila no simulador. Fita de partidas mostra cada segundo perdido. Dá para voltar, avançar e trocar a ajuda.</small><span class="pergunta"><b>Responde:</b> o modelo se parece com a rua? Quanto a ajuda muda?</span></a></li>
+      <li><a href="tudo.html#cronometro"><strong>Cronômetro de campo</strong><em>para usar na rua</em><small>Cronometre uma fila de verdade pelo celular: quando o sinal abre, quando o 1º carro anda e quando cada um cruza. Sem câmera, sem placa e sem internet.</small><span class="pergunta"><b>Responde:</b> quanto tempo a fila perde no seu semáforo?</span></a></li>
     </ul>
   </section>
 

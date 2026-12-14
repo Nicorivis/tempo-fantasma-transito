@@ -74,3 +74,40 @@ test('pico: filas sorteadas uma vez dão o mesmo resultado que sortear de novo',
   const b = TF.tempoNoPico(Object.assign({ filas }, op));
   assert.deepEqual(b, a);
 });
+
+// ---------------------------------------------------------------- média em vez de uma fila só
+// Com uma fila exata, a conta anda aos saltos: 30 carros à frente mostrava 45 h a menos por ano; 35, só 7 h.
+
+test('pico médio: é a média das filas de carrosAFrente - margem a carrosAFrente + margem', () => {
+  const op = Object.assign({ carrosAFrente: 20, margem: 2 }, BASE);
+  const filas = TF.sortearFilasDoPico(op);
+  const soltas = [18, 19, 20, 21, 22].map((q) => TF.tempoNoPico(Object.assign({}, op, { filas, carrosAFrente: q })));
+  const r = TF.tempoNoPicoMedio(Object.assign({ filas }, op));
+  const media = (k) => soltas.reduce((s, x) => s + x[k], 0) / soltas.length;
+  assert.deepEqual(r.faixaCarros, [18, 22]);
+  assert.ok(Math.abs(r.horasPorAno - media('horasPorAno')) < 0.01);
+  assert.ok(Math.abs(r.esperaPorSinal - media('esperaPorSinal')) < 0.01);
+  assert.equal(r.carrosPorHora, soltas[0].carrosPorHora);
+  assert.equal(r.porFila.length, 5);
+  assert.equal(r.aviso, TF.AVISO);
+});
+
+test('pico médio: margem padrão existe e a faixa nunca fica negativa', () => {
+  assert.ok(P.pico.margem > 0);
+  const r = TF.tempoNoPicoMedio(Object.assign({ carrosAFrente: 3 }, BASE));
+  assert.deepEqual(r.faixaCarros, [0, 3 + P.pico.margem]);
+});
+
+test('pico médio: um carro a mais na fila não faz o ganho saltar', () => {
+  const cen = { fracaoAviso: 1, fracaoConectados: 0.25 };
+  const fh = TF.sortearFilasDoPico({});
+  const fp = TF.sortearFilasDoPico({ cenario: cen });
+  const ganho = (f, q) => f({ filas: fh, carrosAFrente: q }).horasPorAno - f({ filas: fp, carrosAFrente: q }).horasPorAno;
+  const salto = (f) => {
+    let m = 0;
+    for (let q = 20; q < 40; q++) m = Math.max(m, Math.abs(ganho(f, q + 1) - ganho(f, q)));
+    return m;
+  };
+  assert.ok(salto(TF.tempoNoPico) > 10, 'a fila exata salta');
+  assert.ok(salto(TF.tempoNoPicoMedio) < 5, String(salto(TF.tempoNoPicoMedio)));
+});

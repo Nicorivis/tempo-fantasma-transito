@@ -124,9 +124,11 @@ ul.limites li { margin-bottom: 6px; }
   .conta b { font-size: 28px; }
 }
 </style>
+<script src="junto.js"></script>
 </head>
 <body>
 <nav class="topo" aria-label="Páginas do projeto">
+  <a href="tudo.html#tecnica">Tudo junto</a>
   <a href="mapa.html">Mapa</a>
   <a href="inicio.html">Início</a>
   <a href="cruzamento.html">No semáforo</a>
@@ -286,7 +288,7 @@ ul.limites li { margin-bottom: 6px; }
     <li>Uma faixa só, sem troca de faixa, conversões, pedestres, motos, ônibus ou caminhões.</li>
     <li>Carros iguais: mesmo tamanho e mesma aceleração máxima.</li>
     <li>Semáforo de tempo fixo. Depois do amarelo, a simulação para: o vermelho seguinte não é simulado.</li>
-    <li>A fila tem 20 carros. Com muitos conectados, o resultado bate nesse teto.</li>
+    <li>A fila tem 20 carros. Com muitos conectados, o resultado bate nesse teto: com 40 carros, "todos conectados" dá cerca de +67%, e não +39%.</li>
     <li>O ganho do aviso no celular vem de uma hipótese: que ele tira a distração sem criar outra. Isso precisa de teste com gente e de revisão legal (CTB, art. 252).</li>
     <li>Nenhuma medição do Espírito Santo: a calibração usa dados dos EUA, da Turquia, da Polônia, da Arábia Saudita e do Japão.</li>
     <li>No anel, a onda anda na velocidade do experimento real, mas fora dela os carros andam mais devagar. O amortecedor do modelo corta a onda mais do que o carro real cortou. Vale a direção do efeito, não o tamanho.</li>
