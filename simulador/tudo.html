@@ -10,7 +10,7 @@
   Página única. Cada tela é uma página do simulador, aberta só quando alguém pede e mantida viva depois:
   trocar de tela não perde a medição nem a simulação.
   Celular em pé: menu embaixo. Celular deitado e tablet: menu ao lado. Computador: menu completo e
-  cronômetro ao lado da simulação.
+  cronômetro ao lado da simulação, depois que a pessoa usou o Medir (na primeira visita, só a simulação).
 -->
 <style>
   html, body { height: 100%; overscroll-behavior-y: contain; }
@@ -49,9 +49,9 @@
     .resto { right: auto; left: 100%; top: 0; bottom: 0; width: 240px; max-height: none; grid-template-columns: 1fr; align-content: start; border-top: 0; border-right: 1px solid var(--linha); box-shadow: 8px 0 20px rgba(0,0,0,.18); }
   }
 
-  /* Computador: menu completo, e o cronômetro pode ficar ao lado da simulação. */
+  /* Computador: menu completo, e o cronômetro pode ficar ao lado da simulação (depois de usar o Medir, ou pelo botão). */
   @media (min-width: 1180px) {
-    .menu { width: 212px; gap: 2px; padding: 16px 10px; overflow: auto; }
+    .menu { width: 212px; gap: 2px; padding: 16px 10px; overflow: auto; scroll-padding-bottom: 9rem; } /* o item com foco não fica atrás do aviso fixo */
     .marca { display: block; font-weight: 800; font-size: 1.1rem; line-height: 1.2; padding: 0 12px 12px; }
     .menu > a, .resto a { flex: none; flex-direction: row; justify-content: flex-start; gap: 10px; min-height: 44px; padding: 8px 12px; font-size: 1rem; }
     .menu a[aria-current="page"] { background: var(--fundo); box-shadow: inset 3px 0 0 var(--ambar); }
@@ -59,7 +59,8 @@
     .resto, .resto[hidden] { position: static; display: grid; width: auto; padding: 8px 0 0; margin-top: 6px; border: 0; border-top: 1px solid var(--linha); box-shadow: none; overflow: visible; gap: 2px; }
     .faixa { display: none; } /* aqui o aviso inteiro já fica no menu */
     #lado:not([hidden]) { display: block; flex: none; margin-top: 12px; min-height: 44px; padding: 8px 12px; text-align: left; font-size: .95rem; border: 1px solid var(--linha); color: var(--tinta); }
-    .nota { display: block; margin: auto 0 0; padding: 16px 12px 0; font-size: .85rem; line-height: 1.4; color: var(--tinta-suave); }
+    /* Notebook baixo (768 px ou menos): o menu rola, e o aviso fica preso ao pé dele, sempre inteiro. -16px: o padding de baixo do .menu */
+    .nota { display: block; position: sticky; bottom: -16px; margin: auto 0 0; padding: 12px 12px 16px; border-top: 1px solid var(--linha); background: var(--cartao); font-size: .85rem; line-height: 1.4; color: var(--tinta-suave); }
     .telas.lado { grid-template-columns: minmax(0, 1fr) clamp(380px, 30vw, 480px); }
     .telas.lado iframe[data-rota="cronometro"] { grid-column: 2; border-left: 1px solid var(--linha); }
   }
@@ -77,9 +78,11 @@
   <button type="button" id="mais" aria-expanded="false" aria-controls="resto"><span class="icone"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></span>Mais</button>
   <div class="resto" id="resto" hidden>
     <a href="#cruzamento" data-pagina="duas-vias.html">No cruzamento</a>
+    <a href="#avenida" data-pagina="avenida.html">Na avenida</a>
     <a href="#estrada" data-pagina="estrada.html">Na estrada</a>
     <a href="#corredor" data-pagina="corredor.html">No corredor</a>
     <a href="#camera" data-pagina="camera.html">Câmera real</a>
+    <a href="#numeros" data-pagina="numeros.html">Os números</a>
     <a href="#tecnica" data-pagina="index.html">Versão técnica</a>
     <a href="#mapa" data-pagina="mapa.html">Mapa</a>
   </div>
@@ -98,9 +101,9 @@
   var links = [].slice.call(document.querySelectorAll('[data-pagina]'));
   var largo = window.matchMedia('(min-width: 1180px)');
   var medir = document.querySelector('a[href="#cronometro"]');
-  var quadros = {}, buscas = {}, querLado = true, querTeclado = false;
+  var quadros = {}, buscas = {}, guardado = null, viuMedir = false, querTeclado = false;
   try { buscas = JSON.parse(sessionStorage.getItem(CHAVE + '-buscas')) || {}; } catch (e) { /* abre cada tela do começo */ }
-  try { querLado = localStorage.getItem(CHAVE) !== 'nao'; } catch (e) { /* sem memória: abre ao lado */ }
+  try { guardado = localStorage.getItem(CHAVE); } catch (e) { /* sem memória: decide pelo uso do Medir */ }
 
   function quadro(rota) {
     if (quadros[rota]) return quadros[rota];
@@ -121,7 +124,8 @@
 
   function mostrar(pedido) {
     var rota = J.rotaDoHash(location.hash);
-    var dupla = largo.matches && querLado && rota !== 'cronometro';
+    if (rota === 'cronometro') viuMedir = true; // quem chega pela primeira vez vê só a simulação
+    var dupla = largo.matches && J.querLado(guardado, viuMedir) && rota !== 'cronometro';
     quadro(rota);
     if (dupla) quadro('cronometro');
     Object.keys(quadros).forEach(function (r) { quadros[r].hidden = !(r === rota || (dupla && r === 'cronometro')); avisar(r); });
@@ -149,9 +153,9 @@
   document.addEventListener('pointerdown', function (e) { if (!e.target.closest('.menu')) abrirMais(false); });
 
   lado.addEventListener('click', function () {
-    querLado = !querLado;
-    try { localStorage.setItem(CHAVE, querLado ? 'sim' : 'nao'); } catch (e) { /* vale só agora */ }
-    mostrar(querLado ? 'cronometro' : null);
+    guardado = J.querLado(guardado, viuMedir) ? 'nao' : 'sim';
+    try { localStorage.setItem(CHAVE, guardado); } catch (e) { /* vale só agora */ }
+    mostrar(guardado === 'sim' ? 'cronometro' : null);
   });
 
   window.addEventListener('message', function (e) {

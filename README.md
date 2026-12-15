@@ -47,6 +47,17 @@ Coordenar os semáforos pesa mais que a ajuda no carro; a ajuda soma por cima. N
 num semáforo parou de novo no seguinte em 17% das vezes em Lankershim e 40% em Peachtree; com os tempos
 de sinal reais de Peachtree o modelo dá 61%: acerta qual sentido para mais, mas exagera.
 
+**Na avenida do dia a dia** (`avenida.html`): 800 m com duas faixas por sentido, três semáforos, ônibus no
+ponto, ruas laterais, trocas de faixa, distraídos e a escolha de cada um no amarelo; 600 carros por faixa,
+20 dias (`docs/RESULTADOS-AVENIDA.md`). O ônibus parando na faixa custa +10,3 s por viagem. Sem trocar de
+faixa, a rua não dá conta em 9 de 20 dias. Aviso em metade dos carros: −1,8 s, e só −1,1 s se o aviso chegar
+2 s depois do verde. Metade conectada: −9,4 s, mas só −3,8 s sem a automação de andar mais perto do da frente.
+Ou seja: boa parte do ganho dos conectados vem da automação, não da informação.
+
+**Os números de cada situação** (`numeros.html`, `docs/RESULTADOS-NUMEROS.md`): semáforo, cruzamento,
+corredor, estrada e avenida, de 0% a 100% de carros com aviso ou conectados, com intervalo de 95% e um texto
+sobre quando a ajuda não adianta. No cruzamento, sair mais rápido aumenta o risco com quem avança o vermelho.
+
 **Onde isso não vale:** num engarrafamento de cidade, quem segura a fila é a falta de espaço depois do
 cruzamento, não a reação. Com a rua da frente cheia (`Rua da frente: Cheia` na página do semáforo), passam
 8 carros por verde em todos os cenários: o aviso e os conectados não ajudam a vazão, e os últimos a entrar
@@ -72,6 +83,8 @@ O sistema estudado nunca manda avançar: ele só avisa o que já aconteceu, e o 
   - `duas-vias.html`: cruzamento com a outra via e quem avança o vermelho.
   - `pico.html`: quanto tempo se perde em semáforo no horário de pico, hoje e com ajuda.
   - `corredor.html` e `corredor.js`: 3 semáforos seguidos, com e sem coordenação.
+  - `avenida.html` e `avenida.js`: avenida de duas faixas com ônibus, ruas laterais e trocas de faixa.
+  - `numeros.html`: as estatísticas de cada situação, com gráfico e tabelas.
 - `analises/`: scripts que leem bases públicas e geram `docs/dados/`.
 - `docs/painel/index.html`: painel com os dados reais.
 

@@ -1,0 +1,351 @@
+{
+ "fonte": "NGSIM Vehicle Trajectories and Supporting Data, USDOT, data.transportation.gov id 8ect-6jqj, baixado em 11/12/2026, CC BY-SA 3.0",
+ "gerado": "analises/trocas_de_faixa_ngsim.py",
+ "marcacao": "RUA REAL (trajetórias filmadas); os números são ESTIMATIVA de cálculo próprio",
+ "regras": {
+  "deslocamentoMinimo": 2.0,
+  "corridaMinimaS": 1.0,
+  "filaKmh": 5,
+  "filaAntesS": 4.0,
+  "filaPertoM": 100.0,
+  "kmMinimoTroca450m": 0.3
+ },
+ "locais": {
+  "peachtree": {
+   "nome": "Peachtree St (Atlanta, 2006)",
+   "trocas": 197,
+   "veiculoKm": 275.58,
+   "trocasPorKm": 0.715,
+   "trocasPorKmFaixa": [
+    0.512,
+    0.885
+   ],
+   "fracaoTroca450m": {
+    "carros": 523,
+    "trocam": 121,
+    "fracao": 0.2314,
+    "kmMedio": 0.441,
+    "trocasPorKm": 0.624,
+    "faixa": [
+     0.1683,
+     0.2849
+    ]
+   },
+   "filaMenor": {
+    "comLento": 65,
+    "menor": 51,
+    "igual": 6,
+    "maior": 8,
+    "fracaoComEmpates": 0.7846,
+    "fracaoSemEmpates": 0.8644
+   },
+   "filaAFrente": {
+    "trocas": 53,
+    "de": 197,
+    "fracao": 0.269,
+    "taxaComFila": 1.32,
+    "taxaSemFila": 0.576
+   },
+   "duracao": {
+    "sobreALinha": {
+     "n": 148,
+     "media": 3.263,
+     "p5": 1.5,
+     "p15": 1.9,
+     "p25": 2.2,
+     "mediana": 3.0,
+     "p75": 4.0,
+     "p85": 4.8,
+     "p95": 5.765
+    },
+    "dezANoventa": {
+     "n": 53,
+     "media": 4.957,
+     "p5": 2.76,
+     "p15": 3.74,
+     "p25": 4.0,
+     "mediana": 4.8,
+     "p75": 5.7,
+     "p85": 6.2,
+     "p95": 7.92
+    }
+   },
+   "onde": {
+    "ateOFim": {
+     "n": 197,
+     "media": 62.841,
+     "p5": 18.885,
+     "p15": 30.266,
+     "p25": 39.562,
+     "mediana": 61.802,
+     "p75": 84.498,
+     "p85": 92.326,
+     "p95": 113.895
+    },
+    "menosDe30m": 0.1472,
+    "naoReaparecem": 56
+   },
+   "velocidadeKmh": {
+    "n": 197,
+    "media": 33.03,
+    "p5": 10.912,
+    "p15": 18.696,
+    "p25": 24.974,
+    "mediana": 34.553,
+    "p75": 42.326,
+    "p85": 45.712,
+    "p95": 49.774
+   },
+   "brechaFrente": {
+    "m": {
+     "n": 113,
+     "media": 25.574,
+     "p5": 2.447,
+     "p15": 5.352,
+     "p25": 10.37,
+     "mediana": 20.655,
+     "p75": 37.954,
+     "p85": 51.951,
+     "p95": 62.232
+    },
+    "s": {
+     "n": 108,
+     "media": 3.034,
+     "p5": 0.509,
+     "p15": 0.923,
+     "p25": 1.326,
+     "mediana": 2.684,
+     "p75": 4.427,
+     "p85": 5.409,
+     "p95": 6.508
+    }
+   },
+   "brechaAtras": {
+    "m": {
+     "n": 67,
+     "media": 25.546,
+     "p5": 5.846,
+     "p15": 8.695,
+     "p25": 12.194,
+     "mediana": 20.816,
+     "p75": 32.793,
+     "p85": 43.26,
+     "p95": 69.341
+    },
+    "s": {
+     "n": 64,
+     "media": 2.664,
+     "p5": 0.735,
+     "p15": 1.082,
+     "p25": 1.273,
+     "mediana": 1.993,
+     "p75": 3.559,
+     "p85": 4.65,
+     "p95": 7.237
+    }
+   },
+   "sensibilidade": [
+    {
+     "deslocamento": 1.5,
+     "corridaMinima": 1.0,
+     "trocas": 244,
+     "trocasPorKm": 0.8854,
+     "carros450": 523,
+     "trocam450": 149
+    },
+    {
+     "deslocamento": 2.0,
+     "corridaMinima": 1.0,
+     "trocas": 197,
+     "trocasPorKm": 0.7149,
+     "carros450": 523,
+     "trocam450": 121
+    },
+    {
+     "deslocamento": 2.5,
+     "corridaMinima": 1.0,
+     "trocas": 141,
+     "trocasPorKm": 0.5117,
+     "carros450": 523,
+     "trocam450": 88
+    },
+    {
+     "deslocamento": 2.0,
+     "corridaMinima": 2.0,
+     "trocas": 142,
+     "trocasPorKm": 0.5153,
+     "carros450": 523,
+     "trocam450": 95
+    }
+   ]
+  },
+  "lankershim": {
+   "nome": "Lankershim Blvd (Los Angeles, 2005)",
+   "trocas": 713,
+   "veiculoKm": 605.98,
+   "trocasPorKm": 1.177,
+   "trocasPorKmFaixa": [
+    0.883,
+    1.279
+   ],
+   "fracaoTroca450m": {
+    "carros": 1272,
+    "trocam": 374,
+    "fracao": 0.294,
+    "kmMedio": 0.352,
+    "trocasPorKm": 1.031,
+    "faixa": [
+     0.2445,
+     0.3153
+    ]
+   },
+   "filaMenor": {
+    "comLento": 211,
+    "menor": 120,
+    "igual": 25,
+    "maior": 66,
+    "fracaoComEmpates": 0.5687,
+    "fracaoSemEmpates": 0.6452
+   },
+   "filaAFrente": {
+    "trocas": 139,
+    "de": 713,
+    "fracao": 0.195,
+    "taxaComFila": 2.403,
+    "taxaSemFila": 1.001
+   },
+   "duracao": {
+    "sobreALinha": {
+     "n": 571,
+     "media": 2.784,
+     "p5": 1.45,
+     "p15": 1.8,
+     "p25": 2.0,
+     "mediana": 2.6,
+     "p75": 3.35,
+     "p85": 3.8,
+     "p95": 5.0
+    },
+    "dezANoventa": {
+     "n": 108,
+     "media": 5.003,
+     "p5": 2.97,
+     "p15": 3.7,
+     "p25": 4.0,
+     "mediana": 4.85,
+     "p75": 5.925,
+     "p85": 6.495,
+     "p95": 7.43
+    }
+   },
+   "onde": {
+    "ateOFim": {
+     "n": 713,
+     "media": 69.571,
+     "p5": 23.824,
+     "p15": 34.899,
+     "p25": 45.472,
+     "mediana": 62.921,
+     "p75": 84.167,
+     "p85": 112.887,
+     "p95": 143.46
+    },
+    "menosDe30m": 0.1024,
+    "naoReaparecem": 254
+   },
+   "velocidadeKmh": {
+    "n": 713,
+    "media": 41.454,
+    "p5": 17.546,
+    "p15": 27.711,
+    "p25": 33.274,
+    "mediana": 42.017,
+    "p75": 54.03,
+    "p85": 56.37,
+    "p95": 57.027
+   },
+   "brechaFrente": {
+    "m": {
+     "n": 481,
+     "media": 24.353,
+     "p5": 3.074,
+     "p15": 5.809,
+     "p25": 7.613,
+     "mediana": 16.127,
+     "p75": 32.802,
+     "p85": 44.67,
+     "p95": 70.941
+    },
+    "s": {
+     "n": 466,
+     "media": 2.42,
+     "p5": 0.334,
+     "p15": 0.577,
+     "p25": 0.791,
+     "mediana": 1.7,
+     "p75": 3.113,
+     "p85": 4.13,
+     "p95": 7.526
+    }
+   },
+   "brechaAtras": {
+    "m": {
+     "n": 391,
+     "media": 21.197,
+     "p5": 4.43,
+     "p15": 7.781,
+     "p25": 9.849,
+     "mediana": 15.238,
+     "p75": 26.573,
+     "p85": 37.527,
+     "p95": 57.12
+    },
+    "s": {
+     "n": 361,
+     "media": 1.93,
+     "p5": 0.488,
+     "p15": 0.68,
+     "p25": 0.84,
+     "mediana": 1.303,
+     "p75": 2.206,
+     "p85": 3.168,
+     "p95": 5.549
+    }
+   },
+   "sensibilidade": [
+    {
+     "deslocamento": 1.5,
+     "corridaMinima": 1.0,
+     "trocas": 775,
+     "trocasPorKm": 1.2789,
+     "carros450": 1272,
+     "trocam450": 401
+    },
+    {
+     "deslocamento": 2.0,
+     "corridaMinima": 1.0,
+     "trocas": 713,
+     "trocasPorKm": 1.1766,
+     "carros450": 1272,
+     "trocam450": 374
+    },
+    {
+     "deslocamento": 2.5,
+     "corridaMinima": 1.0,
+     "trocas": 607,
+     "trocasPorKm": 1.0017,
+     "carros450": 1272,
+     "trocam450": 326
+    },
+    {
+     "deslocamento": 2.0,
+     "corridaMinima": 2.0,
+     "trocas": 535,
+     "trocasPorKm": 0.8829,
+     "carros450": 1272,
+     "trocam450": 311
+    }
+   ]
+  }
+ }
+}

@@ -23,7 +23,9 @@
   .fita2 .ocupa.b { top: 8px; background: var(--vermelho-sinal); }
   .fita2 .ocupa.a { top: 24px; background: var(--ambar); }
   .fita2 .agora { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--tinta); }
-  .tabela-risco td.n { text-align: right; font-variant-numeric: tabular-nums; }
+  /* números da tabela em letra de tabela: a classe n do placar os deixa enormes e corta a tabela no celular */
+  .tabela-risco td.num { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
+  .tabela-risco th:not(:first-child) { text-align: right; }
   .tabela-risco tr.grupo-linha td { font-weight: 700; padding-top: 14px; }
   :root { --vermelho-texto: light-dark(#B3261E, #FF7A72); }
   .narracao-cruz { margin-top: 14px; min-height: 0; }
@@ -37,8 +39,12 @@
     .folga dd { margin-bottom: 6px; }
     .fita2 { margin: 0 8px 10px; }
     .fita2 .eixo span { font-size: .6rem; }
-    .fita2 .eixo:nth-child(even) span { display: none; }
+    .fita2 .eixo:nth-child(odd) span { display: none; } /* ficam o verde, 4 s e 8 s */
     .narracao-cruz ol { min-height: 0; }
+  }
+  /* notebook: a cena encolhe com a altura da janela, para a linha da folga caber na tela durante a rodada */
+  @media (min-width: 821px) and (min-height: 600px) {
+    .lado-cena canvas { width: min(100%, 520px, calc((100vh - 400px) / 0.85)); margin: 0 auto; }
   }
 </style>
 <script src="junto.js"></script>
@@ -50,15 +56,25 @@
   <a href="inicio.html">Início</a>
   <a href="cruzamento.html">No semáforo</a>
   <a href="duas-vias.html" aria-current="page">No cruzamento</a>
+  <a href="avenida.html">Na avenida</a>
   <a href="estrada.html">Na estrada</a>
   <a href="pico.html">No pico</a>
   <a href="corredor.html">No corredor</a>
   <a href="camera.html">Câmera real</a>
+  <a href="numeros.html">Os números</a>
   <a href="index.html">Versão técnica</a>
 </nav>
 <main class="pagina">
   <h1>No cruzamento, sair mais cedo pode encontrar quem avançou o vermelho</h1>
   <p class="abertura">Quando o seu sinal abre, o da outra via acabou de fechar. Às vezes alguém de lá passa atrasado. A demora do primeiro carro da fila é, sem querer, uma folga contra esse motorista. Compare os dois lados: os mesmos motoristas e o mesmo carro avançando o vermelho. O lado direito recebe ajuda para sair mais rápido.</p>
+
+  <div class="controles" id="comandos">
+    <div class="grupo">
+      <button class="principal" id="btTocar" type="button">Tocar</button>
+      <button id="btRecomecar" type="button">Recomeçar</button>
+      <button id="btOutros" type="button">Outros motoristas</button>
+    </div>
+  </div>
 
   <div class="dupla">
     <section class="lado-cena" aria-labelledby="t-hoje">
@@ -75,6 +91,15 @@
     </section>
   </div>
   <p id="estadoVivo" class="so-leitor" aria-live="polite"></p>
+  <ul class="legenda" aria-label="Legenda">
+    <li><svg width="30" height="16" viewBox="0 0 30 16" aria-hidden="true"><rect x="1" y="2" width="28" height="12" rx="3" fill="#FF4D4D"/></svg>Carro que avançou o vermelho da outra via</li>
+    <li><svg width="30" height="16" viewBox="0 0 30 22" aria-hidden="true"><rect x="5" y="5" width="20" height="12" rx="3" fill="none" stroke="#F2B705" stroke-width="2.5"/></svg>1º da fila</li>
+    <li><svg width="30" height="16" viewBox="0 0 30 16" aria-hidden="true"><rect x="3" y="2" width="24" height="12" fill="rgba(242,183,5,.35)" stroke="#F2B705" stroke-dasharray="3 2"/></svg>Área onde as duas vias se cruzam</li>
+    <li><svg width="30" height="16" viewBox="0 0 30 16" aria-hidden="true"><rect x="1" y="2" width="28" height="12" rx="3" fill="#B9BDC2"/><circle cx="11" cy="8" r="3.2" fill="#9B7BFF"/></svg>Com aviso no celular</li>
+    <li><svg width="30" height="16" viewBox="0 0 30 16" aria-hidden="true"><rect x="1" y="2" width="28" height="12" rx="3" fill="#B9BDC2"/><rect x="6" y="6" width="10" height="4" rx="2" fill="#2BC0D6"/></svg>Carro conectado</li>
+    <li>Na fita: vermelho = carro da outra via na área; âmbar = 1º da fila na área</li>
+    <li>Folga: tempo entre um carro sair da área e o outro entrar. Menos de 1,5 s é conflito grave.</li>
+  </ul>
 
   <div class="narracao narracao-cruz">
     <h3>O que está acontecendo</h3>
@@ -83,11 +108,6 @@
   </div>
 
   <div class="controles">
-    <div class="grupo">
-      <button class="principal" id="btTocar" type="button">Tocar</button>
-      <button id="btRecomecar" type="button">Recomeçar</button>
-      <button id="btOutros" type="button">Outros motoristas</button>
-    </div>
     <div class="grupo" role="group" aria-label="Ajuda do lado direito">
       <span>Ajuda:</span>
       <button type="button" data-cen="aviso" aria-pressed="true">Aviso no celular</button>
@@ -110,7 +130,7 @@
     <summary>Quando o carro da outra via passa</summary>
     <div class="ajustes">
       <div>
-        <label for="avanco">Passa a linha dele <output id="oAvanco" for="avanco">3,0 s</output> depois que o sinal dele fechou</label>
+        <label for="avanco">Passa a linha dele <output id="oAvanco" for="avanco">3,0 s</output> depois que o sinal dele fechou (<span id="oAvancoVerde">1,0 s depois do seu verde</span>)</label>
         <input type="range" id="avanco" min="0" max="5" step="0.1" value="3">
         <small>Seu sinal abre 2 s depois que o dele fecha (vermelho geral). Quase todos os avanços acontecem nos 2 primeiros segundos; aqui você escolhe um atrasado para ver o encontro.</small>
       </div>
@@ -118,14 +138,6 @@
   </details>
 
 
-  <ul class="legenda" aria-label="Legenda">
-    <li><svg width="30" height="16" viewBox="0 0 30 16" aria-hidden="true"><rect x="1" y="2" width="28" height="12" rx="3" fill="#FF4D4D"/></svg>Carro que avançou o vermelho da outra via</li>
-    <li><svg width="30" height="16" viewBox="0 0 30 22" aria-hidden="true"><rect x="5" y="5" width="20" height="12" rx="3" fill="none" stroke="#F2B705" stroke-width="2.5"/></svg>1º da fila</li>
-    <li><svg width="30" height="16" viewBox="0 0 30 16" aria-hidden="true"><rect x="3" y="2" width="24" height="12" fill="rgba(242,183,5,.35)" stroke="#F2B705" stroke-dasharray="3 2"/></svg>Área onde as duas vias se cruzam</li>
-    <li><svg width="30" height="16" viewBox="0 0 30 16" aria-hidden="true"><rect x="1" y="2" width="28" height="12" rx="3" fill="#B9BDC2"/><circle cx="11" cy="8" r="3.2" fill="#9B7BFF"/></svg>Com aviso no celular</li>
-    <li><svg width="30" height="16" viewBox="0 0 30 16" aria-hidden="true"><rect x="1" y="2" width="28" height="12" rx="3" fill="#B9BDC2"/><rect x="6" y="6" width="10" height="4" rx="2" fill="#2BC0D6"/></svg>Carro conectado</li>
-    <li>Na fita: vermelho = carro da outra via na área; âmbar = 1º da fila na área</li>
-  </ul>
 
   <section class="secao" aria-labelledby="t-200">
     <div>
@@ -133,7 +145,7 @@
       <p id="riscoTexto">Calculando…</p>
       <div class="rolagem">
         <table class="placar tabela-risco" id="tabelaRisco">
-          <thead><tr><th scope="col">Cenário</th><th scope="col">Chance de conflito grave, se alguém avançar</th><th scope="col">Carros a mais por verde</th></tr></thead>
+          <thead><tr><th scope="col">Cenário</th><th scope="col">Chance de conflito grave, se alguém avançar</th><th scope="col">Carros por verde (a mais que hoje)</th></tr></thead>
           <tbody></tbody>
         </table>
       </div>
@@ -212,7 +224,7 @@
     t = reduz ? T_FIM : T_INI;
     $('nomeAjuda').textContent = CEN[cfg.cen].nome;
     $('descAjuda').textContent = REGRA[cfg.regra].desc;
-    $('oAvanco').textContent = fmt(cfg.avanco, 1) + ' s';
+    mostrarAvanco(cfg.avanco);
     preencher('Hoje', rod.hoje.r); preencher('Ajuda', rod.ajuda.r);
     montarEventos();
     desenharTudo();
@@ -263,15 +275,26 @@
 
   function resumo(r) { return r.conflito ? 'conflito grave, folga de ' + fmt(r.pet, 2) + ' s.' : 'sem conflito, folga de ' + fmt(r.pet, 2) + ' s.'; }
 
+  // tempo contado do verde, nas palavras de quem dirige
+  function quando(x) { return x < 0 ? fmt(-x, 1) + ' s antes do verde' : fmt(x, 1) + ' s depois do verde'; }
+  // o controle conta do vermelho dele; os quadros, do seu verde, que abre R segundos depois
+  function avancoNoSeuVerde(avanco) {
+    var x = avanco - R;
+    return Math.abs(x) < 0.05 ? 'junto com o seu verde' : quando(x).replace('do verde', 'do seu verde');
+  }
+  function mostrarAvanco(avanco) {
+    $('oAvanco').textContent = fmt(avanco, 1) + ' s';
+    $('oAvancoVerde').textContent = avancoNoSeuVerde(avanco);
+  }
   function preencher(lado, r) {
     var tipo = { humano: 'sem ajuda', aviso: 'com aviso', conectado: 'conectado' }[r.primeiro.tipo];
     $('folga' + lado).innerHTML = '';
     [['1º da fila', tipo + (r.carros[0].distraido ? ', no celular' : '')],
      ['Começa a andar', fmt(r.carros[0].inicio, 1) + ' s depois do verde'],
-     ['Entra na área', fmt(r.primeiro.entra, 1) + ' s'],
-     ['O outro sai da área', fmt(r.avanco.sai, 1) + ' s'],
-     ['Folga', fmt(r.pet, 2) + ' s' + (r.conflito ? ': conflito grave (menos de 1,5 s)' : ': sem conflito')],
-     ['Passam no verde de 30 s', String(TF.simularCruzamento(Object.assign({}, lado === 'Hoje' ? {} : Object.assign({}, CEN[cfg.cen].op, REGRA[cfg.regra].op), { semente: cfg.semente })).cruzaram) + ' de 20']
+     ['Entra na área', quando(r.primeiro.entra)],
+     ['O outro sai da área', quando(r.avanco.sai)],
+     ['Folga entre os dois', fmt(r.pet, 2) + ' s' + (r.conflito ? ': conflito grave (menos de 1,5 s)' : ': sem conflito')],
+     ['Passam no verde de 30 s e no amarelo', String(TF.simularCruzamento(Object.assign({}, lado === 'Hoje' ? {} : Object.assign({}, CEN[cfg.cen].op, REGRA[cfg.regra].op), { semente: cfg.semente })).cruzaram) + ' de 20']
     ].forEach(function (p, i) {
       var dt = document.createElement('dt'); dt.textContent = p[0];
       var dd = document.createElement('dd'); dd.textContent = p[1];
@@ -413,7 +436,13 @@
   function tocar() { if (t >= T_FIM) { t = T_INI; zerarNarracao(); } tocando = true; ultimo = null; $('btTocar').textContent = 'Pausar'; if (!pedido) pedido = requestAnimationFrame(laco); }
   function parar() { tocando = false; $('btTocar').textContent = t >= T_FIM ? 'Tocar de novo' : 'Continuar'; }
 
-  $('btTocar').addEventListener('click', function () { tocando ? parar() : tocar(); });
+  $('btTocar').addEventListener('click', function () {
+    if (tocando) { parar(); return; }
+    tocar();
+    // tela baixa: sobe até as duas cenas e a linha da folga caberem embaixo dos botões
+    var fundoDasCenas = Math.max.apply(null, ['cenaHoje', 'cenaAjuda', 'folgaHoje', 'folgaAjuda'].map(function (id) { return $(id).getBoundingClientRect().bottom; }));
+    if (fundoDasCenas > innerHeight) $('comandos').scrollIntoView({ block: 'start', behavior: reduz ? 'auto' : 'smooth' });
+  });
   $('btRecomecar').addEventListener('click', function () { parar(); t = T_INI; $('btTocar').textContent = 'Tocar'; zerarNarracao(); desenharTudo(); });
   $('btOutros').addEventListener('click', function () { cfg.semente = 1 + Math.floor(Math.random() * 100000); parar(); novaRodada(); $('btTocar').textContent = 'Tocar'; });
   function grupo(attr, chave) {
@@ -434,7 +463,7 @@
     });
   });
   var inA = $('avanco'); inA.value = cfg.avanco;
-  inA.addEventListener('input', function () { $('oAvanco').textContent = fmt(Number(inA.value), 1) + ' s'; });
+  inA.addEventListener('input', function () { mostrarAvanco(Number(inA.value)); });
   inA.addEventListener('change', function () { cfg.avanco = Number(inA.value); parar(); novaRodada(); $('btTocar').textContent = 'Tocar'; gravar(); });
   document.addEventListener('keydown', function (e) {
     if (e.code !== 'Space' || e.altKey || e.ctrlKey || e.metaKey) return;
@@ -454,17 +483,17 @@
     ['Todos conectados', 'espera de 1,5 s', { fracaoConectados: 1, esperaMinimaPrimeiro: 1.5 }]
   ];
   function calcular200() {
-    var TOTAL = 200, s = 0, soma = LINHAS.map(function () { return { p: 0, c: 0 }; });
+    var TOTAL = 200, n = 0, s = 0, soma = LINHAS.map(function () { return { p: 0, c: 0 }; });
     function lote() {
-      var fim = Math.min(TOTAL, s + 3);
-      for (; s < fim; s++) {
-        LINHAS.forEach(function (l, i) {
-          var r = TF.simularCruzamento(Object.assign({ semente: 1000 + s }, l[2]));
-          soma[i].p += r.probConflito; soma[i].c += r.cruzaram;
-        });
-      }
+      var limite = performance.now() + 6; // cada pedaço dura uns 6 ms, em qualquer aparelho: a tela não engasga
+      do { // uma simulação por vez: n conta todas, s é a fila e o resto é a linha da tabela
+        var i = n % LINHAS.length;
+        var r = TF.simularCruzamento(Object.assign({ semente: 1000 + s }, LINHAS[i][2]));
+        soma[i].p += r.probConflito; soma[i].c += r.cruzaram;
+        n++; s = Math.floor(n / LINHAS.length);
+      } while (s < TOTAL && performance.now() < limite);
       $('riscoTexto').textContent = 'Calculando… ' + s + ' de ' + TOTAL + ' filas.';
-      if (s < TOTAL) { setTimeout(lote, 0); return; }
+      if (s < TOTAL) { setTimeout(lote, tocando ? 30 : 0); return; } // com a cena andando, deixa folga para o desenho
       var base = soma[0];
       var tb = $('tabelaRisco').tBodies[0]; tb.innerHTML = '';
       var grupoAtual = null;
@@ -476,8 +505,8 @@
         var tr = tb.insertRow();
         var c1 = tr.insertCell(); c1.textContent = l[1] ? '  ' + l[1] : 'Hoje (sem ajuda)';
         var rel = soma[i].p / base.p;
-        var c2 = tr.insertCell(); c2.className = 'n'; c2.textContent = (i === 0 ? '' : fmt(rel, 1) + ' vez' + (Math.abs(rel - 1) < 0.05 ? '' : 'es') + ' a de hoje; ') + fmt(1000 * soma[i].p / TOTAL, 1) + ' em mil';
-        var c3 = tr.insertCell(); c3.className = 'n'; c3.textContent = i === 0 ? fmt(soma[i].c / TOTAL, 1) + ' passam' : '+' + fmt((soma[i].c - base.c) / TOTAL, 1);
+        var c2 = tr.insertCell(); c2.className = 'num'; c2.textContent = (i === 0 ? '' : fmt(rel, 1) + ' vez' + (Math.abs(rel - 1) < 0.05 ? '' : 'es') + ' a de hoje; ') + fmt(1000 * soma[i].p / TOTAL, 1) + ' em mil';
+        var c3 = tr.insertCell(); c3.className = 'num'; c3.textContent = i === 0 ? fmt(soma[i].c / TOTAL, 1) + ' passam' : '+' + fmt((soma[i].c - base.c) / TOTAL, 1);
       });
       $('riscoTexto').textContent = 'Mesmos 200 grupos de motoristas em cada linha, 30 s de verde, 20 carros na fila, 17% no celular sem ajuda.';
     }

@@ -103,7 +103,7 @@
     var carros = [];
     for (i = 0; i < N; i++) {
       var tau = P.reacao.mediana * Math.exp(P.reacao.sigma * gMot.normal());
-      carros.push({ i: i, tipo: tipos[i], tau: tau, x: xPrimeiro - i * esp, v: P.vInicial, a: 0, avisoEm: null, vMin: P.vInicial, parou: false, passou: null });
+      carros.push({ i: i, tipo: tipos[i], tau: tau, x: xPrimeiro - i * esp, v: P.vInicial, a: 0, avisoEm: null, vMin: P.vInicial, parou: false, segurado: false, passou: null });
     }
 
     // histórico para a percepção com atraso
@@ -173,7 +173,8 @@
       }
       for (var idx = 1; idx < N; idx++) acel[idx] = aceleracaoSeguidor(carros[idx], idx, t);
 
-      // integra (balístico, sem velocidade negativa) e impede encostar
+      // integra (balístico, sem velocidade negativa) e impede encostar.
+      // A trava de 0,5 m segura quem reagiria tarde demais e bateria; "segurado" conta esses carros.
       for (idx = 0; idx < N; idx++) {
         var c = carros[idx];
         var a = acel[idx];
@@ -183,7 +184,7 @@
         else xNovo = c.x + c.v * dt + 0.5 * a * dt * dt;
         if (idx > 0) {
           var limite = carros[idx - 1].x - L - 0.5;
-          if (xNovo > limite) { xNovo = Math.max(c.x, limite); vNova = Math.min(vNova, carros[idx - 1].v); }
+          if (xNovo > limite) { c.segurado = true; xNovo = Math.max(c.x, limite); vNova = Math.min(vNova, carros[idx - 1].v); }
         }
         var xAntes = c.x;
         c.x = xNovo; c.v = vNova; c.a = a;
@@ -208,6 +209,7 @@
         vMin: carros.map(function (c) { return c.vMin; }),
         passou: carros.map(function (c) { return c.passou; }),
         paradas: paradas,
+        segurados: carros.filter(function (c) { return c.segurado; }).length,
         menorVelocidade: menor,
         primeiroQueParou: (function () { for (var q = 1; q < N; q++) if (carros[q].parou) return q; return null; })(),
         ultimoQueParou: (function () { for (var q = N - 1; q >= 1; q--) if (carros[q].parou) return q; return null; })()

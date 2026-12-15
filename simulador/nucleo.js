@@ -563,6 +563,8 @@
           var aCacc = antecipa + P.conectado.kDistancia * erro + P.conectado.kVelocidade * (vL - car.v);
           var aSeg = aceleracaoIDM(car.v, vL, s, pSeguranca);
           a = Math.min(aCacc, aSeg, aCon);
+          // Ninguém sai antes do carro da frente, mesmo com folga grande na fila.
+          if (car.inicio === null && lider.inicio === null) a = Math.min(a, Math.max(0, acel[idx - 1]));
         }
         acel[idx] = a;
       }

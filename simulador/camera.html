@@ -54,18 +54,25 @@ body { background: #121518; }
 /* palco */
 .palco { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 300px; gap: 16px; margin-top: 16px; }
 @media (max-width: 1100px) { .palco { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .lado { grid-column: 1 / -1; } }
-@media (max-width: 700px) { .palco { grid-template-columns: 1fr; } .tocar { margin-left: 0; } }
+/* no celular as duas câmeras ficam lado a lado, para comparar sem rolar; cabeçalho, quadro e rodapé alinhados nas duas */
+@media (max-width: 700px) { .palco { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; } .lado { grid-column: 1 / -1; } .tocar { margin-left: 0; } }
 .feed { background: var(--c-painel); border: 1px solid var(--c-borda); border-radius: 14px; overflow: hidden; min-width: 0; display: flex; flex-direction: column; }
 .feed header { display: flex; gap: 10px; align-items: center; padding: 10px 12px; border-bottom: 1px solid var(--c-borda); min-height: 56px; }
 .feed header div { min-width: 0; }
 .feed header strong { display: block; font-size: 15px; line-height: 1.25; }
 .feed header small { display: block; color: var(--c-suave); font-size: 13px; line-height: 1.3; }
+/* lado a lado, os dois cabeçalhos têm a mesma altura: os quadros ficam alinhados e não pulam ao trocar a ajuda */
+@media (min-width: 701px) { .feed header { min-height: 96px; } }
+@media (min-width: 701px) and (max-width: 767px) { .feed header { min-height: 112px; } }
 .selo { flex: none; font: 700 11px/1 var(--mono); padding: 5px 7px; border-radius: 5px; }
 .selo.real { background: var(--c-real); color: #06130C; }
 .selo.sim { background: var(--c-com); color: #1C1C1C; }
 .feed canvas { display: block; width: 100%; height: auto; background: #1B2023; }
 .feed footer { padding: 8px 12px; font-size: 12.5px; color: var(--c-suave); border-top: 1px solid var(--c-borda); }
 .feed.sim footer { background: rgba(242,183,5,.12); color: #F5D772; }
+/* celular deitado: o quadro cabe na altura da tela, para ver a fila inteira das duas câmeras; cabeçalhos com a mesma altura, quadros alinhados */
+@media (max-height: 500px) and (min-width: 701px) { .feed header small { display: none; } .feed header { min-height: 54px; padding: 6px 10px; } .feed canvas { width: auto; max-width: 100%; height: calc(100svh - 110px); margin: 0 auto; } }
+@media (max-width: 700px) { .feed { display: grid; grid-row: span 3; grid-template-rows: subgrid; gap: 0; } .feed header { flex-direction: column; align-items: flex-start; gap: 6px; padding: 8px; min-height: 0; } .feed header small { display: none; } .feed header strong { font-size: 13.5px; } .feed footer { padding: 6px 8px; font-size: 12px; } }
 
 /* lateral */
 .lado { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
@@ -73,6 +80,7 @@ body { background: #121518; }
 .caixa h2 { font-size: 15px; margin: 0 0 10px; font-weight: 700; }
 .cganho b { display: block; font: 800 44px/1 var(--mono); font-variant-numeric: tabular-nums; color: var(--c-com); margin: 2px 0 6px; }
 .cganho p { margin: 0; color: var(--c-suave); font-size: 14px; }
+.caixa .explica { margin: -4px 0 8px; color: var(--c-suave); font-size: 13px; }
 .lb { display: grid; grid-template-columns: 96px 1fr 64px; gap: 8px; align-items: center; font-size: 13px; margin: 7px 0; }
 .lb span { color: var(--c-suave); }
 .lb i { display: block; height: 10px; border-radius: 0 5px 5px 0; background: currentColor; transition: width .25s ease; }
@@ -103,7 +111,8 @@ body.video { overflow: hidden; }
 .video .console { max-width: none; width: 1920px; height: 1080px; padding: 26px 36px; box-sizing: border-box; }
 .video .cabeca { margin: 0 0 18px; }
 .video .cabeca h1 { font-size: 40px; }
-.video .palco { grid-template-columns: 500px 500px 1fr; margin-top: 0; }
+.video .palco { grid-template-columns: 480px 480px 1fr; margin-top: 0; }
+.video .feed header { min-height: 76px; }
 .video .lado { grid-column: auto; }
 .video .caixa-leg { display: none; }
 .video .fita { margin-top: 0; }
@@ -118,10 +127,12 @@ body.video { overflow: hidden; }
   <a href="inicio.html">Início</a>
   <a href="cruzamento.html">No semáforo</a>
   <a href="duas-vias.html">No cruzamento</a>
+  <a href="avenida.html">Na avenida</a>
   <a href="estrada.html">Na estrada</a>
   <a href="pico.html">No pico</a>
   <a href="corredor.html">No corredor</a>
   <a href="camera.html" aria-current="page">Câmera real</a>
+  <a href="numeros.html">Os números</a>
   <a href="index.html">Versão técnica</a>
 </nav>
 <main class="console">
@@ -153,7 +164,7 @@ body.video { overflow: hidden; }
       <button type="button" id="avancar" aria-label="Avançar 2 segundos" title="Avançar 2 s (seta direita)">+2 s</button>
       <button type="button" id="fim" aria-label="Ir ao fim" title="Fim (End)">⏭</button>
       <div class="seg" role="group" aria-label="Velocidade">
-        <button type="button" data-vel="0.5">½x</button>
+        <button type="button" data-vel="0.5">0,5x</button>
         <button type="button" data-vel="1">1x</button>
         <button type="button" data-vel="2">2x</button>
       </div>
@@ -186,6 +197,7 @@ body.video { overflow: hidden; }
       </div>
       <div class="caixa">
         <h2>Espera depois do verde, somando a fila</h2>
+        <p class="explica">Para cada carro, o tempo do verde até ele arrancar; somado para a fila toda.</p>
         <div id="barrasEspera"></div>
       </div>
       <div class="caixa">
@@ -194,9 +206,9 @@ body.video { overflow: hidden; }
       </div>
       <div class="caixa caixa-leg">
         <ul class="leg">
-          <li><i style="border-color:#F2B705;background:#F2B70540"></i>parado, freio aceso</li>
-          <li><i style="border-color:#4FD1C5;background:#4FD1C540"></i>arrancou (o robô marca quanto demorou)</li>
-          <li><i style="border-color:#FF6B5A;background:#FF6B5A40"></i>partida longa: mais de 2 s depois do da frente</li>
+          <li><i style="border-color:#E8EAEC;background:#E8EAEC40"></i>parado, freio aceso</li>
+          <li><i style="border-color:#4FD1C5;background:#4FD1C540"></i>arrancou (a etiqueta mostra quanto demorou)</li>
+          <li><i style="border-color:#FF6B5A;background:#FF6B5A40"></i>arranque atrasado: mais de 2 s depois do da frente</li>
           <li><i style="border-color:#5AA9FF;background:#5AA9FF40"></i>conectado (só no simulado)</li>
           <li><i style="border-color:#6E777E;background:transparent"></i>outros carros na rua</li>
         </ul>
@@ -235,7 +247,7 @@ body.video { overflow: hidden; }
     proposto: { nome: 'proposto (aviso para todos e 1 em cada 4 conectado)', op: { fracaoAviso: 1, fracaoConectados: 0.25 } },
     todos: { nome: 'todos conectados', op: { fracaoConectados: 1 } }
   };
-  var COR = { parado: '#F2B705', anda: '#4FD1C5', longa: '#FF6B5A', con: '#5AA9FF', real: '#2BB673', sem: '#8E99A2', com: '#F2B705' };
+  var COR = { parado: '#E8EAEC', anda: '#4FD1C5', longa: '#FF6B5A', con: '#5AA9FF', real: '#2BB673', sem: '#8E99A2', com: '#F2B705' };
   var CARROCERIA = ['#E6E3DC', '#B8BEC4', '#5F666D', '#33405A', '#8A3232', '#C8B796', '#3F4E44', '#D7D9DB', '#2B2F33'];
   var url = new URLSearchParams(location.search);
   // valores do endereço só entram se forem válidos; senão, o padrão
@@ -257,7 +269,22 @@ body.video { overflow: hidden; }
   }
   var JANELA = 36, ANTES = 4;                     // s mostrados; o verde acontece aos 4 s
   // ESCALA vale no comprimento; na largura, cada faixa tem PX_FAIXA px (exagerada para ler melhor)
-  var W = 420, H = 620, ESCALA = 4.6, LINHA_Y = 118, PX_FAIXA = 34, COMP = 4.5, PX_CARRO = 13;
+  // No celular as duas câmeras ficam lado a lado: o quadro fica mais estreito e as letras maiores, para ler no tamanho pequeno.
+  var LARGO = 420, ESTREITO = 260;
+  function larguraCamera() { return !url.get('video') && window.matchMedia && matchMedia('(max-width: 700px)').matches ? ESTREITO : LARGO; }
+  var W = larguraCamera(), H = 620, ESCALA = 4.6, LINHA_Y = 118, PX_FAIXA = 34, COMP = 4.5, PX_CARRO = 13, LETRA = 1;
+  // Letra das etiquetas com pelo menos 10 px na tela: o quadro interno tem w px, mas aparece com naTela px de largura.
+  function letraPara(w, naTela) { return Math.max(w === ESTREITO ? 1.3 : 1, Math.ceil(10 * w / (11.5 * Math.max(120, naTela || w)) * 20) / 20); }
+  // Devolve true se a letra mudou (aí o fundo, com a régua, precisa ser refeito).
+  function medidasDaCamera() {
+    var antes = LETRA, cv = document.getElementById('real');
+    PX_FAIXA = W === ESTREITO ? 26 : 34;
+    LETRA = url.get('video') ? 1 : letraPara(W, cv && cv.clientWidth);
+    return LETRA !== antes;
+  }
+  // Com letra grande, os nomes longos não cabem no quadro.
+  function curto() { return W === ESTREITO || LETRA > 1.3; }
+  medidasDaCamera();
   var DPR = Math.min(2, window.devicePixelRatio || 1);
   var fmt = function (v, c) { return v.toLocaleString('pt-BR', { minimumFractionDigits: c, maximumFractionDigits: c }); };
   var $ = function (id) { return document.getElementById(id); };
@@ -317,10 +344,11 @@ body.video { overflow: hidden; }
     g.drawImage(sprite(cor, halo || '', anda ? 1 : 0, con ? 1 : 0).c, x - SX, y - SY, SW, SH);
   }
   function etiqueta(g, x, y, txt, cor) {
-    g.font = '700 11.5px ' + getComputedStyle(document.body).getPropertyValue('--mono');
+    g.font = '700 ' + 11.5 * LETRA + 'px ' + getComputedStyle(document.body).getPropertyValue('--mono');
     var tw = g.measureText(txt).width;
-    g.fillStyle = 'rgba(12,15,17,.86)'; rr(g, x, y, tw + 12, 18, 9); g.fill();
-    g.fillStyle = cor; g.textAlign = 'left'; g.fillText(txt, x + 6, y + 13);
+    x = Math.min(x, W - tw - 14); // não sai do quadro
+    g.fillStyle = 'rgba(12,15,17,.86)'; rr(g, x, y, tw + 12, 18 * LETRA, 9 * LETRA); g.fill();
+    g.fillStyle = cor; g.textAlign = 'left'; g.fillText(txt, x + 6, y + 13 * LETRA);
   }
 
   // ---------- fundo (desenhado uma vez por fila)
@@ -347,28 +375,31 @@ body.video { overflow: hidden; }
     g.setLineDash([]);
     g.strokeStyle = 'rgba(233,228,212,.9)'; g.lineWidth = 3; g.beginPath(); g.moveTo(x0, LINHA_Y); g.lineTo(x0 + larg, LINHA_Y); g.stroke();
     // régua
-    g.fillStyle = '#6E777E'; g.font = '11px ' + getComputedStyle(document.body).getPropertyValue('--mono'); g.textAlign = 'right';
+    g.fillStyle = '#6E777E'; g.font = 11 * LETRA + 'px ' + getComputedStyle(document.body).getPropertyValue('--mono'); g.textAlign = 'right';
     for (var dm = 25; dm * ESCALA + LINHA_Y < H - 10; dm += 25) { var y = LINHA_Y + dm * ESCALA; g.fillText(dm + ' m', x0 - 20, y + 4); }
     return s;
   }
-  var vinheta = (function () {
+  function fazerVinheta() {
     var s = novoCanvas(W, H), gr = s.g.createRadialGradient(W / 2, H / 2, H * 0.35, W / 2, H / 2, H * 0.75);
     gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(0,0,0,.45)');
     s.g.fillStyle = gr; s.g.fillRect(0, 0, W, H); return s;
-  })();
+  }
+  var vinheta = fazerVinheta();
   function sobreposicao(g, nome, rel, rec, estimado) {
     var mono = getComputedStyle(document.body).getPropertyValue('--mono');
     g.drawImage(vinheta.c, 0, 0, W, H);
-    g.font = '600 11.5px ' + mono;
-    var bw = Math.max(150, g.measureText(nome).width + 40);
-    g.fillStyle = 'rgba(10,12,14,.6)'; rr(g, 10, 10, bw, 40, 8); g.fill(); g.textAlign = 'left'; g.fillStyle = '#E8EAEC'; g.fillText(nome, 20, 26);
-    g.fillStyle = '#98A2AA'; g.fillText(rel < 0 ? 'vermelho' : 'verde há ' + fmt(rel, 1) + ' s', 20, 42);
-    if (rec && Math.floor(rel * 2) % 2 === 0) { g.fillStyle = '#FF4B3E'; g.beginPath(); g.arc(bw - 4, 22, 4, 0, 7); g.fill(); }
-    // semáforo
-    g.fillStyle = 'rgba(10,12,14,.8)'; rr(g, W - 64, 12, 52, 24, 12); g.fill();
-    g.beginPath(); g.fillStyle = rel < 0 ? '#FF4B3E' : '#3A1E1C'; g.arc(W - 50, 24, 7, 0, 7); g.fill();
-    g.beginPath(); g.fillStyle = rel >= 0 ? '#3EE07A' : '#1C3A26'; g.arc(W - 26, 24, 7, 0, 7); g.fill();
-    if (estimado) { g.fillStyle = '#98A2AA'; g.font = '11px ' + mono; g.textAlign = 'right'; g.fillText('verde estimado', W - 12, 52); }
+    g.font = '600 ' + 11.5 * LETRA + 'px ' + mono;
+    var bw = Math.max(150, g.measureText(nome).width + 40, g.measureText('verde há 00,0 s').width + 30);
+    g.fillStyle = 'rgba(10,12,14,.6)'; rr(g, 10, 10, bw, 40 * LETRA, 8); g.fill(); g.textAlign = 'left'; g.fillStyle = '#E8EAEC'; g.fillText(nome, 20, 10 + 16 * LETRA);
+    g.fillStyle = '#98A2AA'; g.fillText(rel < 0 ? 'vermelho' : 'verde há ' + fmt(rel, 1) + ' s', 20, 10 + 32 * LETRA);
+    if (rec && Math.floor(rel * 2) % 2 === 0) { g.fillStyle = '#FF4B3E'; g.beginPath(); g.arc(bw - 4, 10 + 12 * LETRA, 4, 0, 7); g.fill(); }
+    // semáforo: no alto, à direita; se a caixa do nome não deixa espaço (letra grande no quadro estreito), desce para baixo dela
+    var sx = W - 64, sy = 12, desceu = false;
+    if (10 + bw > sx - 6) { sx = 10; sy = 10 + 40 * LETRA + 6; desceu = true; }
+    g.fillStyle = 'rgba(10,12,14,.8)'; rr(g, sx, sy, 52, 24, 12); g.fill();
+    g.beginPath(); g.fillStyle = rel < 0 ? '#FF4B3E' : '#3A1E1C'; g.arc(sx + 14, sy + 12, 7, 0, 7); g.fill();
+    g.beginPath(); g.fillStyle = rel >= 0 ? '#3EE07A' : '#1C3A26'; g.arc(sx + 38, sy + 12, 7, 0, 7); g.fill();
+    if (estimado) { g.fillStyle = '#98A2AA'; g.font = 11 * LETRA + 'px ' + mono; g.textAlign = 'right'; g.fillText('verde estimado', W - 12, desceu ? sy + 12 + 4 * LETRA : LETRA === 1 ? 52 : 10 + 40 * LETRA + 16 * LETRA); }
   }
 
   // ---------- dados
@@ -441,10 +472,10 @@ body.video { overflow: hidden; }
       var partiu = rel >= q.parte, longa = q.atraso !== null && q.atraso > 2;
       var halo = !partiu ? COR.parado : longa ? COR.longa : COR.anda;
       desenharCarro(gR, x, y, c.cor, halo, partiu, false, p.v);
-      if (partiu && rel - q.parte < 3) rotulos.push([x + 12, y + 2, q.pos === 1 ? '1º  ' + sinal(q.parte) + ' do verde' : q.pos + 'º  ' + sinal(q.atraso), halo]);
+      if (partiu && rel - q.parte < 3) rotulos.push([x + 12, y + 2, q.pos === 1 ? '1º  ' + sinal(q.parte) + (curto() ? '' : ' do verde') : q.pos + 'º  ' + sinal(q.atraso), halo]);
     }
     rotulos.forEach(function (r) { etiqueta(gR, r[0], r[1], r[2], r[3]); });
-    sobreposicao(gR, 'CAM 01  ' + f.local.split(',')[0].toUpperCase(), rel, true, f.verde_estimado);
+    sobreposicao(gR, curto() ? 'CAM 01' : 'CAM 01  ' + f.local.split(',')[0].toUpperCase(), rel, true, f.verde_estimado);
 
     // simulado
     rotulos = [];
@@ -459,10 +490,10 @@ body.video { overflow: hidden; }
       var longa = i > 0 && c.atraso !== null && c.atraso > 2;
       var halo = con ? COR.con : !partiu ? COR.parado : longa ? COR.longa : COR.anda;
       desenharCarro(gS, xs, y, c.cor, halo, partiu, con, v);
-      if (partiu && rel - c.inicio < 3 && c.atraso !== null) rotulos.push([xs + 12, y + 2, i === 0 ? '1º  ' + sinal(c.atraso) + ' do verde' : (i + 1) + 'º  ' + sinal(c.atraso), halo]);
+      if (partiu && rel - c.inicio < 3 && c.atraso !== null) rotulos.push([xs + 12, y + 2, i === 0 ? '1º  ' + sinal(c.atraso) + (curto() ? '' : ' do verde') : (i + 1) + 'º  ' + sinal(c.atraso), halo]);
     });
     rotulos.forEach(function (r) { etiqueta(gS, r[0], r[1], r[2], r[3]); });
-    sobreposicao(gS, 'MODELO  ' + { hoje: 'SEM AJUDA', aviso: 'AVISO', proposto: 'AVISO + 1/4 CONECTADO', todos: 'TODOS CONECTADOS' }[estado.cen], rel, false, false);
+    sobreposicao(gS, curto() ? 'MODELO' : 'MODELO  ' + { hoje: 'SEM AJUDA', aviso: 'AVISO', proposto: 'AVISO + 1/4 CONECTADO', todos: 'TODOS CONECTADOS' }[estado.cen], rel, false, false);
 
     fita(rel);
     lateral(rel, passouReal, passouSim);
@@ -479,7 +510,7 @@ body.video { overflow: hidden; }
     var linhas = [
       { nome: 'Rua real', cor: COR.real, t: f.fila.map(function (c) { return c.parte; }) },
       { nome: 'Simulado sem ajuda', cor: COR.sem, t: simHoje.carros.map(function (c) { return c.inicio; }) },
-      { nome: 'Simulado: ' + CEN[estado.cen].nome, cor: COR.com, t: simRes.carros.map(function (c) { return c.inicio; }) }
+      { nome: estado.cen === 'hoje' ? 'Simulado sem ajuda' : 'Simulado com ajuda', cor: COR.com, t: simRes.carros.map(function (c) { return c.inicio; }) }
     ];
     var tMax = 5 * Math.ceil((Math.max.apply(null, linhas.map(function (l) { return Math.max.apply(null, l.t.filter(function (v) { return v !== null; })); })) + 1.5) / 5);
     var esq = FW < 640 ? 112 : 190, dir = 16; fitaEsq = esq; fitaTMax = tMax; var X = function (s) { return esq + (FW - esq - dir) * s / tMax; };
@@ -493,8 +524,9 @@ body.video { overflow: hidden; }
     linhas.forEach(function (l, k) {
       var y = 26 + k * 50;
       g.textAlign = 'left'; g.font = '600 13px ' + getComputedStyle(document.body).fontFamily; g.fillStyle = '#E8EAEC';
-      var nome = l.nome; while (g.measureText(nome).width > esq - 20 && nome.length > 4) nome = nome.slice(0, -2);
-      if (nome !== l.nome) nome = nome.replace(/.$/, '…');
+      var nome = FW < 640 ? l.nome.replace('Simulado s', 'S').replace('Simulado c', 'C') : l.nome, inteiro = nome; // tela estreita: os nomes das barras
+      while (g.measureText(nome).width > esq - 20 && nome.length > 4) nome = nome.slice(0, -2);
+      if (nome !== inteiro) nome = nome.replace(/.$/, '…');
       g.fillStyle = l.cor; g.beginPath(); g.arc(8, y + 1, 4, 0, 7); g.fill();
       g.fillStyle = '#E8EAEC'; g.fillText(nome, 18, y + 5);
       g.fillStyle = '#20262A'; rr(g, esq, y - 9, FW - esq - dir, 20, 10); g.fill();
@@ -556,11 +588,19 @@ body.video { overflow: hidden; }
       lin('Último carro arranca depois do verde', s1(f.fila[n - 1].parte), s1(simHoje.carros[n - 1].inicio), s1(simRes.carros[n - 1].inicio)) +
       lin('Espera somada depois do verde', fmt(f.fila.reduce(function (a, c) { return a + c.parte; }, 0), 0) + ' s', fmt(soma(simHoje.carros), 0) + ' s', fmt(soma(simRes.carros), 0) + ' s') +
       (CAL && CAL[estado.fila] ? lin('Erro no instante de cruzar a linha (média quadrática)', '–', fmt(estado.mot === 'ajustado' ? CAL[estado.fila].erroCalibrado : CAL[estado.fila].erroPadrao, 1) + ' s', estado.mot === 'ajustado' ? 'ajustado: reação ao verde ' + fmt(CAL[estado.fila].mediana, 1) + ' s, ao da frente ' + fmt(CAL[estado.fila].medianaSeguidor, 2) + ' s' : 'padrão: ' + fmt(CAL[estado.fila].erroPadrao, 1) + ' s; ajustado daria ' + fmt(CAL[estado.fila].erroCalibrado, 1) + ' s') : '') +
-      lin('Partidas longas (mais de 2 s)', longas(f.fila.map(function (c) { return c.atraso; })), longas(simHoje.carros.slice(1).map(function (c) { return c.atraso; })), longas(simRes.carros.slice(1).map(function (c) { return c.atraso; }))) +
+      lin('Arranques atrasados (mais de 2 s depois do da frente)', longas(f.fila.map(function (c) { return c.atraso; })), longas(simHoje.carros.slice(1).map(function (c) { return c.atraso; })), longas(simRes.carros.slice(1).map(function (c) { return c.atraso; }))) +
       '</tbody>';
   }
 
+  // A fila inteira cabe no quadro: fila comprida usa escala menor. Os carros guardados são redesenhados no novo tamanho.
+  function ajustarEscala() {
+    var longe = Math.max.apply(null, F.filas[estado.fila].fila.map(function (c) { return c.d_parado; }));
+    ESCALA = Math.min(4.6, (H - LINHA_Y - 8) / (longe + COMP));
+    HC = COMP * ESCALA - 1.5; SH = HC + 26; sprites = {};
+  }
   function carregar() {
+    medidasDaCamera();
+    ajustarEscala();
     atual = prepararReal(F.filas[estado.fila]);
     simHoje = rodarSim(atual.f.fila.length, 'hoje');
     simRes = estado.cen === 'hoje' ? simHoje : rodarSim(atual.f.fila.length, estado.cen);
@@ -602,7 +642,7 @@ body.video { overflow: hidden; }
   cursor.addEventListener('input', function () { ir(+cursor.value, true); });
   // fita: clicar ou arrastar leva o tempo para aquele instante
   var arrastando = false;
-  function tempoDaFita(ev) { var r = cF.getBoundingClientRect(), x = ev.clientX - r.left; return ANTES + (x - fitaEsq) / (FW - fitaEsq - 16) * fitaTMax; }
+  function tempoDaFita(ev) { var r = cF.getBoundingClientRect(), x = (ev.clientX - r.left) * FW / r.width; return ANTES + (x - fitaEsq) / (FW - fitaEsq - 16) * fitaTMax; }
   cF.addEventListener('pointerdown', function (ev) { arrastando = true; cF.setPointerCapture(ev.pointerId); ir(tempoDaFita(ev), true); });
   cF.addEventListener('pointermove', function (ev) { if (arrastando) ir(tempoDaFita(ev), true); });
   cF.addEventListener('pointerup', function () { arrastando = false; });
@@ -639,7 +679,15 @@ body.video { overflow: hidden; }
     estado.mot = motValido(st.mot !== undefined ? st.mot : u.get('mot'));
     sel.value = estado.fila; marcarVel(); estado.t = 0; carregar();
   });
-  window.addEventListener('resize', function () { medirFita(); quadro(estado.t); });
+  window.addEventListener('resize', function () {
+    var w = larguraCamera();
+    // passou do celular para tela larga, ou o contrário: refaz os quadros na largura nova
+    if (w !== W) { W = w; medidasDaCamera(); vinheta = fazerVinheta(); gR = preparar(cR, W, H); gS = preparar(cS, W, H); medirFita(); carregar(); return; }
+    medirFita();
+    // mesma largura interna, mas o quadro mudou de tamanho na tela (girar o celular, janela mais baixa): refaz a letra
+    if (medidasDaCamera()) { vinheta = fazerVinheta(); carregar(); return; }
+    quadro(estado.t);
+  });
 
   // gravação de vídeo: relógio manual
   window.__quadro = function (t) { estado.tocando = false; estado.t = t; quadro(t); return true; };

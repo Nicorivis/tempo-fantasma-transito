@@ -42,7 +42,7 @@
   .rolagem { overflow-x: auto; }
   table { border-collapse: collapse; width: 100%; font-size: .95rem; }
   th, td { text-align: left; padding: 7px 6px; border-bottom: 1px solid var(--linha); font-variant-numeric: tabular-nums; vertical-align: top; }
-  td button { min-height: 40px; padding: 4px 10px; font-weight: 600; }
+  td button { min-height: 44px; padding: 4px 10px; font-weight: 600; }
   .veredito { border: 2px solid var(--linha); border-radius: 10px; padding: 12px; font-weight: 600; }
   .veredito[data-cor="verde"] { border-color: var(--verde); }
   .veredito[data-cor="amarelo"] { border-color: var(--ambar); }
@@ -108,7 +108,7 @@
     <summary><strong>Local e condição</strong></summary>
     <label for="cruzamento">Cruzamento, sentido e faixa</label>
     <input id="cruzamento" autocomplete="off" placeholder="Ex.: Av. A x Av. B, sentido centro, faixa do meio">
-    <label for="clima">Tempo</label>
+    <label for="clima">Clima</label>
     <select id="clima"><option>seco</option><option>garoa</option><option>chuva</option></select>
   </details>
   </div>
@@ -241,9 +241,17 @@ var Medicao = (function () {
     return true;
   }
 
+  // "Rua B" e "rua b " são o mesmo cruzamento. Outra faixa é outra medição.
+  function chave(s) { return String(s || '').trim().toLowerCase(); }
+
+  // Deu nome ao local depois de começar: os ciclos de hoje ainda sem nome são dele. Os de outro dia podem ser de outra rua.
+  function darNome(ciclos, local, hoje) {
+    if (local) ciclos.forEach(function (c) { if (!c.local && String(c.data || '').slice(0, 10) === hoje) c.local = local; });
+  }
+
   // Ciclos de um cruzamento só, com a posição na lista completa.
   function doLocal(ciclos, local) {
-    return ciclos.map(function (c, i) { return { c: c, i: i }; }).filter(function (x) { return x.c.local === local; });
+    return ciclos.map(function (c, i) { return { c: c, i: i }; }).filter(function (x) { return chave(x.c.local) === chave(local); });
   }
 
   function num(x, casas) { return x.toFixed(casas).replace('.', ','); }
@@ -261,7 +269,14 @@ var Medicao = (function () {
     return out.join('\n') + '\n';
   }
 
-  return { contasDoCiclo: contasDoCiclo, wilson: wilson, veredito: veredito, csv: csv, esperaAndar: esperaAndar, desfazer: desfazer, doLocal: doLocal, media: media, num: num, LIMIAR_LONGA: LIMIAR_LONGA };
+  // Hora do toque, em ms desde a abertura da página: a que o navegador marcou no evento, quando o dedo encostou.
+  // Página ocupada atrasa quem trata o toque, não esse carimbo. Carimbo estranho (sem carimbo, zero,
+  // de navegador antigo em ms desde 1970, ou depois de agora): vale a hora de agora.
+  function momento(carimbo, agora) {
+    return typeof carimbo === 'number' && isFinite(carimbo) && carimbo > 0 && carimbo <= agora ? carimbo : agora;
+  }
+
+  return { momento: momento, contasDoCiclo: contasDoCiclo, wilson: wilson, veredito: veredito, csv: csv, esperaAndar: esperaAndar, desfazer: desfazer, doLocal: doLocal, darNome: darNome, media: media, num: num, LIMIAR_LONGA: LIMIAR_LONGA };
 })();
 </script>
 <script>
@@ -269,7 +284,7 @@ var Medicao = (function () {
   'use strict';
   var M = Medicao, CHAVE = 'tempo-fantasma-campo-v1';
   var $ = function (id) { return document.getElementById(id); };
-  var ciclos = [], atual = null, zero = 0, filaN = 10, trava = null, memoria = true, dedo = null;
+  var ciclos = [], atual = null, zero = 0, filaN = 10, trava = null, memoria = true, dedo = null, guardou = 0;
 
   // ---------------------------------------------------------------- memória do aparelho
   function ler() {
@@ -306,25 +321,32 @@ var Medicao = (function () {
   }
 
   // ---------------------------------------------------------------- toques
-  function agora() { return (performance.now() - zero) / 1000; }
+  // Os tempos do ciclo contam da hora de cada toque (carimbo do evento), e não da hora em que a página respondeu.
+  var tecla = null; // carimbo da tecla de atalho que virou clique num botão
+  function quando(e) { return M.momento(tecla !== null ? tecla : e && e.timeStamp, performance.now()); }
+  function aos(ms) { return (ms - zero) / 1000; }
+  function agora() { return (performance.now() - zero) / 1000; } // só o relógio da tela
 
-  function tocarPrincipal() {
+  function tocarPrincipal(ms) {
     if (!atual) {
-      zero = performance.now();
+      guardou = 0;
+      zero = ms;
       acordada();
       atual = { local: local(), data: dataLocal(), clima: $('clima').value, fila: filaN, andou: null, fechou: null, passagens: [] };
       requestAnimationFrame(tique);
-    } else if (M.esperaAndar(atual)) atual.andou = agora();
-    else cruzou('carro');
+    } else if (M.esperaAndar(atual)) atual.andou = aos(ms);
+    else cruzou('carro', ms);
     vibrar(); pintar();
   }
-  function cruzou(tipo) { atual.passagens.push({ t: agora(), tipo: tipo }); }
+  function cruzou(tipo, ms) { atual.passagens.push({ t: aos(ms), tipo: tipo }); }
   function vibrar() { if (navigator.vibrate) navigator.vibrate(25); }
   function dataLocal() { var d = new Date(); return new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 19); }
 
-  function fechar() {
-    atual.fechou = agora();
+  function fechar(e) {
+    atual.fechou = aos(quando(e));
+    if (!atual.local) atual.local = local(); // nome digitado no meio do ciclo
     reler(); ciclos.push(atual); atual = null;
+    guardou = M.doLocal(ciclos, local()).length; // quem mede olha a rua: a frase confirma que o ciclo ficou
     $('local').open = false;
     guardar(); vibrar(); pintar(); resumir();
   }
@@ -344,7 +366,7 @@ var Medicao = (function () {
     var esperaAndar = atual && M.esperaAndar(atual);
     p.textContent = !atual ? 'ABRIU' : esperaAndar ? '1º ANDOU' : 'CRUZOU';
     p.className = 'enorme ' + (atual ? 'btAmbar' : 'btVerde');
-    $('estado').textContent = !atual ? 'Espere o verde.' : esperaAndar ? 'Olhe o 1º carro: toque quando ele se mexer.'
+    $('estado').textContent = !atual ? (guardou ? 'Ciclo ' + guardou + ' guardado. Espere o verde.' : 'Espere o verde.') : esperaAndar ? 'Olhe o 1º carro: toque quando ele se mexer.'
       : n < atual.fila ? 'Próximo: ' + (n + 1) + 'º de ' + atual.fila + '.' : 'A fila toda passou. Espere o vermelho.';
     document.body.classList.toggle('medindo', !!atual);
     $('menos').disabled = $('mais').disabled = !!atual;
@@ -378,6 +400,7 @@ var Medicao = (function () {
     encher($('ciclos'), cs.map(function (c, i) {
       return [String(i + 1), c.reacao === null ? '—' : M.num(c.reacao, 2) + ' s', String(c.passaram), String(c.motos), daqui[i]];
     }));
+    if (!cs.length) $('ciclos').innerHTML = '<tr><td colspan="5" class="suave">Nenhum ciclo medido ainda neste local.</td></tr>';
     $('compartilhar').disabled = $('copiar').disabled = !ciclos.length;
   }
   function encher(tb, linhas) {
@@ -403,7 +426,7 @@ var Medicao = (function () {
             reler();
             var onde = ciclos.map(function (c) { return JSON.stringify(c); }).indexOf(alvo);
             if (onde >= 0) ciclos.splice(onde, 1);
-            guardar(); pintar(); resumir();
+            guardou = 0; guardar(); pintar(); resumir(); // a frase "Ciclo N guardado" deixaria de valer
             var sobra = tb.querySelectorAll('button');
             if (!e.detail && sobra.length) sobra[Math.min(n - 1, sobra.length - 1)].focus(); // teclado: foco no próximo
           });
@@ -442,14 +465,16 @@ var Medicao = (function () {
     if (e.button !== 0) return;
     e.preventDefault();
     window.focus(); // dentro de tudo.html, traz o teclado para cá
+    // Sai do campo do local: os atalhos voltam a marcar, e o nome entra já neste ciclo.
+    if (document.activeElement !== document.body) document.activeElement.blur();
     dedo = atual ? null : e.pointerId;
-    tocarPrincipal();
+    tocarPrincipal(quando(e));
   });
   // O dedo queria rolar a página, e não abrir o sinal: cancela a largada que ele criou.
   $('principal').addEventListener('pointercancel', function (e) { if (atual && e.pointerId === dedo) { atual = null; pintar(); } });
-  $('principal').addEventListener('keydown', function (e) { if ((e.key === 'Enter' || e.key === ' ') && !e.repeat) { e.preventDefault(); tocarPrincipal(); } });
+  $('principal').addEventListener('keydown', function (e) { if ((e.key === 'Enter' || e.key === ' ') && !e.repeat) { e.preventDefault(); tocarPrincipal(quando(e)); } });
   [['moto', 'moto'], ['grande', 'grande']].forEach(function (x) {
-    $(x[0]).addEventListener('click', function () { cruzou(x[1]); vibrar(); pintar(); });
+    $(x[0]).addEventListener('click', function (e) { cruzou(x[1], quando(e)); vibrar(); pintar(); });
   });
   $('desfazer').addEventListener('click', desfazer);
   $('fechou').addEventListener('click', fechar);
@@ -457,7 +482,7 @@ var Medicao = (function () {
   $('menos').addEventListener('click', function () { reler(); filaN = Math.max(1, filaN - 1); guardar(); pintar(); });
   $('copiar').addEventListener('click', copiar);
   $('compartilhar').addEventListener('click', enviar);
-  ['cruzamento', 'clima'].forEach(function (id) { $(id).addEventListener('change', function () { reler(); guardar(); pintar(); resumir(); }); });
+  ['cruzamento', 'clima'].forEach(function (id) { $(id).addEventListener('change', function () { guardou = 0; reler(); M.darNome(ciclos, local(), dataLocal().slice(0, 10)); guardar(); pintar(); resumir(); }); });
   window.addEventListener('storage', function (e) { if (e.key === CHAVE) outraAba(); });
   window.addEventListener('pageshow', function (e) { if (e.persisted) outraAba(); });
   // Girou o celular no meio do ciclo: traz os botões de volta para a tela.
@@ -468,8 +493,8 @@ var Medicao = (function () {
   var TECLAS = { m: 'moto', g: 'grande', f: 'fechou', z: 'desfazer' };
   document.addEventListener('keydown', function (e) {
     if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || e.target.closest('input, select, summary')) return;
-    if (e.key === ' ' && !e.target.closest('button')) { e.preventDefault(); tocarPrincipal(); }
-    else if (TECLAS[e.key.toLowerCase()]) $(TECLAS[e.key.toLowerCase()]).click();
+    if (e.key === ' ' && !e.target.closest('button')) { e.preventDefault(); tocarPrincipal(quando(e)); }
+    else if (TECLAS[e.key.toLowerCase()]) { tecla = e.timeStamp; try { $(TECLAS[e.key.toLowerCase()]).click(); } finally { tecla = null; } }
   });
 
   ler(); pintar(); resumir();

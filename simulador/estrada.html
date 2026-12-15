@@ -15,10 +15,12 @@
   <a href="inicio.html">Início</a>
   <a href="cruzamento.html">No semáforo</a>
   <a href="duas-vias.html">No cruzamento</a>
+  <a href="avenida.html">Na avenida</a>
   <a href="estrada.html" aria-current="page">Na estrada</a>
   <a href="pico.html">No pico</a>
   <a href="corredor.html">No corredor</a>
   <a href="camera.html">Câmera real</a>
+  <a href="numeros.html">Os números</a>
   <a href="index.html">Versão técnica</a>
 </nav>
 <main class="pagina">
@@ -27,6 +29,13 @@
 
   <div class="camera">
     <canvas id="cena" tabindex="0" role="img" aria-label="Vista de cima de uma rodovia simulada com duas faixas. Na de cima, o trânsito de hoje. Na de baixo, os mesmos carros com ajuda."></canvas>
+  </div>
+  <div class="controles">
+    <div class="grupo">
+      <button class="principal" id="btPrincipal" type="button">Soltar o animal</button>
+      <button id="btRecomecar" type="button">Recomeçar</button>
+      <button id="btOutros" type="button">Outros motoristas</button>
+    </div>
   </div>
   <div class="fila-toda">
     <p class="rotulo">A fila inteira, 40 carros em cerca de 1 km (o trecho da câmera é o retângulo claro). Cor = velocidade.</p>
@@ -52,13 +61,13 @@
         <span class="sinal" id="relogio"><span id="relogioTexto">Trânsito andando a 54 km/h</span></span>
       </div>
       <table class="placar">
-        <thead><tr><th scope="col">Faixa</th><th scope="col">Carros que pararam</th><th scope="col">Menor velocidade</th></tr></thead>
+        <thead><tr><th scope="col">Faixa</th><th scope="col">Carros que pararam (de 39)</th><th scope="col">Menor velocidade</th></tr></thead>
         <tbody>
           <tr><td class="faixa-nome">Hoje<em>motoristas sem ajuda</em></td><td class="n" id="nHoje">0</td><td class="s" id="vHoje">54 km/h</td></tr>
           <tr><td class="faixa-nome" id="nomeOutra">Proposto<em id="descOutra"></em></td><td class="n" id="nOutra">0</td><td class="s" id="vOutra">54 km/h</td></tr>
         </tbody>
       </table>
-      <p class="limites" id="atrasoTexto" style="margin-top:10px"></p>
+      <p class="resultado" id="atrasoTexto" style="margin-top:10px"></p>
     </div>
     <div class="narracao">
       <h3>O que está acontecendo</h3>
@@ -68,11 +77,6 @@
   </div>
 
   <div class="controles">
-    <div class="grupo">
-      <button class="principal" id="btPrincipal" type="button">Soltar o animal</button>
-      <button id="btRecomecar" type="button">Recomeçar</button>
-      <button id="btOutros" type="button">Outros motoristas</button>
-    </div>
     <div class="grupo" role="group" aria-label="Comparar hoje com">
       <span>Comparar hoje com:</span>
       <button type="button" data-cenario="aviso" aria-pressed="false">Aviso no celular</button>
@@ -115,7 +119,7 @@
         </table></div>
         <p class="limites" style="margin-top:8px">Média de 200 sorteios, gerada por <code>node analises/cenarios.js</code>. Simulação, não medição.</p>
       </div>
-      <p class="limites" style="margin-top:14px"><strong>O que este modelo não tem:</strong> uma faixa por vez, sem troca de faixa, caminhões ou motos. A freada do primeiro carro é sempre igual. O tempo de reação bate com a rodovia real, mas a força da onda ainda precisa de calibração com dados do Brasil, que as concessionárias têm e não publicam.</p>
+      <p class="limites" style="margin-top:14px"><strong>O que este modelo não tem:</strong> uma faixa por vez, sem troca de faixa, caminhões ou motos. A freada do primeiro carro é sempre igual. Sem ajuda ou só com o aviso, alguns motoristas reagem tarde demais e bateriam; o modelo segura o carro a 0,5 m do da frente (em média 10 carros por fila hoje e 3 com o aviso). Os números desses cenários dependem disso. O tempo de reação bate com a rodovia real, mas a força da onda ainda precisa de calibração com dados do Brasil, que as concessionárias têm e não publicam.</p>
     </div>
   </section>
 
@@ -152,11 +156,12 @@
       fase: 'parado',
       hoje: E.criarEstrada(base),
       outra: E.criarEstrada(outraOp),
-      res: { hoje: E.compararComSemEvento(base), outra: E.compararComSemEvento(outraOp) },
+      // A comparação com a fila sem o animal só aparece no fim: calcular no toque travava a tela.
+      opcoes: { hoje: base, outra: outraOp },
       acum: 0, marcos: {}, parouHoje: 0, parouOutra: 0, vminHoje: 99, vminOutra: 99
     };
     narr = [];
-    narrar('Trânsito carregado a 54 km/h, carros a cerca de 1,2 s um do outro.', null);
+    narrar('Trânsito carregado a 54 km/h, carros a cerca de 1,4 s um do outro.', null);
     document.getElementById('nomeOutra').firstChild.textContent = c.nome;
     document.getElementById('descOutra').textContent = c.desc;
     document.getElementById('atrasoTexto').textContent = '';
@@ -313,16 +318,30 @@
     if (!M.aviso && o.carros.some(function (c) { return c.avisoEm !== null && t >= c.avisoEm; })) { M.aviso = 1; narrar('Faixa de baixo: o aviso "freada à frente" toca nos celulares.', t); }
     var ch = contar(h), co = contar(o);
     if (!M.parada && ch.n > 0) { M.parada = 1; var q = 0; h.carros.forEach(function (c, i) { if (i && c.parou && !q) q = i; }); narrar('Hoje: o ' + (q + 1) + 'º carro da fila já parou. O animal nem está mais lá.', t); }
-    if (!M.dez && ch.n >= 10) { M.dez = 1; narrar('Hoje: 10 carros parados. A parada anda para trás na fila.', t); }
+    if (!M.dez && ch.n >= 10) { M.dez = 1; narrar('Hoje: 10 carros já pararam. A parada anda para trás na fila.', t); }
+    // Depois dos 10, a parada ainda leva quase um minuto para sair da fila: a narração segue contando.
+    [20, 30].forEach(function (k) { if (!M['n' + k] && ch.n >= k) { M['n' + k] = 1; narrar('Hoje: ' + k + ' carros já pararam. A parada segue voltando pela fila.', t); } });
+    if (!M.paradaOutra && co.n > 0) { M.paradaOutra = 1; var qo = 0; o.carros.forEach(function (c, i) { if (i && c.parou && !qo) qo = i; }); narrar('Faixa de baixo: o ' + (qo + 1) + 'º carro parou.', t); }
+    if (M.parada && !M.livre && h.carros.every(function (c) { return c.v >= E.PADRAO.parado; })) { M.livre = 1; narrar('Hoje: ninguém mais está parado. A fila termina de passar pela câmera; o tempo perdido aparece no fim.', t); }
     if (!M.retoma && h.fasePrimeiro === 'retomando') { M.retoma = 1; narrar('O primeiro carro já voltou a acelerar.', t); }
     est.ch = ch; est.co = co;
   }
+  // Cada comparação roda duas simulações inteiras: uma por vez, fora do quadro da animação, para não travar a tela.
   function terminar() {
     est.fase = 'fim';
-    var rh = est.res.hoje, ro = est.res.outra;
-    narrar('Fim. Hoje pararam ' + rh.paradas + ' carros; ' + CENARIOS[cfg.cenario].nome.toLowerCase() + ': ' + ro.paradas + '.', est.hoje.t);
-    document.getElementById('atrasoTexto').innerHTML = '<strong>Tempo perdido pela fila inteira</strong> (comparado com a mesma fila sem o animal): hoje ' + fmt(rh.atrasoTotal / 60, 1) + ' min; ' + CENARIOS[cfg.cenario].nome.toLowerCase() + ' ' + fmt(ro.atrasoTotal / 60, 1) + ' min.';
+    var meu = est, nome = CENARIOS[cfg.cenario].nome.toLowerCase();
+    document.getElementById('atrasoTexto').textContent = 'Calculando o tempo perdido pela fila inteira…';
     atualizarPainel();
+    setTimeout(function () {
+      if (est !== meu) return; // começou outra rodada: a conta velha não vale mais
+      var rh = E.compararComSemEvento(meu.opcoes.hoje);
+      setTimeout(function () {
+        if (est !== meu) return;
+        var ro = E.compararComSemEvento(meu.opcoes.outra);
+        narrar('Fim. Hoje pararam ' + rh.paradas + ' carros; ' + nome + ': ' + ro.paradas + '.', meu.hoje.t);
+        document.getElementById('atrasoTexto').innerHTML = '<strong>Tempo perdido pela fila inteira</strong> (comparado com a mesma fila sem o animal): hoje ' + fmt(rh.atrasoTotal / 60, 1) + ' min; ' + nome + ' ' + fmt(ro.atrasoTotal / 60, 1) + ' min.';
+      }, 0);
+    }, 30);
   }
   function atualizarPainel() {
     var ch = est.ch || contar(est.hoje), co = est.co || contar(est.outra);

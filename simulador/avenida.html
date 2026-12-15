@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tempo fantasma: a avenida do dia a dia</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<link rel="stylesheet" href="comum.css">
+<style>
+  .camera canvas { touch-action: pan-y; cursor: grab; }
+  .camera canvas:active { cursor: grabbing; }
+  #mini { cursor: pointer; border-top: 1px solid rgba(255,255,255,.14); }
+  .enchendo {
+    position: absolute; inset: 0 0 auto 0; margin: 0; padding: 10px 14px; color: #F3F4F6; background: rgba(0,0,0,.72); font-weight: 600;
+  }
+  .enchendo[hidden] { display: none; }
+  .custos { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  .custos caption { text-align: left; font-weight: 800; font-size: 1.15rem; padding: 0 0 4px; }
+  .custos th, .custos td { text-align: left; padding: 9px 10px 9px 0; border-bottom: 1px solid var(--linha); vertical-align: top; }
+  .custos thead th { font-size: .85rem; font-weight: 600; color: var(--tinta-suave); }
+  .custos tbody th { font-weight: 600; }
+  .custos td { width: 52%; }
+  .custos td b { font-weight: 800; font-size: 1.25rem; white-space: nowrap; }
+  .custos td small { display: block; color: var(--tinta-suave); font-size: .88rem; line-height: 1.4; }
+  .custos .parte th { padding-top: 18px; color: var(--tinta-suave); font-size: .85rem; }
+  .placar td.n { font-size: 1.3rem; }
+  .placar th[scope="row"] { font-size: 1rem; color: var(--tinta); }
+  .liga { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; font-weight: 600; cursor: pointer; }
+  .liga input { width: 22px; height: 22px; accent-color: var(--ambar); margin: 0; flex: none; }
+  .ligas { border: 0; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 2px 24px; min-width: 0; }
+  .ligas legend, .titulo-grupo { font-size: .8rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--tinta-suave); padding: 0; }
+  .ajustes { flex: 1 1 100%; min-width: 0; max-width: 760px; }
+  .conf { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: .95rem; }
+  .conf th, .conf td { text-align: left; padding: 8px 10px 8px 0; border-bottom: 1px solid var(--linha); vertical-align: top; }
+  .conf thead th { font-size: .85rem; color: var(--tinta-suave); }
+  .conf small { display: block; color: var(--tinta-suave); font-weight: 400; }
+  .so-estreito { display: none; }
+  @media (max-width: 560px) {
+    .controles .ajustes { grid-template-columns: minmax(0, 1fr); }
+    .placar td.n { font-size: 1.1rem; }
+    .placar th, .placar td { padding-right: 14px; }
+  }
+  @media (max-width: 1179px) { .so-estreito { display: flex; } }
+  @media (max-width: 400px) { .custos td b { white-space: normal; font-size: 1.1rem; } .custos th, .custos td { padding-right: 6px; } }
+  .mudou { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 10px 0 0; font-weight: 600; }
+  .mudou[hidden] { display: none; }
+  /* No celular a tabela de 20 dias é longa: os números deste dia sobem para perto da avenida. */
+  @media (max-width: 820px) { .ao-vivo { order: -1; } }
+</style>
+<script src="junto.js"></script>
+</head>
+<body>
+<nav class="topo" aria-label="Páginas do projeto">
+  <a href="tudo.html#avenida">Tudo junto</a>
+  <a href="mapa.html">Mapa</a>
+  <a href="inicio.html">Início</a>
+  <a href="cruzamento.html">No semáforo</a>
+  <a href="duas-vias.html">No cruzamento</a>
+  <a href="avenida.html" aria-current="page">Na avenida</a>
+  <a href="estrada.html">Na estrada</a>
+  <a href="pico.html">No pico</a>
+  <a href="corredor.html">No corredor</a>
+  <a href="camera.html">Câmera real</a>
+  <a href="numeros.html">Os números</a>
+  <a href="index.html">Versão técnica</a>
+</nav>
+<main class="pagina">
+  <h1>Na avenida do dia a dia, o que mais atrasa?</h1>
+  <p class="abertura">Duas faixas por sentido, três semáforos, ônibus parando, gente trocando de faixa, entrando pelas ruas laterais e decidindo no amarelo. Desligue um problema de cada vez e veja se a ajuda ainda faz diferença no meio da bagunça.</p>
+
+  <div class="camera">
+    <canvas id="cena" tabindex="0" role="img" aria-label="Vista de cima da avenida, com duas faixas em cada sentido. Use as setas do teclado para andar pela avenida e a barra de espaço para pausar."></canvas>
+    <canvas id="mini" role="img" aria-label="A avenida inteira em miniatura. Toque num ponto para ver aquele trecho."></canvas>
+    <p class="enchendo" id="enchendo" role="status">Enchendo a avenida…</p>
+  </div>
+  <p class="limites" style="margin-top:6px">A faixa fina embaixo é a avenida inteira. Toque nela, ou arraste a avenida, para ver outro trecho.</p>
+
+  <div class="controles">
+    <div class="grupo">
+      <button class="principal" id="btTocar" type="button">Pausar</button>
+      <button id="btOutro" type="button">Outro dia</button>
+    </div>
+    <div class="grupo so-estreito" role="group" aria-label="Qual avenida aparece">
+      <span>Mostrar:</span>
+      <button type="button" data-ver="hoje" aria-pressed="true">Hoje</button>
+      <button type="button" data-ver="ajuda" aria-pressed="false">Com ajuda</button>
+    </div>
+    <div class="grupo" role="group" aria-label="Trecho da avenida">
+      <span>Cruzamento:</span>
+      <button type="button" data-centro="200">1º</button>
+      <button type="button" data-centro="400">2º, pontos de ônibus</button>
+      <button type="button" data-centro="600">3º</button>
+    </div>
+    <div class="grupo" role="group" aria-label="Velocidade da animação">
+      <span>Velocidade:</span>
+      <button type="button" data-vel="1" aria-pressed="false">1x</button>
+      <button type="button" data-vel="2" aria-pressed="true">2x</button>
+      <button type="button" data-vel="4" aria-pressed="false">4x</button>
+    </div>
+  </div>
+
+  <ul class="legenda" aria-label="Legenda">
+    <li><svg width="30" height="16" viewBox="0 0 30 16" aria-hidden="true"><rect x="4" y="3" width="22" height="10" rx="3" fill="#B9BDC2"/></svg>Carro</li>
+    <li><svg width="44" height="16" viewBox="0 0 44 16" aria-hidden="true"><rect x="1" y="2" width="42" height="12" rx="2" fill="#5B9BE6"/></svg>Ônibus</li>
+    <li><svg width="30" height="16" viewBox="0 0 30 16" aria-hidden="true"><rect x="4" y="3" width="22" height="10" rx="3" fill="#B9BDC2"/><rect x="4" y="3" width="4" height="10" fill="#FF4D4D"/></svg>Freando ou parado</li>
+    <li><svg width="30" height="16" viewBox="0 0 30 16" aria-hidden="true"><rect x="4" y="3" width="22" height="10" rx="3" fill="#B9BDC2"/><rect x="11" y="4.5" width="5" height="7" rx="1" fill="#8FD3FF" stroke="#1d2126" stroke-width="1"/></svg>Distraído no celular</li>
+    <li><svg width="30" height="16" viewBox="0 0 30 16" aria-hidden="true"><rect x="4" y="3" width="22" height="10" rx="3" fill="#9B7BFF"/></svg>Recebe o aviso do verde</li>
+    <li><svg width="30" height="16" viewBox="0 0 30 16" aria-hidden="true"><rect x="4" y="3" width="22" height="10" rx="3" fill="#2BC0D6"/></svg>Conectado</li>
+  </ul>
+
+  <div class="painel">
+    <div>
+      <table class="custos">
+        <caption>Quanto cada coisa muda a viagem</caption>
+        <thead><tr><th scope="col">Média de 20 dias simulados</th><th scope="col">Por viagem de 800 m</th></tr></thead>
+        <tbody id="custos"></tbody>
+      </table>
+      <p class="limites" id="notaCustos" style="margin-top:10px"></p>
+    </div>
+    <div class="ao-vivo">
+      <table class="placar">
+        <thead><tr><th scope="col">Só deste dia</th><th scope="col">Hoje</th><th scope="col" id="colAjuda">Com ajuda</th></tr></thead>
+        <tbody id="agora"></tbody>
+      </table>
+      <p class="limites" id="relogio" style="margin-top:8px"></p>
+    </div>
+  </div>
+
+  <h2 style="margin-top:32px">Monte o seu dia</h2>
+  <div class="controles" style="margin-top:0">
+    <div class="grupo" role="group" aria-label="Ônibus">
+      <span>Ônibus:</span>
+      <button type="button" data-onibus="faixa" aria-pressed="true">Param na faixa</button>
+      <button type="button" data-onibus="baia" aria-pressed="false">Param em baia</button>
+      <button type="button" data-onibus="nao" aria-pressed="false">Não param</button>
+    </div>
+    <fieldset class="ligas">
+      <legend>Problemas</legend>
+      <label class="liga"><input type="checkbox" id="p-amarelo" checked>Cada um decide de um jeito no amarelo</label>
+      <label class="liga"><input type="checkbox" id="p-trocas" checked>Troca de faixa</label>
+      <label class="liga"><input type="checkbox" id="p-laterais" checked>Ruas laterais</label>
+      <label class="liga"><input type="checkbox" id="p-distraidos" checked>Motoristas distraídos</label>
+    </fieldset>
+    <div class="grupo" role="group" aria-label="Tipo de ajuda">
+      <span>Ajuda:</span>
+      <button type="button" data-ajuda="aviso" aria-pressed="false">Aviso do verde</button>
+      <button type="button" data-ajuda="conectados" aria-pressed="true">Carros conectados</button>
+    </div>
+    <div class="ajustes">
+      <div>
+        <label for="quantos">Carros com ajuda <output id="oQuantos" for="quantos">50%</output></label>
+        <input type="range" id="quantos" min="0" max="100" step="10" value="50">
+        <small>Ônibus não recebem ajuda.</small>
+      </div>
+      <div>
+        <label for="movimento">Movimento <output id="oMovimento" for="movimento">600</output></label>
+        <input type="range" id="movimento" min="300" max="700" step="50" value="600">
+        <small>Carros por hora em cada faixa. No pico, avenidas brasileiras parecidas têm de 500 a 700.</small>
+      </div>
+    </div>
+  </div>
+  <p class="limites">A cada mudança, o dia recomeça com os mesmos carros, motoristas e horários nas duas avenidas.</p>
+  <div class="grupo" style="margin-top:10px"><button type="button" id="btPadrao">Voltar às escolhas comuns</button></div>
+  <p class="mudou" id="mudou" role="status" hidden><span id="mudouTexto"></span><button type="button" id="btVer">Ver a avenida</button></p>
+
+  <section class="secao">
+    <div>
+      <h2>O que a ajuda faz, e o que não faz</h2>
+      <p><strong>Aviso do verde.</strong> O motorista fica sabendo que o sinal já abriu e demora menos para sair. Ele continua decidindo tudo. Aqui o aviso chega na hora (caso ideal); se chegar 2 s depois, como numa medição em Hamburgo, boa parte do ganho some.</p>
+      <p><strong>Carros conectados.</strong> O carro sabe na hora que o sinal abriu e que o da frente andou. Ele também dirige sozinho: mantém uma distância menor que a de um motorista, e menor ainda atrás de outro conectado. Boa parte do ganho vem dessa distância (automação), não só da informação; veja os números de “só a informação” na tela Os números.</p>
+      <p><strong>No amarelo, nada muda.</strong> Não achamos estudo que mostre que o aviso muda essa escolha. Por isso, aqui a ajuda não mexe nela.</p>
+      <h2 style="margin-top:28px">Limites</h2>
+      <p class="limites">Faltam motos, pedestres, conversão à esquerda, fila dupla, batidas e quem fecha o cruzamento. Metade dos ônibus para no ponto: é escolha nossa, sem dado de rua. A rede nunca falha e todo motorista avisado presta atenção. Na rua, o ganho tende a ser menor.</p>
+    </div>
+    <div>
+      <h2>Parece com a rua?</h2>
+      <p class="limites">Os mesmos 20 dias, comparados com o que foi medido em rua. As trocas de faixa vêm de Atlanta, nos EUA; a velocidade, de Fortaleza; o vermelho, de um só cruzamento do Rio.</p>
+      <table class="conf">
+        <thead><tr><th scope="col">Medida</th><th scope="col">Aqui</th><th scope="col">Na rua</th></tr></thead>
+        <tbody id="conf"></tbody>
+      </table>
+    </div>
+  </section>
+  <p class="aviso-sim" id="aviso"></p>
+</main>
+
+<script src="nucleo.js"></script>
+<script src="corredor.js"></script>
+<script src="avenida.js"></script>
+<script src="avenida-resultados.js"></script>
+<script>
+(function () {
+  'use strict';
+  var AV = window.AvenidaFantasma, R = window.AvenidaResultados, C = AV.PADRAO.comprimentoVia;
+  var $ = function (id) { return document.getElementById(id); };
+  var ABRE_EM = 240; // s simulados já calculados quando a avenida aparece
+  var COMUM = { onibus: 'faixa', amarelo: true, trocas: true, laterais: true, distraidos: true, ajuda: 'conectados', quantos: 50, movimento: 600 };
+  var cfg = Object.assign({ semente: 1 }, COMUM);
+  var ver = 'hoje', vel = 2, centro = C / 2, tocando = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var hoje = null, ajuda = null, pronto = false, trabalho = 0, resto = 0, ultimo = null, ultimoPlacar = 0;
+  var largo = window.matchMedia('(min-width: 1180px)');
+  $('aviso').textContent = AV.AVISO;
+
+  function num(x, c) {
+    if (x === null || x === undefined || !isFinite(x)) return '—';
+    return x.toFixed(c || 0).replace('.', ',').replace('-', '−');
+  }
+  function criar(tag, texto, classe) {
+    var e = document.createElement(tag);
+    if (texto !== undefined) e.textContent = texto;
+    if (classe) e.className = classe;
+    return e;
+  }
+
+  // ---------------------------------------------------------------- a tabela pronta
+  function intervalo(l) { return 'entre ' + num(Math.min(l.de, l.ate), 0) + ' e ' + num(Math.max(l.de, l.ate), 0) + ' s'; }
+  function linhaCusto(nome, l, extra, semIsso) {
+    var tr = criar('tr'), th = criar('th', nome), td = criar('td');
+    th.scope = 'row';
+    if (l.saturou) td.appendChild(criar('b', semIsso ? 'Sem isso, trava' : 'Trava'));
+    else if (!l.claro) td.appendChild(criar('b', 'Sem diferença clara'));
+    else td.appendChild(criar('b', (l.dif > 0 ? '+' : '') + num(l.dif, 0) + ' s'));
+    td.appendChild(criar('small', l.saturou ? 'a rua não deu conta em ' + l.saturou + ' de ' + R.sementes + ' dias' : intervalo(l)));
+    if (extra) td.appendChild(criar('small', extra));
+    tr.appendChild(th); tr.appendChild(td);
+    return tr;
+  }
+  function parte(texto) {
+    var tr = criar('tr', undefined, 'parte'), th = criar('th', texto);
+    th.colSpan = 2; th.scope = 'colgroup'; tr.appendChild(th);
+    return tr;
+  }
+  (function () {
+    var tb = $('custos'), b = R.base;
+    tb.appendChild(parte('O dia comum leva ' + num(b.viagem, 0) + ' s. Cada coisa, sozinha, muda isso em:'));
+    R.problemas.slice().sort(function (x, y) { return (y.dif === null ? -1e9 : y.dif) - (x.dif === null ? -1e9 : x.dif); }).forEach(function (l) {
+      var m = l.medidas.vermelhoPorMil;
+      var extra = l.chave === 'amarelo' && m.claro
+        ? 'Mas, com isso, as passagens no vermelho ' + (m.dif > 0 ? 'sobem' : 'caem') + ' de ' + num(l.valores.vermelhoPorMil, 1) + ' para ' + num(b.vermelhoPorMil, 1) + ' a cada mil.'
+        : l.chave === 'trocas' ? 'Trocar de faixa deixa o carro contornar o ônibus parado.'
+        : l.chave === 'laterais' && l.claro && l.dif < 0 ? 'Parece estranho, mas no modelo as ruas laterais encurtam um pouco a viagem. Ainda não conferimos por quê.' : '';
+      tb.appendChild(linhaCusto(l.nome, l, extra, true));
+    });
+    tb.appendChild(parte('Com ajuda, a viagem muda em:'));
+    R.ajudas.forEach(function (l) {
+      var f = l.medidas.freadasPor100, extra = f.claro && f.dif > 0 ? 'Mas as freadas fortes sobem de ' + num(b.freadasPor100, 1) + ' para ' + num(l.valores.freadasPor100, 1) + ' a cada 100 carros.' : '';
+      tb.appendChild(linhaCusto(l.nome, l, extra));
+    });
+    $('notaCustos').textContent = 'Sinal de mais é viagem mais longa. "Entre" é a faixa onde a média deve estar; quando ela passa pelo zero, escrevemos "sem diferença clara". Os problemas se misturam: a soma não dá o total. Calculado com 600 carros por hora em cada faixa; mexer nos controles abaixo não muda esta tabela. A tela Os números sorteou outros 20 dias: lá os valores podem mudar 1 ou 2 s.';
+    R.conferencia.forEach(function (c) {
+      var pct = c.max <= 1 && c.nome.indexOf('Parte') === 0, f = function (x) { return pct ? num(100 * x, 0) + '%' : num(x, c.max <= 1 ? 1 : 0); };
+      var tr = criar('tr'), th = criar('th', c.nome), td = criar('td', f(c.valor)), r = criar('td', f(c.min) + ' a ' + f(c.max));
+      th.scope = 'row';
+      if (!c.dentro) td.appendChild(criar('small', 'fora do esperado'));
+      th.appendChild(criar('small', c.fonte));
+      tr.appendChild(th); tr.appendChild(td); tr.appendChild(r);
+      $('conf').appendChild(tr);
+    });
+  })();
+
+  // ---------------------------------------------------------------- os números deste dia
+  var LINHAS = [['Viagem de 800 m', 'viagem', 0, ' s'], ['Paradas por carro', 'paradas', 1, ''], ['Freadas fortes, por 100 carros', 'freadasPor100', 1, ''],
+    ['Veículos que terminaram', 'terminaram', 0, ''], ['Passagens no vermelho, a cada mil', 'vermelhoPorMil', 1, '']];
+  LINHAS.forEach(function (l) {
+    var tr = criar('tr'), th = criar('th', l[0]);
+    th.scope = 'row';
+    tr.appendChild(th); tr.appendChild(criar('td', '—', 'n')); tr.appendChild(criar('td', '—', 'n'));
+    $('agora').appendChild(tr);
+  });
+  function valores(sim) {
+    var r = sim.resultado(), soma = function (k) { return sim.sentidos[0].medidas[k] + sim.sentidos[1].medidas[k]; };
+    return { viagem: r.viagem, paradas: r.paradas, freadasPor100: r.freadasPor100, terminaram: soma('terminaram'), vermelhoPorMil: r.vermelhoPorMil };
+  }
+  function placar() {
+    if (!pronto) return;
+    var h = valores(hoje), a = valores(ajuda);
+    LINHAS.forEach(function (l, i) {
+      var tr = $('agora').children[i];
+      [h, a].forEach(function (v, k) { tr.children[k + 1].textContent = v[l[1]] === null ? '—' : num(v[l[1]], l[2]) + l[3].replace(' ', '\u00a0'); });
+    });
+    var fora = [hoje, ajuda].map(function (s) { return s.sentidos.reduce(function (n, x) { var f = x.esperandoFora(s.t); return n + f[0] + f[1]; }, 0); });
+    var m = Math.floor((hoje.t - hoje.opcoes.aquecimento) / 60);
+    $('relogio').textContent = 'Dia ' + cfg.semente + ': ' + m + ' de ' + Math.round(hoje.opcoes.medido / 60) + ' min medidos neste dia.' +
+      (m < 10 && !hoje.terminou() ? ' Com poucos minutos, poucos carros terminaram: os números ainda mudam muito.' : '') + (Math.max(fora[0], fora[1]) > 10
+      ? ' A fila já passou do começo da rua: ' + fora[0] + ' veículos esperam para entrar hoje e ' + fora[1] + ' com ajuda.' : '') +
+      (hoje.terminou() ? ' O dia acabou. Toque em "Ver de novo" ou em "Outro dia".' : '');
+  }
+
+  // ---------------------------------------------------------------- preparar o dia
+  function opcoes(comAjuda) {
+    return {
+      semente: cfg.semente, porFaixa: cfg.movimento, aquecimento: 120, medido: 3600, limiteExtra: 0,
+      fracaoAviso: comAjuda && cfg.ajuda === 'aviso' ? cfg.quantos / 100 : 0,
+      fracaoConectados: comAjuda && cfg.ajuda === 'conectados' ? cfg.quantos / 100 : 0,
+      problemas: { onibus: cfg.onibus === 'nao' ? false : cfg.onibus, amarelo: cfg.amarelo, trocas: cfg.trocas, laterais: cfg.laterais, distraidos: cfg.distraidos }
+    };
+  }
+  // Calcula os primeiros minutos em fatias curtas, para a página não congelar. Só o último pedido vale.
+  // `mudou`: veio dos controles de "Monte o seu dia", que ficam longe da avenida. Aí o aviso aparece perto deles.
+  function preparar(mudou) {
+    var meu = ++trabalho;
+    pronto = false; resto = 0;
+    $('enchendo').hidden = false;
+    if (mudou) { $('mudouTexto').textContent = 'Recomeçando o dia…'; $('mudou').hidden = false; }
+    $('colAjuda').textContent = cfg.quantos + '% ' + (cfg.ajuda === 'aviso' ? 'com aviso' : 'conectados');
+    setTimeout(function () {
+      if (meu !== trabalho) return;
+      var h = AV.criarAvenida(opcoes(false)), a = AV.criarAvenida(opcoes(true));
+      (function fatia() {
+        if (meu !== trabalho) return;
+        var fim = performance.now() + 30;
+        while (performance.now() < fim && a.t < ABRE_EM) { umPasso(h); umPasso(a); }
+        if (a.t < ABRE_EM) { setTimeout(fatia, 0); return; }
+        hoje = h; ajuda = a; pronto = true; ultimo = null;
+        $('enchendo').hidden = true;
+        if (!$('mudou').hidden) $('mudouTexto').textContent = typeof mudou === 'string' ? mudou : 'Pronto: o dia recomeçou com a sua escolha.';
+        placar(); desenhar();
+        if (tocando) requestAnimationFrame(quadro);
+      })();
+    }, 120);
+  }
+  // Guarda a posição anterior (para desenhar entre dois passos) e a posição lateral de cada veículo.
+  function umPasso(sim) {
+    var k, i, l, v;
+    for (k = 0; k < 2; k++) { l = sim.sentidos[k].veiculos; for (i = 0; i < l.length; i++) l[i].xa = l[i].x; }
+    sim.passo();
+    for (k = 0; k < 2; k++) {
+      var se = sim.sentidos[k];
+      for (i = 0, l = se.veiculos; i < l.length; i++) {
+        v = l[i];
+        if (v.lat === undefined) { v.xa = v.x; v.lat = v.entraEm === null ? v.faixa : -1.3; }
+        var virando = v.saiEm !== null && v.faixa === 0 && v.x > se.sinais[v.saiEm].x;
+        var alvo = virando ? -2 : v.faixa, ritmo = (virando ? 1.4 : v.lat < 0 && !v.onibus ? 0.9 : v.onibus ? 0.6 : 1 / AV.PADRAO.troca.duracao) * sim.dt;
+        v.lat += Math.max(-ritmo, Math.min(ritmo, alvo - v.lat));
+      }
+    }
+  }
+
+  // ---------------------------------------------------------------- desenho
+  var cena = $('cena'), mini = $('mini'), medidas = {};
+  function ajustar(cv, alt) {
+    var dpr = Math.min(2, window.devicePixelRatio || 1), w = cv.clientWidth, pw = Math.round(w * dpr), ph = Math.round(alt * dpr);
+    if (cv.width !== pw || cv.height !== ph) { cv.width = pw; cv.height = ph; cv.style.height = alt + 'px'; }
+    var c = cv.getContext('2d');
+    c.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return w;
+  }
+  function escala(W) { return W < 700 ? W / 130 : Math.max(W / C, 3.2); }
+  function arrumar() {
+    var duas = largo.matches, LF = window.innerWidth < 700 ? 22 : 24;
+    var bloco = 26 + 2 * LF + 4 * LF + 14; // título, calçada com baia dos dois lados, quatro faixas e canteiro
+    var H = duas ? 2 * bloco + 10 : bloco, W = ajustar(cena, H), e = escala(W);
+    medidas = { W: W, H: H, LF: LF, bloco: bloco, e: e, duas: duas, meia: W / e / 2 };
+    centro = Math.max(medidas.meia, Math.min(C - medidas.meia, centro));
+    if (medidas.meia * 2 >= C) centro = C / 2;
+    medidas.x0 = centro - medidas.meia;
+  }
+  function desenhar() {
+    if (!hoje) return;
+    arrumar();
+    var c = cena.getContext('2d'), m = medidas;
+    c.fillStyle = '#2A2D31'; c.fillRect(0, 0, m.W, m.H);
+    if (m.duas) { avenida(c, hoje, 0, 'Hoje'); avenida(c, ajuda, m.bloco + 10, 'Com ajuda: ' + $('colAjuda').textContent); }
+    else avenida(c, ver === 'hoje' ? hoje : ajuda, 0, ver === 'hoje' ? 'Hoje' : 'Com ajuda: ' + $('colAjuda').textContent);
+    miniatura();
+  }
+  function avenida(c, sim, y0, titulo) {
+    var m = medidas, LF = m.LF, e = m.e, px = function (x) { return (x - m.x0) * e; };
+    var yTopo = y0 + 26 + LF, yMeio = yTopo + 2 * LF, yIda = yMeio + 14, yFim = yIda + 2 * LF;
+    c.save();
+    c.beginPath(); c.rect(0, y0, m.W, m.bloco); c.clip();
+    c.fillStyle = '#4A4F55'; c.fillRect(0, y0 + 26, m.W, m.bloco - 26); // calçadas
+    c.fillStyle = '#33373B'; c.fillRect(0, yTopo, m.W, 4 * LF + 14);
+    var pt = sim.sentidos[0].xPonto, baia = sim.opcoes.problemas.onibus === 'baia';
+    [[pt - 16, pt + 4, yFim, 1], [C - pt - 4, C - pt + 16, yTopo - LF, 0]].forEach(function (b) {
+      c.fillStyle = baia ? '#33373B' : '#5B6168';
+      c.fillRect(px(b[0]) - (baia ? 6 : 0), b[2], (b[1] - b[0]) * e + (baia ? 12 : 0), baia ? LF : 0);
+      c.fillStyle = '#F3F4F6'; c.font = '600 11px system-ui, sans-serif'; c.textBaseline = 'middle';
+      c.fillText('Ponto', px(b[0]) + 4, b[3] ? b[2] + LF - 7 : b[2] + 8);
+    });
+    c.fillStyle = '#3F5B46'; // canteiro, aberto nos cruzamentos
+    c.fillRect(0, yMeio + 3, m.W, 8);
+    sim.sentidos[0].sinais.forEach(function (g) {
+      c.fillStyle = '#33373B'; c.fillRect(px(g.x), y0 + 26, (g.fim - g.x) * e, m.bloco - 26);
+    });
+    c.strokeStyle = 'rgba(255,255,255,.45)'; c.lineWidth = 1.5; c.setLineDash([10, 12]); c.lineDashOffset = m.x0 * e;
+    [yTopo + LF, yIda + LF].forEach(function (y) { c.beginPath(); c.moveTo(0, y); c.lineTo(m.W, y); c.stroke(); });
+    c.setLineDash([]);
+    var f = Math.max(0, Math.min(1, resto / sim.dt));
+    sim.sentidos.forEach(function (se, k) {
+      var ida = k === 0;
+      se.sinais.forEach(function (g, j) {
+        var x = px(ida ? g.x : C - g.x), y = ida ? yIda : yTopo;
+        c.fillStyle = '#F3F4F6'; c.fillRect(x - 1.5, y, 3, 2 * LF);
+        semaforo(c, ida ? x - 11 : x + 4, ida ? yFim + 1 : yTopo - 23, se.cor(j, sim.t));
+      });
+      se.veiculos.forEach(function (v) {
+        var x = v.xa + f * (v.x - v.xa), tela = px(ida ? x : C - x), w = v.L * e;
+        if (tela < -w - 5 || tela > m.W + w + 5) return;
+        var y = ida ? yIda + (1 - v.lat + 0.5) * LF : yTopo + (v.lat + 0.5) * LF;
+        carro(c, v, ida ? tela - w : tela, y, w, ida);
+      });
+    });
+    c.fillStyle = '#2A2D31'; c.fillRect(0, y0, m.W, 26);
+    c.fillStyle = '#F3F4F6'; c.font = '700 14px system-ui, sans-serif'; c.textBaseline = 'middle'; c.fillText(titulo, 12, y0 + 14);
+    c.restore();
+  }
+  function semaforo(c, x, y, cor) {
+    c.fillStyle = '#101214'; c.fillRect(x, y, 8, 22);
+    [['vermelho', '#FF4D4D'], ['amarelo', '#F2B705'], ['verde', '#34D27B']].forEach(function (l, i) {
+      c.fillStyle = cor === l[0] ? l[1] : '#3A3F45';
+      c.beginPath(); c.arc(x + 4, y + 4 + 7 * i, 2.8, 0, 7); c.fill();
+    });
+  }
+  function carro(c, v, x, y, w, ida) {
+    var h = v.onibus ? medidas.LF * 0.66 : medidas.LF * 0.52;
+    c.fillStyle = v.onibus ? '#5B9BE6' : v.tipo === 'aviso' ? '#9B7BFF' : v.tipo === 'conectado' ? '#2BC0D6' : '#B9BDC2';
+    c.beginPath();
+    if (c.roundRect) c.roundRect(x, y - h / 2, w, h, 3); else c.rect(x, y - h / 2, w, h);
+    c.fill();
+    if (v.a < -0.8 || v.v < 0.3) { c.fillStyle = '#FF4D4D'; c.fillRect(ida ? x : x + w - 3, y - h / 2, 3, h); }
+    if (v.distraido) { // celular, como em "No semáforo"
+      var cw = Math.max(3, Math.min(5, w * 0.3)), ch = Math.max(4, h * 0.62);
+      c.fillStyle = '#8FD3FF'; c.strokeStyle = '#1d2126'; c.lineWidth = 1;
+      c.fillRect(x + w / 2 - cw / 2, y - ch / 2, cw, ch); c.strokeRect(x + w / 2 - cw / 2, y - ch / 2, cw, ch);
+    }
+  }
+  function miniatura() {
+    var W = ajustar(mini, 40), c = mini.getContext('2d'), k = W / C, m = medidas, sim = m.duas || ver === 'hoje' ? hoje : ajuda;
+    c.fillStyle = '#1F2226'; c.fillRect(0, 0, W, 40);
+    sim.sentidos.forEach(function (se, s) {
+      se.sinais.forEach(function (g, j) {
+        c.fillStyle = { verde: '#34D27B', amarelo: '#F2B705', vermelho: '#FF4D4D' }[se.cor(j, sim.t)];
+        c.fillRect((s ? C - g.x : g.x) * k - 1, s ? 4 : 21, 2, 15);
+      });
+      se.veiculos.forEach(function (v) {
+        c.fillStyle = v.onibus ? '#5B9BE6' : v.v < 1.4 ? '#FF8A8A' : '#B9BDC2';
+        c.fillRect((s ? C - v.x : v.x - v.L) * k, (s ? 6 + v.lat * 6 : 30 - v.lat * 6) - 1, Math.max(2, v.L * k), 3);
+      });
+    });
+    c.strokeStyle = '#F3F4F6'; c.lineWidth = 2; c.strokeRect(Math.max(1, m.x0 * k), 1, Math.min(W - 2, 2 * m.meia * k), 38);
+  }
+
+  // ---------------------------------------------------------------- animação
+  var rodando = false;
+  function quadro(agora) {
+    rodando = false;
+    if (!pronto || !tocando) return;
+    if (ultimo !== null) resto += Math.min(0.1, (agora - ultimo) / 1000) * vel;
+    ultimo = agora;
+    while (resto >= hoje.dt && !hoje.terminou()) { umPasso(hoje); umPasso(ajuda); resto -= hoje.dt; }
+    desenhar();
+    if (agora - ultimoPlacar > 500) { ultimoPlacar = agora; placar(); }
+    if (hoje.terminou()) { placar(); tocar(false); return; }
+    pedir();
+  }
+  function pedir() { if (!rodando) { rodando = true; requestAnimationFrame(quadro); } }
+  // No fim do dia, "Continuar" não teria o que fazer: o botão vira "Ver de novo" e recomeça o mesmo dia.
+  function tocar(sim) {
+    tocando = sim; ultimo = null;
+    if (sim && pronto && hoje.terminou()) preparar();
+    $('btTocar').textContent = sim ? 'Pausar' : pronto && hoje.terminou() ? 'Ver de novo' : 'Continuar';
+    if (sim && pronto) pedir();
+  }
+
+  // ---------------------------------------------------------------- controles
+  $('btTocar').textContent = tocando ? 'Pausar' : 'Continuar';
+  $('btTocar').addEventListener('click', function () { tocar(!tocando); });
+  $('btOutro').addEventListener('click', function () { cfg.semente += 1; preparar(); if (hoje && hoje.terminou()) tocar(true); });
+  function escolha(attr, fazer) {
+    var l = [].slice.call(document.querySelectorAll('[' + attr + ']'));
+    l.forEach(function (b) {
+      b.addEventListener('click', function () {
+        l.forEach(function (o) { if (o.hasAttribute('aria-pressed')) o.setAttribute('aria-pressed', String(o === b)); });
+        fazer(b.getAttribute(attr));
+      });
+    });
+  }
+  escolha('data-ver', function (v) { ver = v; desenhar(); });
+  escolha('data-vel', function (v) { vel = +v; });
+  escolha('data-centro', function (v) { centro = +v; desenhar(); });
+  escolha('data-onibus', function (v) { if (cfg.onibus !== v) { cfg.onibus = v; preparar(true); } });
+  escolha('data-ajuda', function (v) { if (cfg.ajuda !== v) { cfg.ajuda = v; preparar(true); } });
+  var PROBLEMAS = ['amarelo', 'trocas', 'laterais', 'distraidos'], DESLIZA = [['quantos', 'oQuantos', '%'], ['movimento', 'oMovimento', '']];
+  // Põe nos controles o que está em `cfg` (o navegador pode lembrar a marca de antes de recarregar).
+  function mostrarCfg() {
+    [['data-onibus', 'onibus'], ['data-ajuda', 'ajuda']].forEach(function (a) {
+      [].forEach.call(document.querySelectorAll('[' + a[0] + ']'), function (b) { b.setAttribute('aria-pressed', String(b.getAttribute(a[0]) === cfg[a[1]])); });
+    });
+    PROBLEMAS.forEach(function (p) { $('p-' + p).checked = cfg[p]; });
+    DESLIZA.forEach(function (a) { $(a[0]).value = cfg[a[0]]; $(a[1]).textContent = cfg[a[0]] + a[2]; });
+  }
+  PROBLEMAS.forEach(function (p) {
+    $('p-' + p).addEventListener('change', function () { cfg[p] = $('p-' + p).checked; preparar(true); });
+  });
+  DESLIZA.forEach(function (a) {
+    $(a[0]).addEventListener('input', function () { $(a[1]).textContent = $(a[0]).value + a[2]; });
+    $(a[0]).addEventListener('change', function () { cfg[a[0]] = +$(a[0]).value; preparar(true); });
+  });
+  mostrarCfg();
+  $('btPadrao').addEventListener('click', function () {
+    var igual = Object.keys(COMUM).every(function (k) { return cfg[k] === COMUM[k]; });
+    Object.assign(cfg, COMUM); mostrarCfg();
+    if (!igual) preparar('Pronto: o dia comum recomeçou, como na tabela lá em cima.');
+    else { $('mudouTexto').textContent = 'Nada mudou: as escolhas já são as comuns. Para sortear outros carros, use "Outro dia".'; $('mudou').hidden = false; }
+  });
+  $('btVer').addEventListener('click', function () {
+    $('cena').scrollIntoView({ block: 'start', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    $('cena').focus({ preventScroll: true });
+  });
+  // Arrastar a avenida, tocar na miniatura e setas do teclado.
+  var pega = null;
+  cena.addEventListener('pointerdown', function (ev) { pega = { x: ev.clientX, c: centro }; cena.setPointerCapture(ev.pointerId); });
+  cena.addEventListener('pointermove', function (ev) { if (pega) { centro = pega.c - (ev.clientX - pega.x) / medidas.e; desenhar(); } });
+  ['pointerup', 'pointercancel'].forEach(function (n) { cena.addEventListener(n, function () { pega = null; }); });
+  function irPara(ev) { var r = mini.getBoundingClientRect(); centro = (ev.clientX - r.left) / r.width * C; desenhar(); }
+  mini.addEventListener('pointerdown', irPara);
+  mini.addEventListener('pointermove', function (ev) { if (ev.buttons) irPara(ev); });
+  cena.addEventListener('keydown', function (ev) {
+    if (ev.key === ' ') { ev.preventDefault(); tocar(!tocando); return; }
+    if (ev.key !== 'ArrowLeft' && ev.key !== 'ArrowRight') return;
+    ev.preventDefault();
+    centro += (ev.key === 'ArrowRight' ? 1 : -1) * 40;
+    desenhar();
+  });
+  window.addEventListener('resize', desenhar);
+  largo.addEventListener('change', desenhar);
+
+  arrumar();
+  preparar();
+  window.__teste = {
+    estado: function () { return { pronto: pronto, t: hoje ? hoje.t : null, tocando: tocando, centro: centro, ver: ver, cfg: JSON.parse(JSON.stringify(cfg)), opcoes: ajuda ? ajuda.opcoes : null }; },
+    valores: function () { return [valores(hoje), valores(ajuda)]; },
+    veiculos: function () { return hoje.sentidos.map(function (s) { return s.veiculos.length; }); },
+    pularParaOFim: function () { while (!hoje.terminou()) { umPasso(hoje); umPasso(ajuda); } }
+  };
+})();
+</script>
+</body>
+</html>

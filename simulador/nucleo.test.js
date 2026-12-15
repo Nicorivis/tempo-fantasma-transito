@@ -534,3 +534,21 @@ test('anel: ligar o amortecedor no meio reduz as paradas por km (média de 5 sem
   const com = m(true);
   assert.ok(com < sem, `${com} contra ${sem}`);
 });
+
+test('conectado nunca arranca antes do carro da frente, mesmo com a fila espaçada como na rua', () => {
+  // Nas filas reais os carros param a distâncias diferentes. Com folga grande à frente, o conectado
+  // avançava para encostar no pelotão antes de o carro da frente sair do lugar.
+  const posicoes = [-2, -12, -19, -31, -38, -52];
+  const emOrdem = (carros, rotulo) => {
+    for (let i = 1; i < carros.length; i++) {
+      if (carros[i].inicio === null) continue;
+      assert.ok(carros[i - 1].inicio !== null && carros[i].inicio >= carros[i - 1].inicio,
+        `${rotulo}: carro ${i + 1} saiu em ${carros[i].inicio} s e o da frente em ${carros[i - 1].inicio} s`);
+    }
+  };
+  for (const fracaoConectados of [1, 0.5]) {
+    for (let semente = 1; semente <= 10; semente++) {
+      emOrdem(TF.simularSemaforo({ N: 6, semente, fracaoConectados, posicoes }).carros, `${fracaoConectados}, semente ${semente}`);
+    }
+  }
+});

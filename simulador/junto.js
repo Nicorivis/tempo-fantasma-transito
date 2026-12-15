@@ -1,6 +1,6 @@
 /* Ponte entre a página única (tudo.html) e as páginas que ela mostra.
    Dentro de tudo.html: esconde o menu de cada página e troca de tela quando alguém clica num link entre elas.
-   Aberta sozinha, a página continua igual. */
+   Aberta sozinha, a página continua igual; só o item atual do menu fica à vista no celular. */
 (function (raiz, fabrica) {
   'use strict';
   var J = fabrica();
@@ -17,9 +17,11 @@
     pico: 'pico.html',
     inicio: 'inicio.html',
     cruzamento: 'duas-vias.html',
+    avenida: 'avenida.html',
     estrada: 'estrada.html',
     corredor: 'corredor.html',
     camera: 'camera.html',
+    numeros: 'numeros.html',
     tecnica: 'index.html',
     mapa: 'mapa.html'
   };
@@ -60,7 +62,27 @@
     });
   }
 
+  // Cronômetro ao lado da simulação (tela larga de tudo.html). 'sim' ou 'nao': escolha guardada pelo botão.
+  // Sem escolha, só abre ao lado depois que a pessoa usou o Medir: quem chega pela primeira vez vê só a simulação.
+  function querLado(guardado, viuMedir) {
+    if (guardado === 'sim') return true;
+    if (guardado === 'nao') return false;
+    return !!viuMedir;
+  }
+
+  // Celular: o menu do topo vira uma linha só, que rola de lado. Deixa o item da página atual no meio da linha.
+  function centrarMenu(nav, atual) {
+    if (!nav || !atual) return;
+    var n = nav.getBoundingClientRect(), a = atual.getBoundingClientRect();
+    nav.scrollLeft = Math.max(0, nav.scrollLeft + (a.left + a.width / 2) - (n.left + n.width / 2));
+  }
+
   function ligar(janela) {
+    var doc0 = janela.document;
+    if (doc0 && doc0.querySelector && (janela.parent === janela || janela.name !== NOME)) {
+      var centrar = function () { var nav = doc0.querySelector('.topo'); centrarMenu(nav, nav && nav.querySelector('[aria-current="page"]')); };
+      if (doc0.readyState === 'loading') doc0.addEventListener('DOMContentLoaded', centrar); else centrar();
+    }
     // Outra moldura qualquer (por exemplo, a do site que hospeda a página) não conta: o menu precisa continuar.
     if (!janela.document || janela.parent === janela || janela.name !== NOME) return;
     var doc = janela.document;
@@ -82,5 +104,5 @@
     });
   }
 
-  return { NOME: NOME, ROTAS: ROTAS, PADRAO: PADRAO, rotaDoHash: rotaDoHash, rotaDe: rotaDe, ligar: ligar };
+  return { NOME: NOME, ROTAS: ROTAS, PADRAO: PADRAO, rotaDoHash: rotaDoHash, rotaDe: rotaDe, querLado: querLado, centrarMenu: centrarMenu, ligar: ligar };
 });

@@ -73,3 +73,82 @@ test('o aviso chega depois da latência da rede, não antes', () => {
   assert.ok(comAviso.length > 0);
   comAviso.forEach(c => assert.ok(Math.abs(c.avisoEm - (s.tFreada + E.PADRAO.aviso.latencia)) < 1e-9));
 });
+
+test('a trava de 0,5 m conta os carros que segurou, e conectados não precisam dela', () => {
+  const hoje = E.criarEstrada({ semente: 3 });
+  let tocou = 0;
+  while (!hoje.terminou()) {
+    const antes = hoje.carros.map(c => c.segurado);
+    hoje.passo();
+    hoje.carros.forEach((c, i) => {
+      if (c.segurado && !antes[i]) { tocou++; assert.ok(hoje.carros[i - 1].x - E.PADRAO.comprimento - c.x < 0.51 || c.v <= hoje.carros[i - 1].v + 1e-9, 'carro ' + i); }
+    });
+  }
+  assert.ok(tocou > 0, 'a semente 3 da página tem carro segurado');
+  assert.strictEqual(hoje.resultado().segurados, tocou);
+  assert.strictEqual(E.simularEstrada({ semente: 3, fracaoConectados: 1 }).segurados, 0);
+});
+
+// ------------------------------------------------------------ textos da página estrada.html
+const pagina = require('node:fs').readFileSync(require('node:path').join(__dirname, 'estrada.html'), 'utf8').replace(/\r\n/g, '\n'); // sem depender do fim de linha do Git
+
+test('estrada, página: o fim da rodada calcula o tempo perdido em partes, sem travar a tela', () => {
+  // Cada comparação roda duas simulações inteiras; as duas juntas, num quadro só, travavam o celular.
+  const fim = pagina.match(/function terminar\(\) \{[\s\S]*?\n  \}/)[0];
+  assert.match(fim, /setTimeout/);
+  assert.match(fim, /est !== meu/, 'uma rodada nova descarta a conta velha');
+  assert.ok(!/compararComSemEvento\(est\.opcoes\.hoje\), ro = E\.compararComSemEvento/.test(fim));
+});
+const br = (x, c) => x.toFixed(c).replace('.', ',');
+
+test('a página diz quantos carros a trava segura, com os números do modelo', () => {
+  const N = 40; // a média de 200 filas dá o mesmo arredondado
+  const segurados = op => { let s = 0; for (let k = 1; k <= N; k++) s += E.simularEstrada(Object.assign({ semente: k }, op)).segurados; return s / N; };
+  const hoje = Math.round(segurados({})), aviso = Math.round(segurados({ fracaoAviso: 1 }));
+  assert.ok(pagina.includes('em média ' + hoje + ' carros por fila hoje e ' + aviso + ' com o aviso'), hoje + ' e ' + aviso);
+});
+
+test('a página diz a distância em segundos que o modelo usa', () => {
+  const s = E.espacoEquilibrio(E.PADRAO.vInicial, E.PADRAO.humano) / E.PADRAO.vInicial;
+  assert.ok(pagina.includes('carros a cerca de ' + br(s, 1) + ' s um do outro'), br(s, 3));
+});
+
+test('a página não chama de parados os carros que já voltaram a andar', () => {
+  assert.ok(!pagina.includes('10 carros parados'));
+  assert.ok(pagina.includes('Hoje: 10 carros já pararam.'));
+});
+
+test('o botão de soltar o animal vem logo depois da câmera', () => {
+  assert.match(pagina, /<canvas id="cena"[^>]*><\/canvas>\s*<\/div>\s*<div class="controles">\s*<div class="grupo">\s*<button class="principal" id="btPrincipal"/);
+});
+
+// ------------------------------------------------------------ revisão Nielsen de 14/12/2026
+test('estrada, página: a narração segue contando enquanto a parada anda para trás', () => {
+  // Depois dos 10 carros, a rodada durava mais um minuto sem nenhuma frase nova.
+  assert.match(pagina, /\[20, 30\]\.forEach/);
+  assert.ok(pagina.includes("' carros já pararam. A parada segue voltando pela fila.'"));
+  assert.ok(pagina.includes("narrar('Faixa de baixo: o ' + "), 'a faixa com ajuda também conta a 1ª parada');
+  assert.ok(pagina.includes("'Hoje: ninguém mais está parado. A fila termina de passar pela câmera; o tempo perdido aparece no fim.'"));
+});
+
+test('estrada, página: o placar diz de quantos carros, como a tabela das 200 filas', () => {
+  const n = E.PADRAO.N - 1;
+  assert.ok(pagina.includes('<th scope="col">Carros que pararam (de ' + n + ')</th>'));
+  assert.ok(pagina.includes('Pararam (de ' + n + ')'));
+});
+
+test('estrada, página: o tempo perdido no fim não vem em letra miúda', () => {
+  assert.doesNotMatch(pagina, /<p class="limites" id="atrasoTexto"/);
+  assert.match(pagina, /<p class="resultado" id="atrasoTexto"/);
+});
+
+// ------------------------------------------------------------ fluidez, rodada 2
+test('estrada, página: trocar a rodada não calcula a comparação do fim na hora do toque', () => {
+  // "Outros motoristas", "Recomeçar" e os cenários travavam a tela calculando quatro simulações usadas só no fim.
+  const nova = pagina.match(/function novaRodada\(\) \{[\s\S]*?\n  \}/)[0];
+  assert.doesNotMatch(nova, /compararComSemEvento/);
+  assert.match(nova, /opcoes: \{ hoje: base, outra: outraOp \}/);
+  const fim = pagina.match(/function terminar\(\) \{[\s\S]*?\n  \}/)[0];
+  assert.match(fim, /E\.compararComSemEvento\(meu\.opcoes\.hoje\)[\s\S]*E\.compararComSemEvento\(meu\.opcoes\.outra\)/);
+  assert.equal((pagina.match(/compararComSemEvento/g) || []).length, 2, 'só o fim usa a comparação');
+});

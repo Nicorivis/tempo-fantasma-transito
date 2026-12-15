@@ -41,10 +41,12 @@
   <a href="inicio.html" aria-current="page">Início</a>
   <a href="cruzamento.html">No semáforo</a>
   <a href="duas-vias.html">No cruzamento</a>
+  <a href="avenida.html">Na avenida</a>
   <a href="estrada.html">Na estrada</a>
   <a href="pico.html">No pico</a>
   <a href="corredor.html">No corredor</a>
   <a href="camera.html">Câmera real</a>
+  <a href="numeros.html">Os números</a>
   <a href="index.html">Versão técnica</a>
 </nav>
 <main class="pagina">
@@ -66,7 +68,7 @@
 
   <section class="bloco" aria-labelledby="t-real">
     <h2 id="t-real">O que acontece nas rodovias de verdade</h2>
-    <p>Duas fontes abertas, analisadas por scripts do projeto (<code>analises/</code>):</p>
+    <p>Duas fontes abertas, analisadas por programas do projeto:</p>
     <div class="grandes">
       <div><b>19,4%</b><span>dos acidentes nas rodovias federais em 2024 e 2025 foram batidas traseiras: 28.328 batidas e 1.318 mortos (PRF)</span></div>
       <div><b>68%</b><span>das batidas traseiras tiveram como causa registrada: não manter distância, não reagir ou reagir tarde (PRF)</span></div>
@@ -84,13 +86,13 @@
     <div class="rolagem"><table class="dados">
       <thead><tr><th scope="col">O que é captado</th><th scope="col">Onde</th><th scope="col">Quanto demora para chegar</th></tr></thead>
       <tbody>
-        <tr><td>Sinal abriu (fase e tempo do semáforo)</td><td>Controlador do semáforo, pela central da prefeitura</td><td class="n longo">cerca de 36 ms pela nuvem; 1 ms por rádio direto (teste em rua, EUA)</td></tr>
+        <tr><td>Sinal abriu (fase e tempo do semáforo)</td><td>Controlador do semáforo, pela central da prefeitura</td><td class="n longo">cerca de 36 ms pela nuvem; 1 ms por rádio direto (teste em rua, EUA). No dado aberto de Hamburgo, cerca de 2 s (medido pelo projeto)</td></tr>
         <tr><td>O carro da frente andou ou freou forte</td><td>GPS e acelerômetro do celular, ou sensores do próprio carro</td><td class="n longo">cerca de 75 a 82 ms de ida pela rede celular no Brasil (estimativa a partir de 150 a 164 ms de ida e volta)</td></tr>
         <tr><td>Freada à frente, para carros conectados</td><td>Rádio entre carros (V2X, 5,9 GHz), que já existe em carros novos no exterior</td><td class="n longo">milissegundos</td></tr>
         <tr><td>Onde está cada carro</td><td>GPS do celular</td><td class="n longo">erra de 2,5 a 4 m na cidade, quase um carro inteiro</td></tr>
       </tbody>
     </table></div>
-    <p>Para comparar: um motorista leva cerca de 1 s para reagir. A rede é bem mais rápida que isso. O ponto fraco é a precisão do GPS, que nem sempre sabe se o carro da frente está na sua faixa.</p>
+    <p>Para comparar: um motorista leva cerca de 1 s para reagir. A rede é bem mais rápida que isso, mas a central pode demorar para publicar a troca do sinal: em Hamburgo, cerca de 2 s, e aí boa parte do ganho do aviso some. Outro ponto fraco é a precisão do GPS, que nem sempre sabe se o carro da frente está na sua faixa.</p>
   </section>
 
   <section class="bloco" aria-labelledby="t-degraus">
@@ -98,10 +100,10 @@
     <p>O app não dirige o carro. O caminho tem três degraus, e cada um depende do anterior:</p>
     <ol class="degraus">
       <li><b>1. Aviso no celular, para os carros de hoje.</b> Com o celular no suporte e som, ele avisa "o sinal abriu", "o carro da frente andou" ou "freada à frente". Só conta o que já aconteceu, e quem decide é o motorista. Mexer no celular dirigindo é infração gravíssima (CTB, art. 252); o aviso precisa funcionar sem toque.</li>
-      <li><b>2. Carro com piloto automático adaptativo e conectado.</b> Muitos carros novos já freiam e aceleram sozinhos para manter distância (o ACC). Se esse carro receber pela rede a freada de quem está vários carros à frente, ele freia mais cedo e mais suave. Você define o destino e o carro cuida da velocidade. Isso precisa da montadora: o celular não comanda o carro.</li>
+      <li><b>2. Carro com piloto automático adaptativo e conectado.</b> Muitos carros novos já freiam e aceleram sozinhos para manter distância (o ACC). Se esse carro receber pela rede a freada de quem está vários carros à frente, ele freia mais cedo e mais suave. Você continua dirigindo: o carro só cuida da velocidade e da distância. Isso precisa da montadora: o celular não comanda o carro.</li>
       <li><b>3. Todos conectados.</b> Quando quase todos conversam, a fila anda como um bloco, e a freada fantasma praticamente some. Na simulação, nenhum carro para.</li>
     </ol>
-    <p class="fonte">Cuidados que o estudo levanta: o pedestre continua com preferência (CTB, arts. 70 e 214), então o aviso nunca diz "pode ir". Uma mensagem falsa pode enganar um carro, por isso as mensagens precisam de assinatura, e o carro precisa de um modo seguro quando a rede cai. Os pilotos automáticos de hoje às vezes aumentam a onda em vez de amortecer: num teste, uma oscilação de 6 mph virou 25 mph no fim da fila.</p>
+    <p class="fonte">Cuidados que o estudo levanta: o pedestre continua com preferência (CTB, arts. 70 e 214), então o aviso nunca diz "pode ir". Uma mensagem falsa pode enganar um carro, por isso as mensagens precisam de assinatura, e o carro precisa de um modo seguro quando a rede cai. Os pilotos automáticos de hoje às vezes aumentam a onda em vez de amortecer: num teste, uma oscilação de 6 mph (cerca de 10 km/h) virou 25 mph (cerca de 40 km/h) no fim da fila.</p>
   </section>
 
   <section class="bloco" aria-labelledby="t-sim">
@@ -112,12 +114,12 @@
         <tr><td>Hoje</td><td class="n">14,5</td><td class="n">36,9</td><td class="n">26,6 s</td></tr>
         <tr><td>Aviso no celular para todos</td><td class="n">15,0 (+0,5)</td><td class="n">8,9</td><td class="n">15,3 s</td></tr>
         <tr><td>Proposto: aviso para todos e 1 em cada 4 conectado</td><td class="n">15,6 (+1,2)</td><td class="n">0,0</td><td class="n">11,8 s</td></tr>
-        <tr><td>Metade conectados</td><td class="n">16,8 (+2,3)</td><td class="n">0,4</td><td class="n">12,0 s</td></tr>
+        <tr><td>Metade conectados, metade sem ajuda</td><td class="n">16,8 (+2,3)</td><td class="n">0,4</td><td class="n">12,0 s</td></tr>
         <tr><td>Todos conectados</td><td class="n">20,0 (+5,5)</td><td class="n">0,0</td><td class="n">8,8 s</td></tr>
       </tbody>
     </table></div>
     <p><strong>Leitura honesta:</strong> no semáforo, o aviso sozinho ganha pouco, cerca de meio carro por verde. Quase todo esse ganho supõe que o app tira a distração, e isso ainda precisa ser testado com gente. Na estrada, o efeito é bem maior: o aviso evita a maior parte das paradas. Com carros conectados, o ganho vem tanto de reagir rápido quanto de saber o que acontece vários carros à frente.</p>
-    <p class="fonte">Simulação: 20 carros no semáforo, 17% deles no celular, e 40 carros na estrada a 54 km/h. Na estrada, o tempo de reação do modelo bate com a I-80, e a onda do modelo anda a cerca de 17 km/h, contra 22 km/h medidos. Gerado por <code>node analises/cenarios.js</code>.</p>
+    <p class="fonte">Simulação: 20 carros no semáforo, 17% deles no celular (com todos conectados, a fila de 20 acaba antes do fim do verde; com 40 carros passam 24,0, +66%), e 40 carros na estrada a 54 km/h. Na estrada, o tempo de reação do modelo bate com a I-80, e a onda do modelo anda a cerca de 17 km/h, contra 22 km/h medidos. Gerado por <code>node analises/cenarios.js</code>.</p>
   </section>
 
   <section class="bloco" aria-labelledby="t-priv">
@@ -127,8 +129,8 @@
 
   <section class="bloco" aria-labelledby="t-lim">
     <h2 id="t-lim">Limites e próximos passos</h2>
-    <p>Tudo aqui é estudo e simulação. Nenhum número foi medido com o aviso numa rua de verdade, e ninguém no mundo publicou essa medição. O próximo passo barato é cronometrar 30 ciclos de semáforo num cruzamento da Grande Vitória, sem placa nem rosto, e comparar com o simulador. Para a estrada, o passo é pedir a uma concessionária os dados agregados de radar da BR-101.</p>
-    <p class="limites">Estudo completo, plano e fontes ficam nos documentos do projeto (<code>docs/ESTUDO.md</code>, <code>docs/PLANO.md</code>), com cada dado marcado como confirmado, estimativa ou hipótese.</p>
+    <p>Tudo aqui é estudo e simulação. Este projeto ainda não mediu o aviso numa rua de verdade. O único teste de rua com app de sinal que encontramos (Gainesville, EUA, 2020) não diz, no resumo aberto, quantos segundos a fila ganhou nem quantas pessoas participaram. O próximo passo barato é cronometrar 30 ciclos de semáforo num cruzamento da Grande Vitória, sem placa nem rosto, e comparar com o simulador. Para a estrada, o passo é pedir a uma concessionária os dados agregados de radar da BR-101.</p>
+    <p class="limites">O estudo completo, o plano e as fontes ficam em documentos à parte, com cada dado marcado como confirmado, estimativa ou hipótese.</p>
   </section>
 
   <p class="aviso-sim" id="avisoSim">Simulação: carros desenhados por computador. Mostra o efeito do modelo, não mede o trânsito real.</p>

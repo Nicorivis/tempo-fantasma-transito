@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tempo fantasma: os números</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<link rel="stylesheet" href="comum.css">
+<link rel="stylesheet" href="numeros.css">
+<script src="junto.js"></script>
+</head>
+<body>
+<nav class="topo" aria-label="Páginas do projeto">
+  <a href="tudo.html#numeros">Tudo junto</a>
+  <a href="mapa.html">Mapa</a>
+  <a href="inicio.html">Início</a>
+  <a href="cruzamento.html">No semáforo</a>
+  <a href="duas-vias.html">No cruzamento</a>
+  <a href="avenida.html">Na avenida</a>
+  <a href="estrada.html">Na estrada</a>
+  <a href="pico.html">No pico</a>
+  <a href="corredor.html">No corredor</a>
+  <a href="camera.html">Câmera real</a>
+  <a href="numeros.html" aria-current="page">Os números</a>
+  <a href="index.html">Versão técnica</a>
+</nav>
+<main class="pagina">
+  <h1>Quanto muda em cada situação?</h1>
+  <p class="abertura">A mesma rua, os mesmos carros e os mesmos motoristas, com e sem ajuda. Cada situação foi repetida em dezenas ou centenas de dias sorteados.</p>
+
+  <section aria-labelledby="t-relance">
+    <h2 id="t-relance">Os números de relance</h2>
+    <p class="selo sim">Simulado</p>
+    <table class="dados empilha">
+      <thead><tr><th scope="col">Situação</th><th scope="col">Hoje</th><th scope="col">Aviso em metade dos carros</th><th scope="col">Metade dos carros conectada</th></tr></thead>
+      <tbody id="relance"></tbody>
+    </table>
+    <p class="limites">O aviso conta ao motorista que o sinal abriu ou que há uma freada à frente, e ele decide. O carro conectado recebe isso direto do carro da frente e reage sozinho.</p>
+  </section>
+
+  <section aria-labelledby="t-cada">
+    <h2 id="t-cada">Escolha uma situação</h2>
+    <div class="escolhas">
+      <div class="campo"><label for="cena">Onde</label><select id="cena"></select></div>
+      <div class="campo"><label for="cond">Como está a rua</label><select id="cond"></select></div>
+      <div class="campo"><label for="medida">O que medir</label><select id="medida"></select></div>
+    </div>
+    <div class="lado">
+      <div>
+        <div class="grafico" id="caixa"><svg id="curva" role="img" tabindex="0"></svg><div class="dica" id="dica" hidden></div></div>
+        <ul class="legenda2" id="legendaCurva"><li><i class="cor-aviso"></i>Aviso ao motorista</li><li><i class="cor-conec"></i>Carro conectado</li><li><i class="cor-hoje"></i>Hoje</li></ul>
+        <details class="tabela" id="tabelaToda"><summary>Ver os números em tabela</summary><div class="rolavel"><table class="dados"><thead><tr><th scope="col">Carros com ajuda</th><th scope="col">Aviso</th><th scope="col">Conectados</th></tr></thead><tbody id="tabela"></tbody></table></div></details>
+      </div>
+      <div>
+        <p class="frase" id="frase" aria-live="polite"></p>
+        <h3>Por que muda</h3>
+        <p id="porque"></p>
+        <h3>Quando não adianta</h3>
+        <p id="naoAdianta"></p>
+        <p class="limites" id="detalhe"></p>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="t-tempo">
+    <h2 id="t-tempo">Para onde vai o tempo na avenida</h2>
+    <p class="selo sim">Simulado</p>
+    <p>Viagem de 800 m, hoje, sem nenhuma ajuda. Cada barra é um movimento da rua, em carros por hora em cada faixa.</p>
+    <ul class="barras" id="barras"></ul>
+    <ul class="legenda2 cheia"><li><i class="cor-livre"></i>Andando livre</li><li><i class="cor-lento"></i>Andando devagar ou esperando para entrar</li><li><i class="cor-parado"></i>Parado</li></ul>
+    <h3>Quanto cada coisa custa, conforme o movimento</h3>
+    <div class="rolavel" tabindex="0" role="region" aria-label="Custo de cada problema por movimento"><table class="dados custo"><thead id="cabCusto"></thead><tbody id="custo"></tbody></table></div>
+    <p id="semMedia"></p>
+    <p class="limites">Segundos a mais por viagem; com sinal de menos, a viagem encurta. Trocar de faixa encurta porque deixa o carro contornar o ônibus. Parece estranho, mas no modelo as ruas laterais encurtam um pouco a viagem. Ainda não conferimos por quê. Cada coisa foi desligada sozinha, nos mesmos dias. Elas se misturam: a soma não dá o total.</p>
+  </section>
+
+  <section aria-labelledby="t-rua">
+    <h2 id="t-rua">O que já foi medido em rua de verdade</h2>
+    <p class="selo rua">Medido na rua</p>
+    <table class="dados empilha">
+      <thead><tr><th scope="col">O que</th><th scope="col">Quanto</th><th scope="col">Onde e quando</th></tr></thead>
+      <tbody id="rua"></tbody>
+    </table>
+    <p class="limites">Estes dados dizem como é o trânsito hoje. Nenhum deles mede o efeito do aviso: este projeto ainda não fez esse teste na rua.</p>
+  </section>
+
+  <section aria-labelledby="t-ler">
+    <h2 id="t-ler">Como ler</h2>
+    <p><strong>Um "dia"</strong> é um sorteio: quem está distraído, quem reage devagar, a que hora cada carro chega. A comparação usa o mesmo dia com e sem a ajuda, por isso a diferença vem da ajuda, não da sorte.</p>
+    <p><strong>"Entre"</strong> é o intervalo de 95%: a faixa onde a média verdadeira do modelo deve estar. Quando ela passa pelo zero, escrevemos "sem diferença clara".</p>
+    <p><strong>"Melhora em 20 de cada 100 dias"</strong> conta só os dias em que ficou melhor; nos outros, ficou igual ou pior.</p>
+    <p><strong>Cada tela sorteia os seus próprios dias.</strong> Por isso o mesmo número pode mudar um pouco de uma tela para outra, como a viagem na avenida.</p>
+    <p><strong>O modelo é otimista com a ajuda.</strong> A rede não falha, o aviso chega na hora e todo mundo presta atenção. Na rua, o ganho tende a ser menor.</p>
+    <p id="aviso" class="limites"></p>
+  </section>
+</main>
+<script src="numeros-resultados.js"></script>
+<script src="numeros.js"></script>
+</body>
+</html>

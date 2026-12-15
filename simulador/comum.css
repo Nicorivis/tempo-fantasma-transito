@@ -119,6 +119,9 @@ button.principal:hover { filter: brightness(1.05); }
 button[aria-pressed="true"] { background: var(--tinta); color: var(--fundo); border-color: var(--tinta); }
 details { margin-top: 14px; }
 summary { cursor: pointer; font-weight: 600; min-height: 44px; display: inline-flex; align-items: center; }
+/* sinal de que o texto abre */
+summary::before { content: "▸"; margin-right: 8px; }
+details[open] > summary::before { content: "▾"; }
 .ajustes { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px 28px; padding: 8px 0 4px; }
 .ajustes label { display: block; font-weight: 600; }
 .ajustes output { font-family: var(--mono); font-weight: 700; margin-left: 6px; }
@@ -169,6 +172,13 @@ a { color: inherit; text-underline-offset: 3px; }
 .topo a { text-decoration: none; font-weight: 600; padding: 10px 12px; border-radius: 8px; min-height: 44px; display: inline-flex; align-items: center; color: var(--tinta-suave); }
 .topo a:hover { color: var(--tinta); background: var(--cartao); }
 .topo a[aria-current="page"] { color: var(--tinta); background: var(--cartao); box-shadow: inset 0 -3px 0 var(--ambar); }
+/* Celular: 12 páginas em várias linhas empurravam a cena para fora da tela.
+   Aqui o menu vira uma linha só, que rola de lado; junto.js deixa o item atual à vista. A página não rola de lado.
+   Celular deitado (tela baixa) também: duas linhas de menu gastavam quase um terço da altura. */
+@media (max-width: 600px), (max-height: 500px) {
+  .topo { flex-wrap: nowrap; overflow-x: auto; gap: 2px; padding: 6px 8px; scrollbar-width: thin; overscroll-behavior-x: contain; }
+  .topo a { flex: none; white-space: nowrap; padding: 10px; }
+}
 
 /* Estrada: a fila inteira */
 .fila-toda { margin-top: 10px; }

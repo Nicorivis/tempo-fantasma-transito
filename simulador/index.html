@@ -104,6 +104,9 @@ output { font-weight: 600; font-variant-numeric: tabular-nums; }
 .escala-rot { display: flex; justify-content: space-between; max-width: 260px; font-size: 14px; }
 details { margin-top: 12px; }
 summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font-weight: 600; }
+/* sinal de que o texto abre */
+summary::before { content: "▸"; margin-right: 8px; }
+details[open] > summary::before { content: "▾"; }
 .tabela { overflow-x: auto; }
 table { border-collapse: collapse; font-size: 15px; font-variant-numeric: tabular-nums; }
 th, td { padding: 4px 10px; border-bottom: 1px solid var(--borda); text-align: right; }
@@ -122,6 +125,14 @@ ul.limites li { margin-bottom: 6px; }
   #cvDiagrama { height: 260px; }
   .relogio { font-size: 24px; }
   .conta b { font-size: 28px; }
+  /* menu numa linha só, que rola de lado, como em comum.css */
+  .topo { flex-wrap: nowrap; overflow-x: auto; gap: 2px; padding: 6px 8px; scrollbar-width: thin; overscroll-behavior-x: contain; }
+  .topo a { flex: none; white-space: nowrap; padding: 10px; }
+}
+/* celular deitado: o menu também fica numa linha só; as outras regras acima são só da tela estreita */
+@media (max-height: 500px) {
+  .topo { flex-wrap: nowrap; overflow-x: auto; gap: 2px; padding: 6px 8px; scrollbar-width: thin; overscroll-behavior-x: contain; }
+  .topo a { flex: none; white-space: nowrap; padding: 10px; }
 }
 </style>
 <script src="junto.js"></script>
@@ -133,10 +144,12 @@ ul.limites li { margin-bottom: 6px; }
   <a href="inicio.html">Início</a>
   <a href="cruzamento.html">No semáforo</a>
   <a href="duas-vias.html">No cruzamento</a>
+  <a href="avenida.html">Na avenida</a>
   <a href="estrada.html">Na estrada</a>
   <a href="pico.html">No pico</a>
   <a href="corredor.html">No corredor</a>
   <a href="camera.html">Câmera real</a>
+  <a href="numeros.html">Os números</a>
   <a href="index.html" aria-current="page">Versão técnica</a>
 </nav>
 <main>
@@ -361,8 +374,9 @@ ul.limites li { margin-bottom: 6px; }
     $('resumo').textContent = '';
     $('filaNum').textContent = 'Fila nº ' + est.semente;
     pararSemaforo();
+    $('btPausar').textContent = 'Pausar'; $('btPausar').disabled = true; // nada para continuar: quem começa é Abrir o sinal
     desenharSemaforo();
-    $('tabela').innerHTML = '';
+    $('tabela').innerHTML = '<tr><td>A tabela aparece no fim do ciclo. Use "Ir ao fim do ciclo".</td></tr>';
   }
   function amostrarFila() {
     est.sims.forEach(function (s, i) { est.traj[i].push({ t: s.t, x: s.carros.map(function (c) { return c.x; }) }); });
@@ -466,6 +480,7 @@ ul.limites li { margin-bottom: 6px; }
   $('cvDiagrama').addEventListener('mousemove', function (ev) {
     var r = this.getBoundingClientRect(), e = escalasDiagrama(r.width, r.height);
     var mx = ev.clientX - r.left, my = ev.clientY - r.top, melhor = null;
+    if ((mx - D.l) / e.pw * est.tFim > est.sims[0].t + PASSO_AMOSTRA) { esconderDica(); return; } // instante que ainda não foi simulado
     [0, 1].forEach(function (f) {
       var tr = est.traj[f];
       if (!tr.length) return;
@@ -479,7 +494,7 @@ ul.limites li { margin-bottom: 6px; }
     var c = est.sims[melhor.f].carros[melhor.i];
     mostrarDica(ev, (melhor.f ? 'Com aviso e conexão' : 'Hoje') + ', carro ' + (melhor.i + 1) + ': ' +
       (c.inicio === null ? 'ainda parado.' : 'começou a andar em ' + fmt(c.inicio) + ' s') +
-      (c.cruzou !== null && c.cruzou <= est.tFim ? '; cruzou a linha em ' + fmt(c.cruzou) + ' s.' : c.inicio === null ? '' : '; não cruzou no verde.'));
+      (c.cruzou !== null && c.cruzou <= est.tFim ? '; cruzou a linha em ' + fmt(c.cruzou) + ' s.' : c.inicio === null ? '' : est.sims[0].terminou() ? '; não cruzou no verde.' : '; ainda não cruzou a linha.'));
   });
   $('cvDiagrama').addEventListener('mouseleave', esconderDica);
 
@@ -615,8 +630,10 @@ ul.limites li { margin-bottom: 6px; }
     return 'rgb(' + a.map(function (x, i) { return Math.round(x + (b[i] - x) * f); }).join(',') + ')';
   }
   function minSeg(t) { var m = Math.floor(t / 60), s = Math.floor(t % 60); return m + ' min ' + (s < 10 ? '0' : '') + s + ' s'; }
-  function desenharAnel() {
+  // semCalor: com o anel rodando, o laço refaz o mapa de calor só 2 vezes por segundo (ele tem 240 amostras x 22 carros).
+  function desenharAnel(semCalor) {
     var p = preparar($('cvAnel')), g = p.g, w = p.w, h = p.h, s = anel.sim;
+    if (w < 60) return; // tela escondida: largura 0 daria raio negativo e pararia o laço
     var cx = w / 2, cy = h / 2, R = Math.min(w, h) * 0.38, larg = Math.max(18, R * 0.16);
     g.fillStyle = COR.asfalto; g.fillRect(0, 0, w, h);
     g.lineWidth = larg; g.strokeStyle = '#383C42'; g.beginPath(); g.arc(cx, cy, R, 0, 7); g.stroke();
@@ -637,9 +654,9 @@ ul.limites li { margin-bottom: 6px; }
     g.fillText(fmt(vm * 3.6, 0) + ' km/h', cx, cy - R * 0.08);
     g.font = FONTE; g.fillStyle = COR.fraca;
     g.fillText('média agora', cx, cy + R * 0.16); g.fillText(minSeg(s.t), cx, cy + R * 0.32);
-    desenharCalor();
+    if (!semCalor) desenharCalor();
   }
-  var C = { l: 44, r: 10, t: 10, b: 28 };
+  var C = { l: 44, r: 24, t: 10, b: 28 };
   function desenharCalor() {
     var p = preparar($('cvCalor')), g = p.g, w = p.w, h = p.h, pw = w - C.l - C.r, ph = h - C.t - C.b;
     var tFim = Math.max(JANELA, anel.sim.t), t0 = tFim - JANELA;
@@ -700,7 +717,7 @@ ul.limites li { margin-bottom: 6px; }
     cartao('kDesvio', fmt(m.desvioVelocidade * 3.6) + ' km/h', b && variacao(m.desvioVelocidade, b.desvioVelocidade));
     cartao('kEnergia', m.indiceEnergia === null ? '-' : fmt(m.indiceEnergia, 3), b && variacao(m.indiceEnergia, b.indiceEnergia));
   }
-  $('btAnel').addEventListener('click', function () { if (anel.rodando) pararAnel(); else tocarAnel(); });
+  $('btAnel').addEventListener('click', function () { if (anel.rodando) { pararAnel(); desenharCalor(); } else tocarAnel(); });
   $('btAnelPasso').addEventListener('click', function () { pararAnel(); avancarAnel(Math.round(10 / anel.sim.dt)); pararAnel(); desenharAnel(); atualizarCartoes(); });
   $('btAnelZero').addEventListener('click', function () { montarAnel(); });
   $('btAmort').addEventListener('click', function () {
@@ -732,7 +749,7 @@ ul.limites li { margin-bottom: 6px; }
     });
   });
 
-  var pedido = false, ultimo = 0, ultimoCartao = 0;
+  var pedido = false, ultimo = 0, ultimoCartao = 0, ultimoCalor = 0;
   function pedirQuadro() { if (!pedido) { pedido = true; ultimo = 0; requestAnimationFrame(quadro); } }
   function radio(nome) { return +document.querySelector('input[name="' + nome + '"]:checked').value; }
   function quadro(agora) {
@@ -747,7 +764,11 @@ ul.limites li { margin-bottom: 6px; }
     if (aba === 1 && anel.rodando) {
       anel.acum += dtReal * radio('velAnel');
       var m = Math.floor(anel.acum / anel.sim.dt + 1e-9); anel.acum -= m * anel.sim.dt;
-      avancarAnel(m); desenharAnel();
+      avancarAnel(m);
+      // o mapa de calor só ganha uma amostra por segundo simulado: refazer a cada quadro derrubava a animação
+      var calor = !anel.rodando || agora - ultimoCalor > 500; // parou no fim: desenha tudo
+      if (calor) ultimoCalor = agora;
+      desenharAnel(!calor);
       if (agora - ultimoCartao > 500) { ultimoCartao = agora; atualizarCartoes(); }
     }
     if ((aba === 0 && est.rodando) || (aba === 1 && anel.rodando)) { pedido = true; requestAnimationFrame(quadro); }

@@ -7,7 +7,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const ler = (nome) => fs.readFileSync(path.join(__dirname, nome), 'utf8');
+const ler = (nome) => fs.readFileSync(path.join(__dirname, nome), 'utf8').replace(/\r\n/g, '\n'); // sem depender do fim de linha do Git
 const J = require('./junto.js');
 const tudo = ler('tudo.html');
 const paginas = fs.readdirSync(__dirname).filter((f) => f.endsWith('.html') && f !== 'tudo.html');
@@ -85,4 +85,26 @@ test('página única: sem rede e com o aviso de simulação', () => {
   assert.match(tudo, /connect-src 'none'/);
   assert.ok(!/fetch\(|XMLHttpRequest|https?:\/\//.test(tudo));
   assert.ok(tudo.includes(require('./nucleo.js').AVISO));
+});
+
+test('página única: notebook de 768 px de altura vê o aviso inteiro, preso ao pé do menu', () => {
+  const largo = /@media \(min-width: 1180px\) \{([\s\S]*?)\n  \}/.exec(tudo);
+  assert.ok(largo);
+  const nota = /\.nota \{([^}]*)\}/.exec(largo[1]);
+  assert.ok(nota);
+  assert.match(nota[1], /position: sticky/);
+  assert.match(nota[1], /bottom: -16px/); // o mesmo que o padding de baixo do .menu
+  assert.match(nota[1], /background: var\(--cartao\)/); // os links que rolam passam por baixo
+});
+
+test('página única: todas as telas pedem o núcleo pelo mesmo endereço, e ele baixa uma vez só', () => {
+  // Endereços diferentes (nucleo.js?v=atraso, ?v=media...) faziam o navegador baixar o mesmo arquivo 4 vezes.
+  // Quando o núcleo mudar, troque o endereço em todas as páginas juntas.
+  const enderecos = {};
+  for (const p of paginas) {
+    const m = /<script src="(nucleo\.js[^"]*)"><\/script>/.exec(ler(p));
+    if (m) enderecos[p] = m[1];
+  }
+  assert.ok(Object.keys(enderecos).length >= 7);
+  assert.equal(new Set(Object.values(enderecos)).size, 1, JSON.stringify(enderecos));
 });

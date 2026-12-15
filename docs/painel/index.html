@@ -193,7 +193,7 @@ if(D.semaforo){
   const v=(k,c,f)=>S[k]&&S[k][c]!=null?f(S[k][c]):'–';
   const T=[['Filas medidas',v('lankershim','n_filas',String),v('peachtree','n_filas',String)],
     ['Cada posição arranca depois da anterior (ritmo)',v('lankershim','ritmo_partida_s',x=>fmt(x,2)+' s'),v('peachtree','ritmo_partida_s',x=>fmt(x,2)+' s')],
-    ['Partidas longas (mais de 2 s depois do da frente)',v('lankershim','partidas_longas_fracao',x=>fmt(100*x,0)+'%'),v('peachtree','partidas_longas_fracao',x=>fmt(100*x,0)+'%')],
+    ['Arranques atrasados (mais de 2 s depois do da frente)',v('lankershim','partidas_longas_fracao',x=>fmt(100*x,0)+'%'),v('peachtree','partidas_longas_fracao',x=>fmt(100*x,0)+'%')],
     ['Intervalo de saturação na linha',v('lankershim','saturacao_s',x=>fmt(x,2)+' s'),v('peachtree','saturacao_s',x=>fmt(x,2)+' s')],
     ['Onda de partida, para trás',v('lankershim','onda_kmh',x=>fmt(x,0)+' km/h'),v('peachtree','onda_kmh',x=>fmt(x,0)+' km/h')],
     ['1º carro arranca depois do verde (arquivo de sinal)','sem sinal no arquivo',S.peachtree&&S.peachtree.desde_o_verde?fmt(S.peachtree.desde_o_verde.reacao_1o_mediana_s,1)+' s':'–']];

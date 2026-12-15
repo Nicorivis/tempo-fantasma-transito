@@ -23,11 +23,31 @@
   .barras li.hoje .trilho b { background: var(--vermelho-sinal); }
   .barras li.ajuda .trilho b { background: var(--ciano); }
   .barras .trilho span { position: absolute; left: 6px; top: 1px; font-weight: 700; font-size: .9rem; color: #fff; text-shadow: 0 0 3px rgba(0,0,0,.6); white-space: nowrap; font-variant-numeric: tabular-nums; }
-  .placar td, .placar th { white-space: nowrap; }
+  .placar td { white-space: nowrap; }
   .placar td.nome-cen { white-space: normal; font-weight: 600; min-width: 12rem; }
   @media (max-width: 820px) {
     .barras li { grid-template-columns: minmax(0, 1fr); }
   }
+  /* tela estreita: cada cenário vira um cartão com o nome de cada número, sem rolar para o lado */
+  @media (max-width: 900px) {
+    .placar, .placar tbody, .placar tr, .placar td { display: block; }
+    .placar thead { display: none; }
+    .placar tr { border-bottom: 1px solid var(--linha); padding: 10px 0; }
+    .placar td { display: flex; justify-content: space-between; gap: 12px; border: 0; padding: 3px 0; white-space: normal; text-align: right; }
+    .placar td.nome-cen { display: block; min-width: 0; text-align: left; font-size: 1.05rem; padding-bottom: 6px; }
+    .placar td::before { content: attr(data-rotulo); color: var(--tinta-suave); font-weight: 400; text-align: left; }
+    .placar td::before { white-space: normal; } /* em 320 px o nome quebra a linha; o número fica inteiro */
+    .placar td.nome-cen::before { content: none; }
+    .placar td:empty { display: none; }
+  }
+  /* celular: os quadros ficam abaixo dos controles; enquanto a pessoa mexe neles, o resultado aparece no pé da tela */
+  .resumo-fixo { position: fixed; left: 0; right: 0; bottom: 0; z-index: 3; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: end; gap: 2px 10px; padding: 8px 14px calc(10px + env(safe-area-inset-bottom)); background: var(--cartao); border-top: 1px solid var(--linha); box-shadow: 0 -6px 16px rgba(0,0,0,.25); transform: translateY(110%); visibility: hidden; transition: transform .2s, visibility .2s; }
+  .resumo-fixo.visivel { transform: none; visibility: visible; }
+  .resumo-fixo p { grid-column: 1 / -1; margin: 0; font-size: .8rem; color: var(--tinta-suave); }
+  .resumo-fixo span { font-size: .8rem; line-height: 1.25; color: var(--tinta-suave); }
+  .resumo-fixo b { display: block; font-size: 1.15rem; color: var(--tinta); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  @media (max-width: 360px) { .resumo-fixo { padding-left: 10px; padding-right: 10px; gap: 2px 6px; } .resumo-fixo b { font-size: 1rem; } }
+  @media (prefers-reduced-motion: reduce) { .resumo-fixo { transition: none; } }
 </style>
 <script src="junto.js"></script>
 </head>
@@ -38,10 +58,12 @@
   <a href="inicio.html">Início</a>
   <a href="cruzamento.html">No semáforo</a>
   <a href="duas-vias.html">No cruzamento</a>
+  <a href="avenida.html">Na avenida</a>
   <a href="estrada.html">Na estrada</a>
   <a href="pico.html" aria-current="page">No pico</a>
   <a href="corredor.html">No corredor</a>
   <a href="camera.html">Câmera real</a>
+  <a href="numeros.html">Os números</a>
   <a href="index.html">Versão técnica</a>
 </nav>
 <main class="pagina">
@@ -73,7 +95,14 @@
     </div>
   </div>
 
-  <div class="destaques" aria-live="polite">
+  <div class="resumo-fixo" id="resumoFixo" aria-hidden="true">
+    <p>Parado em semáforo, por dia:</p>
+    <span>Hoje<b id="rHoje">…</b></span>
+    <span>Aviso e 1 em 4 conectado<b id="rProposto">…</b></span>
+    <span>Todos conectados<b id="rTodos">…</b></span>
+  </div>
+
+  <div class="destaques" id="destaques" aria-live="polite">
     <div class="destaque">
       <h2>Hoje, sem ajuda</h2>
       <div class="grande" id="dHoje">…</div>
@@ -96,7 +125,7 @@
   <section aria-labelledby="t-tabela">
     <h2 id="t-tabela">Cada cenário, com os mesmos motoristas</h2>
     <div class="rolagem">
-      <table class="placar">
+      <table class="placar" id="tabelaPico">
         <thead><tr>
           <th scope="col">Cenário</th>
           <th scope="col">Espera em cada semáforo</th>
@@ -138,7 +167,7 @@
   <p class="aviso-sim" id="avisoSim"></p>
 </main>
 
-<script src="nucleo.js?v=media"></script>
+<script src="nucleo.js"></script>
 <script>
 (function () {
   'use strict';
@@ -166,20 +195,65 @@
     if (s === 60) { m += 1; s = 0; }
     return m + ' min ' + (s < 10 ? '0' : '') + s + ' s';
   }
-  function minutos(m) { return m < 60 ? num(m) + ' min' : Math.floor(m / 60) + ' h ' + num(m % 60) + ' min'; }
+  function minutos(m) {
+    m = Math.round(m); // antes de separar as horas, para não sair "1 h 60 min"
+    return m < 60 ? num(m) + ' min' : Math.floor(m / 60) + ' h ' + num(m % 60) + ' min';
+  }
+  function plural(x, um, varios) {
+    return num(x) + ' ' + (Math.round(x) === 1 ? um : varios);
+  }
+  // Menos de 1 hora por ano, ou de 1% do tempo, é pouco para anunciar como ganho.
+  function quaseNada(menos, hojeAno) {
+    return menos < 1 || menos / hojeAno < 0.01;
+  }
+  function fraseDoAno(horas) {
+    return num(horas) + ' horas por ano paradas em semáforo' +
+      (horas < 4 ? '.' : ': o mesmo que ' + plural(horas / 8, 'dia', 'dias') + ' de 8 horas de trabalho.');
+  }
+  function fraseDoGanho(menos, hojeAno, ruaCheia) {
+    if (quaseNada(menos, hojeAno)) return 'Quase nada a menos que hoje' + (ruaCheia ? ': com a rua da frente parada, o espaço é que manda.' : ' com essas filas.');
+    return plural(menos, 'hora', 'horas') + ' a menos por ano que hoje (' + num(100 * menos / hojeAno) + '%).';
+  }
+  function fraseDaFaixa(dif, menos, hojeAno) {
+    if (quaseNada(menos, hojeAno)) return '';
+    var de = num(Math.min.apply(null, dif)), ate = Math.max.apply(null, dif);
+    if (de === num(ate)) return 'Em qualquer uma dessas filas, cerca de ' + plural(ate, 'hora', 'horas') + ' a menos.';
+    return 'Conforme o tamanho da fila, de ' + de + ' a ' + num(ate) + ' horas a menos.';
+  }
+  // Na tabela, a mesma régua dos quadros: o que lá é "quase nada" aqui também é.
+  function celulaDoGanho(menos, hojeAno) {
+    return quaseNada(menos, hojeAno) ? 'quase nada' : num(menos) + ' h';
+  }
+  // A faixa do pé da tela aparece com os controles na tela e os números grandes dos quadros ainda fora dela.
+  function mostrarResumo(controles, quadros, altura) {
+    return controles.bottom > 0 && controles.top < altura && quadros.top > altura - 90;
+  }
 
-  // Sorteia as filas aos poucos, para a página não travar.
+  // Sorteia as filas aos poucos, para a página não travar: uma fila por vez, em pedaços de uns 16 ms.
+  // A fila k usa a semente 1000 + k, como no sorteio de uma vez só: os números não mudam.
+  var SORTEIOS = TF.PARAMETROS_PADRAO.pico.sorteios;
   var tarefas = [];
   ['livre', 'cheia'].forEach(function (rua) {
-    CENARIOS.forEach(function (c) { tarefas.push({ rua: rua, c: c }); });
+    CENARIOS.forEach(function (c) { tarefas.push({ rua: rua, c: c, feitas: [] }); });
   });
   function proxima() {
-    var t = tarefas.shift();
-    if (!t) { pronto = true; desenhar(); return; }
-    filas[t.rua][t.c.id] = TF.sortearFilasDoPico({ cenario: t.c.op, ruaCheia: t.rua === 'cheia' });
-    if (t.rua === 'livre' && t.c.id === 'todos') { pronto = true; desenhar(); }
-    setTimeout(proxima, 0);
+    var limite = performance.now() + 16;
+    do {
+      var t = tarefas[0];
+      if (!t) { pronto = true; desenhar(); return; }
+      t.feitas.push.apply(t.feitas, TF.sortearFilasDoPico({ cenario: t.c.op, ruaCheia: t.rua === 'cheia', sorteios: 1, semente: 1000 + t.feitas.length }));
+      if (t.feitas.length < SORTEIOS) continue;
+      tarefas.shift();
+      filas[t.rua][t.c.id] = t.feitas;
+      if (t.rua === 'livre' && t.c.id === 'todos') { pronto = true; desenhar(); break; }
+    } while (performance.now() < limite);
+    depois();
   }
+  // Entre um pedaço e outro, devolve a vez ao navegador sem a espera mínima de 4 ms do setTimeout:
+  // com centenas de pedaços, essa espera atrasaria os primeiros números.
+  var canal = typeof MessageChannel === 'function' ? new MessageChannel() : null;
+  if (canal) canal.port1.onmessage = proxima;
+  function depois() { if (canal) canal.port2.postMessage(0); else setTimeout(proxima, 0); }
 
   function calcular() {
     var op = { carrosAFrente: +$('aFrente').value, sinais: +$('sinais').value, ciclo: +$('ciclo').value };
@@ -203,22 +277,23 @@
     lista.forEach(function (x) { porId[x.c.id] = x.r; });
 
     $('dHoje').innerHTML = minutos(hoje.minutosPorDia) + ' <span>por dia</span>';
-    $('dHojeAno').textContent = num(hoje.horasPorAno) + ' horas por ano paradas em semáforo: o mesmo que ' +
-      num(hoje.horasPorAno / 8) + ' dias de 8 horas de trabalho.';
+    $('rHoje').textContent = minutos(hoje.minutosPorDia);
+    $('rProposto').textContent = minutos(porId.proposto.minutosPorDia);
+    $('rTodos').textContent = minutos(porId.todos.minutosPorDia);
+    $('dHojeAno').textContent = fraseDoAno(hoje.horasPorAno);
     [['proposto', 'dProposto', 'dPropostoAno', 'dPropostoFaixa'], ['todos', 'dTodos', 'dTodosAno', 'dTodosFaixa']].forEach(function (d) {
       var r = porId[d[0]];
       var menos = hoje.horasPorAno - r.horasPorAno;
       $(d[1]).innerHTML = minutos(r.minutosPorDia) + ' <span>por dia</span>';
-      $(d[2]).textContent = menos >= 1
-        ? num(menos) + ' horas a menos por ano que hoje (' + num(100 * menos / hoje.horasPorAno) + '%).'
-        : 'Quase nada a menos que hoje' + (cfg.rua === 'cheia' ? ': com a rua da frente parada, o espaço é que manda.' : ' com essas filas.');
+      $(d[2]).textContent = fraseDoGanho(menos, hoje.horasPorAno, cfg.rua === 'cheia');
       var dif = r.porFila.map(function (x, i) { return hoje.porFila[i].horasPorAno - x.horasPorAno; });
-      $(d[3]).textContent = 'Conforme a fila, de ' + num(Math.min.apply(null, dif)) + ' a ' + num(Math.max.apply(null, dif)) + ' horas.';
+      $(d[3]).textContent = fraseDaFaixa(dif, menos, hoje.horasPorAno);
     });
 
     var tb = $('tabela');
     tb.innerHTML = '';
     var max = Math.max.apply(null, lista.map(function (x) { return x.r.horasPorAno; }));
+    var rotulos = [].map.call(document.querySelectorAll('#tabelaPico thead th'), function (th) { return th.textContent; });
     var barras = $('barras');
     barras.innerHTML = '';
     lista.forEach(function (x, i) {
@@ -228,12 +303,13 @@
       var tr = document.createElement('tr');
       tr.innerHTML = '<td class="nome-cen"></td><td class="s"></td><td class="s"></td><td class="s"></td><td class="s"></td><td class="s ganho"></td><td class="s"></td>';
       var td = tr.children;
+      for (var k = 1; k < td.length; k++) td[k].setAttribute('data-rotulo', rotulos[k]);
       td[0].textContent = x.c.nome;
       td[1].textContent = duracao(r.esperaPorSinal);
       td[2].textContent = num(r.ciclosMedia, 1);
       td[3].textContent = minutos(r.minutosPorDia);
       td[4].textContent = num(r.horasPorAno) + ' h';
-      td[5].textContent = i === 0 ? '' : (menos >= 0.5 ? num(menos) + ' h' : 'quase nada');
+      td[5].textContent = i === 0 ? '' : celulaDoGanho(menos, hoje.horasPorAno);
       td[6].textContent = num(r.carrosPorHora) + (i === 0 ? '' : ' (' + (cap >= 0 ? '+' : '') + num(cap) + '%)');
       tb.appendChild(tr);
 
@@ -255,6 +331,14 @@
       desenhar();
     });
   });
+  var resumo = $('resumoFixo'), topoControles = document.querySelector('.controles-pico'), fimControles = document.querySelector('.ajustes');
+  function posicionarResumo() {
+    var a = topoControles.getBoundingClientRect(), b = fimControles.getBoundingClientRect();
+    resumo.classList.toggle('visivel', mostrarResumo({ top: a.top, bottom: b.bottom }, $('destaques').getBoundingClientRect(), innerHeight));
+  }
+  addEventListener('scroll', posicionarResumo, { passive: true });
+  addEventListener('resize', posicionarResumo);
+  posicionarResumo();
   desenhar();
   setTimeout(proxima, 30);
 })();

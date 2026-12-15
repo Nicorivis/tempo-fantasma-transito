@@ -61,6 +61,20 @@ test('campo: cada cruzamento tem o seu resultado', () => {
   assert.equal(M.doLocal(cs, '').length, 0);
 });
 
+test('campo: maiúscula ou espaço a mais no nome não vira outro cruzamento; outra faixa, sim', () => {
+  const cs = [{ local: 'Rua B' }, { local: ' rua b' }, { local: 'Rua B, faixa 2' }, { local: '' }];
+  assert.deepEqual(limpo(M.doLocal(cs, 'rua B ').map((x) => x.i)), [0, 1]);
+  assert.deepEqual(limpo(M.doLocal(cs, '').map((x) => x.i)), [3]);
+});
+
+test('campo: dar nome ao local depois de começar leva junto os ciclos sem nome de hoje, não os de outro dia', () => {
+  const cs = [{ local: '', data: '2026-12-14T08:00:00' }, { local: 'Rua A', data: '2026-12-14T08:02:00' }, { local: '', data: '2026-12-14T08:04:00' }, { local: '', data: '2026-12-10T08:00:00' }];
+  M.darNome(cs, '', '2026-12-14'); // apagar o nome não muda nada
+  assert.deepEqual(cs.map((c) => c.local), ['', 'Rua A', '', '']);
+  M.darNome(cs, 'Rua B', '2026-12-14');
+  assert.deepEqual(cs.map((c) => c.local), ['Rua B', 'Rua A', 'Rua B', '']);
+});
+
 test('campo: quem não estava parado na fila não entra', () => {
   const p = fila(4, 2, 6).concat([{ t: 30, tipo: 'carro' }]);
   const r = M.contasDoCiclo({ andou: 1, fila: 6, passagens: p });
@@ -114,4 +128,23 @@ test('campo: CSV tem uma linha por evento e nenhum dado pessoal', () => {
 test('campo: a página não usa rede, câmera nem localização', () => {
   assert.ok(!/fetch\(|XMLHttpRequest|getUserMedia|geolocation|https?:\/\//.test(html));
   assert.match(html, /connect-src 'none'/);
+});
+
+test('campo: o toque vale pela hora em que o dedo encostou, não pela hora em que a página respondeu', () => {
+  // página ocupada: o toque foi aos 1.020 ms e o tratador só rodou aos 2.240 ms
+  assert.equal(M.momento(1020, 2240), 1020);
+  // carimbo estranho: sem carimbo, zero, de navegador antigo (ms desde 1970) ou no futuro. Usa a hora de agora.
+  for (const c of [undefined, null, 0, NaN, -5, 1.7e12, 2300]) assert.equal(M.momento(c, 2240), 2240, String(c));
+});
+
+test('campo: abrir, 1º andou, cruzou e fechou usam a hora do evento', () => {
+  const pagina = html.slice(html.indexOf('<script>', html.indexOf('id="contas"')));
+  assert.match(pagina, /function quando\(e\) \{[^\n]*M\.momento\(/);
+  assert.match(pagina, /zero = ms;/);
+  assert.match(pagina, /atual\.andou = aos\(ms\)/);
+  assert.match(pagina, /passagens\.push\(\{ t: aos\(ms\)/);
+  assert.match(pagina, /atual\.fechou = aos\(quando\(e\)\)/);
+  assert.match(pagina, /'pointerdown', function \(e\) \{[\s\S]*?tocarPrincipal\(quando\(e\)\);/);
+  // o relógio da tela é o único que ainda lê a hora de agora
+  assert.equal((pagina.match(/performance\.now\(\) - zero/g) || []).length, 1);
 });
