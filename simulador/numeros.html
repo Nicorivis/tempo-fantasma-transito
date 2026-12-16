@@ -7,25 +7,42 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="stylesheet" href="comum.css">
 <link rel="stylesheet" href="numeros.css">
+<script src="menu.js"></script>
 <script src="junto.js"></script>
 </head>
 <body>
+<header class="cabecalho">
+<a class="nome-site" href="artigo.html"><span class="icone-lugar" data-icone="semaforo" aria-hidden="true"></span>Tempo fantasma</a>
 <nav class="topo" aria-label="Páginas do projeto">
   <a href="tudo.html#numeros">Tudo junto</a>
-  <a href="mapa.html">Mapa</a>
-  <a href="inicio.html">Início</a>
-  <a href="cruzamento.html">No semáforo</a>
-  <a href="duas-vias.html">No cruzamento</a>
-  <a href="avenida.html">Na avenida</a>
-  <a href="estrada.html">Na estrada</a>
-  <a href="pico.html">No pico</a>
-  <a href="corredor.html">No corredor</a>
-  <a href="camera.html">Câmera real</a>
+  <a href="artigo.html">O artigo</a>
   <a href="numeros.html" aria-current="page">Os números</a>
+  <a href="causas.html">O que trava</a>
+  <a href="cruzamento.html">No semáforo</a>
+  <a href="pico.html">No pico</a>
+  <a href="duas-vias.html">No cruzamento</a>
+  <a href="ramos.html">Muitos ramos</a>
+  <a href="rotatoria.html">Na rotatória</a>
+  <a href="avenida.html">Na avenida</a>
+  <a href="fila-dupla.html">Fila dupla</a>
+  <a href="estrada.html">Na estrada</a>
+  <a href="gargalo.html">No gargalo</a>
+  <a href="corredor.html">No corredor</a>
+  <a href="sinal-ajusta.html">Semáforo que se ajusta</a>
+  <a href="cronometro.html">Cronômetro de campo</a>
+  <a href="camera.html">Câmera real</a>
   <a href="index.html">Versão técnica</a>
+  <a href="mapa.html">Mapa</a>
+  <a href="fontes.html">Fontes</a>
 </nav>
+</header>
 <main class="pagina">
   <h1>Quanto muda em cada situação?</h1>
+  <ul class="em-tres-linhas" aria-label="Em três linhas">
+    <li><strong>O que é:</strong> os resultados de todas as cenas, cada uma repetida em muitos dias sorteados, com e sem ajuda nos mesmos dias.</li>
+    <li><strong>O que mostra:</strong> quanto o aviso e os carros conectados mudam cada situação no modelo, com a faixa de incerteza, e, separado, o que já foi medido na rua.</li>
+    <li><strong>O que ainda não sabemos:</strong> quanto disso aparece na rua. Ninguém mediu o aviso numa rua de verdade, e o modelo é otimista com a ajuda.</li>
+  </ul>
   <p class="abertura">A mesma rua, os mesmos carros e os mesmos motoristas, com e sem ajuda. Cada situação foi repetida em dezenas ou centenas de dias sorteados.</p>
 
   <section aria-labelledby="t-relance">
@@ -48,7 +65,7 @@
     <div class="lado">
       <div>
         <div class="grafico" id="caixa"><svg id="curva" role="img" tabindex="0"></svg><div class="dica" id="dica" hidden></div></div>
-        <ul class="legenda2" id="legendaCurva"><li><i class="cor-aviso"></i>Aviso ao motorista</li><li><i class="cor-conec"></i>Carro conectado</li><li><i class="cor-hoje"></i>Hoje</li></ul>
+        <ul class="legenda2" id="legendaCurva"><li id="legendaAviso"><i class="cor-aviso"></i>Aviso ao motorista</li><li><i class="cor-conec"></i>Carro conectado</li><li><i class="cor-hoje"></i>Hoje</li></ul>
         <details class="tabela" id="tabelaToda"><summary>Ver os números em tabela</summary><div class="rolavel"><table class="dados"><thead><tr><th scope="col">Carros com ajuda</th><th scope="col">Aviso</th><th scope="col">Conectados</th></tr></thead><tbody id="tabela"></tbody></table></div></details>
       </div>
       <div>
@@ -60,6 +77,11 @@
         <p class="limites" id="detalhe"></p>
       </div>
     </div>
+    <h3 id="t-cenarios">Todos os cenários desta situação</h3>
+    <figure class="grafico" id="figCenarios" aria-labelledby="t-cenarios">
+      <div class="grafico-corpo" id="cenarios">O gráfico com todos os cenários aparece com o script ligado. Os números da situação estão na tabela acima.</div>
+      <figcaption class="limites">Cada linha é a diferença para hoje na situação escolhida, com o intervalo de 95% dos dias sorteados. Marcação: ESTIMATIVA (conta do modelo) · SIMULAÇÃO. <span id="cenariosFora"></span></figcaption>
+    </figure>
   </section>
 
   <section aria-labelledby="t-tempo">
@@ -94,7 +116,16 @@
     <p id="aviso" class="limites"></p>
   </section>
 </main>
+<footer class="rodape">
+  <p class="aviso" data-aviso>Simulação: carros desenhados por computador. Mostra o efeito do modelo, não mede o trânsito real.</p>
+  <p><a href="fontes.html">Fontes</a> · <a href="mapa.html">Mapa</a> · <a href="index.html">Versão técnica</a></p>
+</footer>
+<script src="nucleo.js"></script>
+<script src="icones.js"></script>
+<script src="graficos.js"></script>
 <script src="numeros-resultados.js"></script>
 <script src="numeros.js"></script>
+<script src="modelo-cena.js"></script>
+<script>if (window.ModeloCena) window.ModeloCena.montar(window, 'numeros');</script>
 </body>
 </html>

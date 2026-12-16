@@ -1,0 +1,359 @@
+{
+ "fonte": "Next Generation Simulation (NGSIM) Vehicle Trajectories and Supporting Data, Departamento de Transportes dos EUA (USDOT), id 8ect-6jqj, anexo Peachtree-Street-Atlanta-GA.zip (https://data.transportation.gov/Automobiles/Next-Generation-Simulation-NGSIM-Vehicle-Trajector/8ect-6jqj)",
+ "licenca": "CC BY-SA 3.0",
+ "acesso": "2026-12-11",
+ "porPeriodo": [
+  {
+   "periodo": "1245-0100",
+   "sentido": "norte",
+   "de": "10th",
+   "para": "11th",
+   "distancia": 154.6,
+   "carros": 123,
+   "pararamNo1": 53,
+   "paramDeNovo": 1,
+   "fila": {
+    "mediana": 3.0,
+    "p90": 4.0,
+    "n": 22
+   },
+   "fluxoPorFaixa": 263.7,
+   "entraram": 43,
+   "sairam": 44,
+   "passaramOsDois": 123,
+   "duracao": 1017.2,
+   "tempos": {
+    "verde1": 26.0,
+    "verde2": 36.4,
+    "amarelo1": 3.6,
+    "amarelo2": 3.2,
+    "ciclo": 95.1,
+    "defasagem": 92.75
+   }
+  },
+  {
+   "periodo": "0400-0415",
+   "sentido": "norte",
+   "de": "10th",
+   "para": "11th",
+   "distancia": 154.6,
+   "carros": 89,
+   "pararamNo1": 21,
+   "paramDeNovo": 0,
+   "fila": {
+    "mediana": 1.0,
+    "p90": 2.0,
+    "n": 22
+   },
+   "fluxoPorFaixa": 177.8,
+   "entraram": 50,
+   "sairam": 32,
+   "passaramOsDois": 89,
+   "duracao": 1032.4,
+   "tempos": {
+    "verde1": 34.7,
+    "verde2": 41.4,
+    "amarelo1": 3.6,
+    "amarelo2": 3.2,
+    "ciclo": 100.4,
+    "defasagem": 18.2
+   }
+  },
+  {
+   "periodo": "1245-0100",
+   "sentido": "norte",
+   "de": "11th",
+   "para": "12th",
+   "distancia": 163.4,
+   "carros": 147,
+   "pararamNo1": 50,
+   "paramDeNovo": 2,
+   "fila": {
+    "mediana": 2.0,
+    "p90": 5.0,
+    "n": 22
+   },
+   "fluxoPorFaixa": 293.7,
+   "entraram": 7,
+   "sairam": 19,
+   "passaramOsDois": 147,
+   "duracao": 1017.2,
+   "tempos": {
+    "verde1": 36.4,
+    "verde2": 56.8,
+    "amarelo1": 3.2,
+    "amarelo2": 3.2,
+    "ciclo": 95.0,
+    "defasagem": 73.75
+   }
+  },
+  {
+   "periodo": "0400-0415",
+   "sentido": "norte",
+   "de": "11th",
+   "para": "12th",
+   "distancia": 163.4,
+   "carros": 131,
+   "pararamNo1": 22,
+   "paramDeNovo": 6,
+   "fila": {
+    "mediana": 0.0,
+    "p90": 3.0,
+    "n": 20
+   },
+   "fluxoPorFaixa": 242.3,
+   "entraram": 5,
+   "sairam": 8,
+   "passaramOsDois": 131,
+   "duracao": 1032.4,
+   "tempos": {
+    "verde1": 41.4,
+    "verde2": 60.9,
+    "amarelo1": 3.2,
+    "amarelo2": 3.2,
+    "ciclo": 100.1,
+    "defasagem": 58.55
+   }
+  },
+  {
+   "periodo": "1245-0100",
+   "sentido": "sul",
+   "de": "11th",
+   "para": "10th",
+   "distancia": 165.8,
+   "carros": 108,
+   "pararamNo1": 18,
+   "paramDeNovo": 4,
+   "fila": {
+    "mediana": 0.0,
+    "p90": 1.9,
+    "n": 22
+   },
+   "fluxoPorFaixa": 208.8,
+   "entraram": 27,
+   "sairam": 11,
+   "passaramOsDois": 127,
+   "duracao": 1017.2,
+   "tempos": {
+    "verde1": 36.4,
+    "verde2": 26.0,
+    "amarelo1": 3.2,
+    "amarelo2": 3.6,
+    "ciclo": 95.0,
+    "defasagem": 2.35
+   }
+  },
+  {
+   "periodo": "0400-0415",
+   "sentido": "sul",
+   "de": "11th",
+   "para": "10th",
+   "distancia": 165.8,
+   "carros": 144,
+   "pararamNo1": 118,
+   "paramDeNovo": 83,
+   "fila": {
+    "mediana": 4.0,
+    "p90": 8.0,
+    "n": 20
+   },
+   "fluxoPorFaixa": 263.3,
+   "entraram": 44,
+   "sairam": 10,
+   "passaramOsDois": 164,
+   "duracao": 1032.4,
+   "tempos": {
+    "verde1": 41.4,
+    "verde2": 34.7,
+    "amarelo1": 3.2,
+    "amarelo2": 3.6,
+    "ciclo": 100.1,
+    "defasagem": 82.35
+   }
+  },
+  {
+   "periodo": "1245-0100",
+   "sentido": "sul",
+   "de": "12th",
+   "para": "11th",
+   "distancia": 140.8,
+   "carros": 125,
+   "pararamNo1": 10,
+   "paramDeNovo": 0,
+   "fila": {
+    "mediana": 0.0,
+    "p90": 0.9,
+    "n": 22
+   },
+   "fluxoPorFaixa": 238.9,
+   "entraram": 13,
+   "sairam": 14,
+   "passaramOsDois": 125,
+   "duracao": 1017.2,
+   "tempos": {
+    "verde1": 57.6,
+    "verde2": 36.4,
+    "amarelo1": 3.2,
+    "amarelo2": 3.2,
+    "ciclo": 95.4,
+    "defasagem": 23.0
+   }
+  },
+  {
+   "periodo": "0400-0415",
+   "sentido": "sul",
+   "de": "12th",
+   "para": "11th",
+   "distancia": 140.8,
+   "carros": 166,
+   "pararamNo1": 42,
+   "paramDeNovo": 38,
+   "fila": {
+    "mediana": 1.5,
+    "p90": 2.0,
+    "n": 20
+   },
+   "fluxoPorFaixa": 306.9,
+   "entraram": 8,
+   "sairam": 21,
+   "passaramOsDois": 166,
+   "duracao": 1032.4,
+   "tempos": {
+    "verde1": 61.4,
+    "verde2": 41.4,
+    "amarelo1": 3.2,
+    "amarelo2": 3.2,
+    "ciclo": 100.25,
+    "defasagem": 41.15
+   }
+  }
+ ],
+ "folgas": [
+  {
+   "cruzamento": "10th",
+   "sentido": "norte",
+   "periodo": "0400-0415",
+   "mediana": 5.3,
+   "q1": 4.6,
+   "q3": 5.6,
+   "n": 14
+  },
+  {
+   "cruzamento": "10th",
+   "sentido": "norte",
+   "periodo": "1245-0100",
+   "mediana": 1.25,
+   "q1": 0.67,
+   "q3": 53.2,
+   "n": 20
+  },
+  {
+   "cruzamento": "10th",
+   "sentido": "sul",
+   "periodo": "0400-0415",
+   "mediana": 3.2,
+   "q1": 2.4,
+   "q3": 4.7,
+   "n": 21
+  },
+  {
+   "cruzamento": "10th",
+   "sentido": "sul",
+   "periodo": "1245-0100",
+   "mediana": 2.45,
+   "q1": 1.25,
+   "q3": 16.1,
+   "n": 20
+  },
+  {
+   "cruzamento": "11th",
+   "sentido": "norte",
+   "periodo": "0400-0415",
+   "mediana": 4.5,
+   "q1": 1.8,
+   "q3": 6.05,
+   "n": 11
+  },
+  {
+   "cruzamento": "11th",
+   "sentido": "norte",
+   "periodo": "1245-0100",
+   "mediana": 1.9,
+   "q1": 0.85,
+   "q3": 2.78,
+   "n": 18
+  },
+  {
+   "cruzamento": "11th",
+   "sentido": "sul",
+   "periodo": "0400-0415",
+   "mediana": 1.8,
+   "q1": 0.9,
+   "q3": 2.6,
+   "n": 21
+  },
+  {
+   "cruzamento": "11th",
+   "sentido": "sul",
+   "periodo": "1245-0100",
+   "mediana": 3.5,
+   "q1": 2.5,
+   "q3": 4.2,
+   "n": 7
+  },
+  {
+   "cruzamento": "12th",
+   "sentido": "norte",
+   "periodo": "0400-0415",
+   "mediana": 1.5,
+   "q1": 1.15,
+   "q3": 2.15,
+   "n": 15
+  },
+  {
+   "cruzamento": "12th",
+   "sentido": "norte",
+   "periodo": "1245-0100",
+   "mediana": 1.3,
+   "q1": 0.53,
+   "q3": 3.5,
+   "n": 20
+  },
+  {
+   "cruzamento": "12th",
+   "sentido": "sul",
+   "periodo": "0400-0415",
+   "mediana": 2.6,
+   "q1": 1.55,
+   "q3": 3.95,
+   "n": 12
+  },
+  {
+   "cruzamento": "12th",
+   "sentido": "sul",
+   "periodo": "1245-0100",
+   "mediana": 3.5,
+   "q1": 2.7,
+   "q3": 82.0,
+   "n": 5
+  },
+  {
+   "cruzamento": "14th",
+   "sentido": "norte",
+   "periodo": "0400-0415",
+   "mediana": 3.4,
+   "q1": 2.6,
+   "q3": 4.78,
+   "n": 16
+  },
+  {
+   "cruzamento": "14th",
+   "sentido": "norte",
+   "periodo": "1245-0100",
+   "mediana": 2.95,
+   "q1": 1.05,
+   "q3": 3.98,
+   "n": 22
+  }
+ ]
+}

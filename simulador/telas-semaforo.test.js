@@ -70,9 +70,11 @@ function abrir(pagina, { largura = 1280, sorteio = null, custo = 0, busca = '' }
 
   // núcleo com custo de tempo por simulação, para medir o tamanho de cada lote
   const nucleo = { ...TF };
+  m.simulados = []; m.criados = []; // opções de cada simulação: para os testes dos controles
   for (const f of ['simularSemaforo', 'simularCruzamento']) {
-    nucleo[f] = (o) => { m.custos++; m.agora += custo; return TF[f](o); };
+    nucleo[f] = (o) => { m.custos++; m.agora += custo; m.simulados.push(o); return TF[f](o); };
   }
+  nucleo.criarSemaforo = (o) => { m.criados.push(o); return TF.criarSemaforo(o); };
   const matematica = Object.create(Math, { random: { value: () => (sorteio === null ? 0.5 : (sorteio - 1 + 0.5) / 100000) } });
 
   const quadro = (fn) => { m.quadros.push(fn); return m.quadros.length; };
@@ -415,4 +417,64 @@ test('cruzamento: o controle do avanço diz também quando é, contado do seu ve
   p.el('avanco').disparar('input');
   assert.equal(p.el('oAvancoVerde').textContent, 'junto com o seu verde');
   assert.match(ler('duas-vias.html'), /<label for="avanco">Passa a linha dele <output id="oAvanco" for="avanco">3,0 s<\/output> depois que o sinal dele fechou \(<span id="oAvancoVerde">1,0 s depois do seu verde<\/span>\)<\/label>/);
+});
+
+// ------------------------------------------------------------ No semáforo: controles da pesquisa (artigo vivo, Tarefa 7)
+const ultimo = (lista) => lista[lista.length - 1];
+const parDaRodada = (p) => p.criados.slice(-2); // [hoje, a outra faixa]
+
+test('semáforo: a chave das reações troca hoje e a outra faixa para as medidas em Fortaleza, e volta', () => {
+  const p = abrir('cruzamento.html');
+  assert.match(ler('cruzamento.html'), /role="group" aria-label="Reações dos motoristas"/);
+  for (const sim of parDaRodada(p)) assert.equal(sim.reacoes || 'ngsim', 'ngsim');
+  p.escolher('reacoes', 'fortaleza');
+  for (const sim of parDaRodada(p)) assert.equal(sim.reacoes, 'fortaleza');
+  p.calcular();
+  assert.ok(p.simulados.length > 0 && p.simulados.slice(-2).every((o) => o.reacoes === 'fortaleza'), 'as 200 filas também');
+  p.escolher('reacoes', 'ngsim');
+  for (const sim of parDaRodada(p)) assert.equal(sim.reacoes, 'ngsim');
+});
+
+test('semáforo: a chave "motos na fila" põe 30% de motos nas duas faixas', () => {
+  const p = abrir('cruzamento.html');
+  for (const sim of parDaRodada(p)) assert.equal(sim.fracaoMotos || 0, 0);
+  p.escolher('motos', '0.3');
+  for (const sim of parDaRodada(p)) assert.equal(sim.fracaoMotos, 0.3);
+  p.calcular();
+  assert.ok(p.simulados.slice(-2).every((o) => o.fracaoMotos === 0.3), 'as 200 filas também');
+  p.escolher('motos', '0');
+  for (const sim of parDaRodada(p)) assert.equal(sim.fracaoMotos, 0);
+});
+
+test('semáforo: "Autônomos sem conexão" é um cenário: metade autônomos, sem aviso nem conexão', () => {
+  const p = abrir('cruzamento.html');
+  p.escolher('cenario', 'autonomo');
+  const [hoje, outra] = parDaRodada(p);
+  assert.equal(hoje.fracaoAutonomos || 0, 0);
+  assert.equal(outra.fracaoAutonomos, 0.5);
+  assert.equal(outra.fracaoAviso, 0);
+  assert.equal(outra.fracaoConectados, 0);
+  assert.equal(p.el('nomeOutra').firstChild.textContent, 'Autônomos sem conexão');
+  p.calcular();
+  assert.equal(ultimo(p.simulados).fracaoAutonomos, 0.5);
+  // os outros cenários continuam sem autônomos
+  p.escolher('cenario', 'metade');
+  assert.equal(ultimo(p.criados).fracaoAutonomos || 0, 0);
+});
+
+test('semáforo: motos e autônomos aparecem na cena e na legenda', () => {
+  const h = ler('cruzamento.html');
+  assert.match(h, /<li>[\s\S]{0,400}Moto<\/li>/);
+  assert.match(h, /<li>[\s\S]{0,400}Autônomo sem conexão<\/li>/);
+  const p = abrir('cruzamento.html');
+  p.escolher('motos', '0.3');
+  p.escolher('cenario', 'autonomo');
+  let curtos = 0, marcas = 0;
+  p.passar(0.1, (desenho) => {
+    // a moto desenha uma carroceria mais estreita; o autônomo, o anel de sensor
+    curtos += desenho.filter((d) => d.op === 'ellipse').length;
+    marcas += desenho.filter((d) => d.op === 'arc' && d.traco === '#E9EAEA').length;
+  });
+  assert.ok(curtos > 0, 'motos desenhadas');
+  assert.ok(marcas > 0, 'autônomos marcados');
 });

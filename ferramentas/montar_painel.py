@@ -227,8 +227,8 @@ if(D.horas){
 }
 
 {
-  const sec=secao('A onda de freada anda para trás a 22 km/h e cada motorista leva cerca de 1 segundo para reagir','Medido em 982 carros reais na rodovia I-80, na Califórnia (NGSIM, 2005), com 708.586 pontos de trajetória.','RUA REAL');
-  sec.append(tabela(['O que','Medido'],[['Velocidade da onda de freada, para trás (mediana)','22 km/h'],['Tempo até o de trás começar a frear (mediana; metade entre 0,3 e 2,0 s)','1,0 s'],['Carros que chegaram quase a parar','394 de 982 (40%)']],[0,1]));
+  const sec=secao('A onda de freada anda para trás a 22 km/h e cada motorista leva cerca de 1 segundo para reagir','Medido em 1111 carros reais na rodovia I-80, na Califórnia (NGSIM, 2005), com 719.832 pontos de trajetória.','RUA REAL');
+  sec.append(tabela(['O que','Medido'],[['Velocidade da onda de freada, para trás (mediana)','22 km/h'],['Tempo até o de trás começar a frear (mediana; metade entre 0,3 e 2,0 s)','1,0 s'],['Carros que cruzaram o trecho filmado (cerca de 500 m; cada carro que o cruza é visto em 480 m) e quase pararam (velocidade suavizada em 1 s)','24,1% (período de 17 min) e 32,5% (período de 32 min)'],['A mesma conta sem suavizar, com todos os carros (o ruído da transcrição do vídeo infla)','398 de 1111 (36%)']],[0,1]));
 }
 
 if(D.semaforo){

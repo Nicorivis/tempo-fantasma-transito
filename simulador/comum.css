@@ -186,3 +186,167 @@ a { color: inherit; text-underline-offset: 3px; }
 .fila-toda canvas { display: block; width: 100%; background: var(--cartao); border: 1px solid var(--linha); border-radius: 6px; }
 .legenda-vel i { width: 12px; height: 12px; border-radius: 2px; display: inline-block; }
 code { font-family: var(--mono); font-size: .9em; }
+
+/* ===== Peças comuns do artigo vivo: menu.js, icones.js, graficos.js e glossario.js ===== */
+
+/* Séries dos gráficos: as cinco cores da paleta categórica da skill dataviz que não lembram um estado do sinal
+   (azul, laranja, verde-água, violeta, rosa), em ordem fixa, validadas sobre --cartao no claro e no escuro
+   (saída do validador e teste de distância de matiz em pecas.test.js). Igual a Graficos.PALETA.
+   Amarelo, verde e vermelho ficam de fora: são as cores de --ambar, --verde-sinal e --vermelho-sinal. */
+:root {
+  --serie-1: light-dark(#257de0, #338ced);
+  --serie-2: light-dark(#f47230, #e76624);
+  --serie-3: light-dark(#00b894, #00a888);
+  --serie-4: light-dark(#6a4ce2, #9887ef);
+  --serie-5: light-dark(#ee7fac, #e24d8b);
+}
+
+/* Cabeçalho e rodapé dos modelos de página */
+.cabecalho { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; max-width: 1180px; margin: 0 auto; padding: 10px 20px 0; }
+.cabecalho .nome-site { font-weight: 800; text-decoration: none; min-height: 44px; display: inline-flex; align-items: center; gap: 8px; }
+.cabecalho .menu { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; flex: 1 1 auto; }
+.rodape { max-width: 1180px; margin: 56px auto 0; padding: 20px 20px 40px; border-top: 1px solid var(--linha); color: var(--tinta-suave); font-size: .92rem; }
+.rodape a { font-weight: 600; color: var(--tinta); min-height: 44px; display: inline-flex; align-items: center; }
+.rodape .aviso { max-width: 80ch; padding-left: 12px; border-left: 4px solid var(--ambar); font-weight: 600; color: var(--tinta); }
+
+/* Menu único (menu.js). Tela larga: os quatro grupos à vista. Abaixo de 820 px: botão "Menu" que abre a lista. */
+.menu-botao { display: none; align-items: center; gap: 8px; }
+.menu-lista { display: flex; flex-wrap: wrap; gap: 4px 20px; }
+.menu-grupo { display: flex; flex-wrap: wrap; align-items: center; gap: 0 4px; }
+.menu-grupo-nome { font-size: .75rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--tinta-suave); margin-right: 2px; }
+.menu-grupo ul { display: flex; flex-wrap: wrap; gap: 2px; margin: 0; padding: 0; list-style: none; }
+.menu-lista a { text-decoration: none; font-weight: 600; padding: 10px; border-radius: 8px; min-height: 44px; display: inline-flex; align-items: center; color: var(--tinta-suave); }
+.menu-lista a:hover { color: var(--tinta); background: var(--cartao); }
+.menu-lista a[aria-current="page"] { color: var(--tinta); background: var(--cartao); box-shadow: inset 0 -3px 0 var(--ambar); }
+.junto .menu-botao, .junto .menu-lista { display: none; } /* dentro de tudo.html o menu de lá já basta */
+@media (max-width: 819.98px) {
+  .menu-botao { display: inline-flex; }
+  .menu-botao[aria-expanded="false"] + .menu-lista { display: none; }
+  .menu-lista { flex: 1 1 100%; flex-direction: column; gap: 10px; padding: 6px 0 12px; }
+  .menu-grupo { flex-direction: column; align-items: flex-start; }
+}
+
+/* Resumo "em 3 linhas" no topo: o que é, o que mostra, o que ainda não sabemos */
+.em-tres-linhas { display: grid; gap: 6px; max-width: 70ch; margin: 0 0 22px; padding: 14px 18px; list-style: none; background: var(--cartao); border: 1px solid var(--linha); border-left: 4px solid var(--ambar); border-radius: 8px; }
+.em-tres-linhas > * { margin: 0; }
+.em-tres-linhas strong { font-weight: 700; }
+
+/* Cartão de resultado: número principal, marcação e link da fonte */
+.cartao-resultado { display: grid; gap: 6px; max-width: 46ch; padding: 16px 18px; background: var(--cartao); border: 1px solid var(--linha); border-radius: 10px; }
+.cartao-resultado .numero { font-size: clamp(2rem, 1.5rem + 2vw, 3rem); font-weight: 800; line-height: 1.05; }
+.cartao-resultado .numero small { font-size: 1rem; font-weight: 600; color: var(--tinta-suave); margin-left: 4px; }
+.cartao-resultado .marcacao { font-size: .8rem; font-weight: 700; letter-spacing: .03em; color: var(--tinta-suave); }
+.cartao-resultado a { font-weight: 600; min-height: 44px; display: inline-flex; align-items: center; }
+.cartao-resultado > .selo-medido, .cartao-resultado > .selo-simulado { justify-self: start; }
+
+/* Selos: medido na rua e simulado, sempre com palavra, nunca só cor */
+.selo-medido, .selo-simulado, .selo-dado { display: inline-flex; align-items: center; gap: 6px; padding: 2px 9px; border: 1px solid currentColor; border-radius: 6px; font-size: .85rem; font-weight: 700; }
+.selo-medido { color: light-dark(#2C6B3C, #7FCB95); }
+.selo-simulado { color: var(--ambar-texto); }
+/* registro oficial ou modelo sobre medição de rua: nem medido na rua nem simulado (o tipo da evidência não sobe) */
+.selo-dado { color: var(--tinta-suave); }
+
+/* Ícones (icones.js): na cor e no tamanho do texto em volta */
+svg.icone { width: 1.25em; height: 1.25em; flex: none; vertical-align: -0.22em; }
+
+/* Gráficos (graficos.js). O texto usa as cores do texto; só as marcas usam as séries. */
+.grafico { max-width: 760px; margin: 20px 0; padding: 14px 16px; background: var(--cartao); border: 1px solid var(--linha); border-radius: 10px; }
+.grafico-svg { display: block; width: 100%; height: auto; font-family: var(--fonte); }
+.grafico-svg text { fill: var(--tinta); font-size: 13px; }
+.grafico-svg .g-titulo { font-size: 16px; font-weight: 700; }
+.grafico-svg .g-nome { stroke: var(--cartao); stroke-width: 4px; stroke-linejoin: round; paint-order: stroke; } /* nome legível sobre a grade */
+.grafico-svg .g-suave { fill: var(--tinta-suave); font-size: 12px; }
+.grafico-svg .g-aviso { fill: var(--tinta-suave); font-size: 12px; font-weight: 600; }
+.grafico-svg .g-grade { stroke: var(--linha); stroke-opacity: 1; stroke-width: 1; }
+.grafico-svg .g-eixo { stroke: var(--tinta-suave); stroke-opacity: .7; stroke-width: 1; }
+.grafico-svg .g-anel { stroke: var(--cartao); stroke-width: 4; paint-order: stroke; } /* anel de 2 px na cor do fundo */
+.g-marca-1 { fill: var(--serie-1); } .g-traco-1 { stroke: var(--serie-1); }
+.g-marca-2 { fill: var(--serie-2); } .g-traco-2 { stroke: var(--serie-2); }
+.g-marca-3 { fill: var(--serie-3); } .g-traco-3 { stroke: var(--serie-3); }
+.g-marca-4 { fill: var(--serie-4); } .g-traco-4 { stroke: var(--serie-4); }
+.g-marca-5 { fill: var(--serie-5); } .g-traco-5 { stroke: var(--serie-5); }
+.tabela-grafico { width: 100%; margin-top: 8px; border-collapse: collapse; font-size: .92rem; font-variant-numeric: tabular-nums; }
+.tabela-grafico caption { text-align: left; font-weight: 600; padding-bottom: 6px; }
+.tabela-grafico .tabela-nota, .tabela-grafico .tabela-aviso { display: block; font-weight: 400; font-size: .85rem; color: var(--tinta-suave); }
+.tabela-grafico th, .tabela-grafico td { text-align: left; padding: 6px 10px 6px 0; border-bottom: 1px solid var(--linha); vertical-align: baseline; }
+.tabela-grafico thead th { font-weight: 600; color: var(--tinta-suave); font-size: .85rem; }
+.tabela-grafico td.n, .tabela-grafico td.p { text-align: right; white-space: nowrap; }
+@media (forced-colors: active) {
+  .grafico-svg [class*="g-marca-"] { fill: CanvasText; }
+  .grafico-svg [class*="g-traco-"] { stroke: CanvasText; }
+}
+
+/* Glossário (glossario.js): o termo vira botão; a definição abre logo abaixo */
+dfn { font-style: normal; }
+/* Alvo de toque de 44 px sem abrir a linha: a margem negativa devolve a altura extra, e a linha do texto fica igual. */
+button.termo { font: inherit; min-height: 44px; margin: -12px 0; vertical-align: baseline; padding: 0 2px; border: 0; border-radius: 4px; background: none; color: inherit; text-decoration: underline dotted; text-underline-offset: 3px; cursor: help; }
+button.termo[aria-expanded="true"] { background: var(--cartao); }
+.termo-definicao { display: block; max-width: 60ch; margin: 6px 0 10px; padding: 10px 12px; background: var(--cartao); border: 1px solid var(--linha); border-left: 4px solid var(--violeta); border-radius: 8px; font-size: .95rem; }
+.termo-definicao[hidden] { display: none; }
+.termo-definicao:focus-visible, .termo-definicao:focus { outline: 3px solid var(--foco); outline-offset: 2px; }
+.termo-fechar { margin-left: 8px; }
+
+/* Modelo de página das cenas (modelo-cena.js) */
+.cabecalho .topo { flex: 1 1 100%; max-width: none; margin: 0; padding: 0; } /* sem JS, o menu de links continua no cabeçalho */
+.junto .cabecalho { display: none; } /* dentro de tudo.html, o menu de lá já basta */
+.icone-lugar { display: inline-flex; align-items: center; margin-right: 6px; vertical-align: -0.2em; }
+.icone-lugar:empty { display: none; } /* sem icones.js, nada ocupa lugar */
+.resultado-cena { margin-top: 40px; }
+.resultado-grade { display: grid; grid-template-columns: minmax(0, 46ch) minmax(0, 1fr); gap: 20px 28px; align-items: start; }
+.resultado-grade > * { min-width: 0; }
+.cartao-resultado h3 { margin: 0; font-size: 1rem; }
+.cartao-resultado p { margin: 0; }
+.cartao-resultado .aviso-cartao { font-size: .85rem; color: var(--tinta-suave); }
+.resultado-grade .grafico { margin: 0; max-width: none; }
+.grafico figcaption { margin-top: 10px; }
+@media (max-width: 900px) { .resultado-grade { grid-template-columns: minmax(0, 1fr); } }
+
+/* ===== O artigo vivo (artigo.html) =====
+   Uma coluna de leitura, como um texto longo. A capa é a fila parada no vermelho; o resto fica quieto.
+   Cada parte do artigo corre ao lado de uma faixa tracejada, como a marca da pista: o fio da leitura. */
+.artigo-texto { max-width: 880px; }
+.artigo-texto > section { scroll-margin-top: 16px; }
+.artigo-parte { margin: 0 0 64px; padding-left: 22px; border-left: 2px dashed color-mix(in srgb, var(--ambar) 55%, transparent); }
+.artigo-parte > p, .artigo-parte > ul, .artigo-parte > ol { max-width: 68ch; }
+.artigo-parte h2 { font-size: clamp(1.4rem, 1.1rem + 1.2vw, 1.95rem); line-height: 1.18; max-width: 30ch; margin: 0 0 16px; letter-spacing: -0.005em; }
+.artigo .abertura-artigo h1 { max-width: 20ch; }
+.artigo-parte li { margin-bottom: 10px; }
+.artigo-parte .marca { display: inline-block; padding: 0 6px; border: 1px solid var(--linha); border-radius: 5px; font-weight: 700; color: var(--tinta-suave); }
+.capa-fila { margin: 8px 0 12px; }
+.capa-fila svg { display: block; width: 100%; height: auto; border-radius: 10px; }
+.pular a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px; border-radius: 10px; background: var(--ambar); color: #1C2226; font-weight: 800; text-decoration: none; }
+.mini-cena { margin: 18px 0 20px; }
+.mini-cena canvas { display: block; width: 100%; height: clamp(170px, 34vw, 260px); border-radius: 10px; background: var(--asfalto); }
+.mini-cena canvas.tira { height: clamp(140px, 26vw, 200px); margin-top: 8px; } /* diagrama espaço-tempo, logo abaixo do anel */
+.mini-controles { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-top: 10px; }
+.mini-controles button.principal { min-width: 160px; }
+.mini-estado { margin: 0; font-weight: 600; }
+/* Vazia, some só da vista: a região viva (aria-live) fica na árvore de acessibilidade, para o leitor anunciar o fim da cena */
+.mini-estado:empty { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.mini-cena figcaption, .grafico figcaption { color: var(--tinta-suave); font-size: .95rem; max-width: 68ch; }
+.mini-cena figcaption { margin-top: 8px; }
+.aviso-figura { margin: 10px 0 0; padding-left: 10px; border-left: 4px solid var(--ambar); font-size: .88rem; font-weight: 600; max-width: 68ch; }
+.artigo-parte > .aviso-figura { margin-top: 16px; }
+.artigo-parte .cartao-resultado { margin: 4px 0 20px; }
+.artigo-parte .cartao-resultado .numero .marca { font-size: .78rem; vertical-align: middle; letter-spacing: 0; }
+.artigo-parte .grafico { max-width: none; }
+.degraus { list-style: none; margin: 14px 0 18px; padding: 0; display: grid; gap: 12px; }
+.degraus li { margin: 0; background: var(--cartao); border: 1px solid var(--linha); border-left: 6px solid var(--violeta); border-radius: 8px; padding: 14px 16px; }
+.degraus li:nth-child(2) { border-left-color: var(--ciano); }
+.degraus li:nth-child(3) { border-left-color: var(--verde-sinal); }
+.degraus b { display: block; font-size: 1.05rem; }
+.contato a { font-weight: 700; min-height: 44px; display: inline-flex; align-items: center; }
+.cartoes-cenas { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; }
+.artigo-parte .cartoes-cenas li { margin: 0; }
+.cartoes-cenas a { display: grid; gap: 4px; height: 100%; min-height: 44px; padding: 14px 16px; background: var(--cartao); border: 1px solid var(--linha); border-radius: 10px; text-decoration: none; }
+.cartoes-cenas a:hover { border-color: var(--tinta-suave); }
+.cartoes-cenas strong { font-size: 1.08rem; }
+.cartoes-cenas span:not(.icone-lugar) { color: var(--tinta-suave); font-size: .95rem; }
+@media (max-width: 600px) {
+  .artigo-parte { padding-left: 0; border-left: 0; margin-bottom: 52px; }
+}
+
+/* Quem pede menos movimento: nada desliza nem pisca */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+}

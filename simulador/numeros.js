@@ -2,10 +2,10 @@
 (function (raiz) {
   'use strict';
   var PARTES = [25, 50, 75, 100], COR = { aviso: 'var(--aviso)', conectados: 'var(--conec)' }, NOME = { aviso: 'Aviso', conectados: 'Conectados' };
-  var PADRAO = { semaforo: 'v30', cruzamento: 'vg2', corredor: 'ondaVerde', estrada: 'v11', avenida: 'q600' };
+  var PADRAO = { semaforo: 'v30', cruzamento: 'vg2', corredor: 'ondaVerde', estrada: 'muitoPesado', avenida: 'q600' };
   var ONDE = {
     semaforo: 'No semáforo', cruzamento: 'No cruzamento, com alguém avançando o vermelho', corredor: 'Em três semáforos seguidos',
-    estrada: 'Na estrada, numa freada', avenida: 'Na avenida do dia a dia'
+    estrada: 'Na estrada, com trânsito denso', avenida: 'Na avenida do dia a dia'
   };
   // [por que muda, quando não adianta]
   var TEXTO = {
@@ -22,8 +22,8 @@
       'Com os sinais desencontrados, o carro para no seguinte com ou sem ajuda: as paradas não mudam.'
     ],
     estrada: [
-      'Numa freada, cada motorista freia um pouco mais que o da frente, até alguém parar de vez. Saber da freada antes deixa frear cedo e de leve, e a onda morre no caminho.',
-      'Com poucos avisados, a onda passa por quem não sabe e continua. Hoje e com o aviso, parte dos motoristas do modelo reage tarde demais, e só não bate porque o modelo segura o carro. Os valores desses dois casos dependem disso.'
+      'Com muitos carros perto uns dos outros, cada motorista erra um pouco a distância e demora um pouco para reagir. Uma freada pequena passa para trás maior do que veio, até alguém quase parar, sem nada na pista. O carro conectado sabe na hora o que os carros da frente fazem e não erra a estimativa: a freada morre nele.',
+      'O aviso no celular toca quando a velocidade cai à frente, como os alertas de fim de fila de verdade, e só cerca de 1 em 5 motoristas avisados reage (estimativa de um estudo com caminhões nos EUA). O aviso antigo, que esperava a freada forte de um carro, quase nunca disparava neste trânsito. O tamanho do ganho do aviso e dos conectados depende do modelo, e este é otimista com os conectados: na rua o carro conectado também erra.'
     ],
     avenida: [
       'Na avenida, a demora vem do sinal fechado, do ônibus parado na faixa e de andar atrás dos outros. A ajuda só mexe na largada e na distância entre os carros. Por isso o ganho, em proporção, é menor que num semáforo sozinho. O carro conectado do modelo também dirige sozinho, mais perto do da frente; escolha “conectado só com a informação” para ver o ganho sem essa automação.',
@@ -61,10 +61,11 @@
   function linha(celulas) { var tr = criar('tr'); celulas.forEach(function (c) { tr.appendChild(c); }); return tr; }
   function cab(texto, sub) { var th = criar('th', texto); th.scope = 'row'; if (sub) th.appendChild(criar('small', sub)); return th; }
   function unidade(m) { return m.unidade === 's' ? ' s' : ''; }
-  // Unidade de uma diferença: "−16,2 carros", não "−16,2 de 39". Espaço que não quebra: o número não fica longe da unidade.
-  function unidadeDif(m) { return '\u00a0' + (m.unidade === 'de 39' ? 'carros' : m.unidade); }
-  // Valor com a unidade escrita: "36,7 de 39", "14,4 carros", "138 s".
-  function valor(x, m, casas) { return num(x, casas === undefined ? m.casas : casas) + ' ' + m.unidade; }
+  // Unidade de uma diferença: "−16,2 carros", não "−16,2 de 39"; de uma porcentagem, "−34,7 pontos".
+  // Espaço que não quebra: o número não fica longe da unidade.
+  function unidadeDif(m) { return '\u00a0' + (m.unidade === 'de 39' ? 'carros' : m.unidade === '%' ? 'pontos' : m.unidade); }
+  // Valor com a unidade escrita: "36,7 de 39", "14,4 carros", "138 s", "34,7%".
+  function valor(x, m, casas) { return num(x, casas === undefined ? m.casas : casas) + (m.unidade === '%' ? '%' : ' ' + m.unidade); }
   // Uma casa decimal a mais quando a mudança sumiria no arredondamento.
   function casasDe(m, dif) { return Math.abs(dif) < 0.5 * Math.pow(10, -m.casas) ? m.casas + 1 : m.casas; }
   // Mais uma casa quando o "entre" sairia com as duas pontas iguais ("entre −1 e −1").
@@ -80,7 +81,9 @@
     if (hoje.p10 === hoje.p90) return '';
     return ' (em 8 de cada 10 dias, entre ' + num(hoje.p10, m.casas) + ' e ' + num(hoje.p90, m.casas) + unidade(m).replace(' ', '\u00a0') + ')';
   }
-  function frase(x, quem, m) {
+  // `rotulo`: uma ajuda cujo efeito ainda não foi medido nunca mostra o número (hoje nenhuma casa usa).
+  function frase(x, quem, m, rotulo) {
+    if (rotulo) return quem + ', ' + rotulo + '.';
     if (!x) return quem + ', a rua não dá conta.';
     if (!x.claro) return quem + ', não há diferença clara.';
     var cs = casasDoIntervalo(m, x), bom = melhorou(x, m);
@@ -88,15 +91,74 @@
       (bom ? ' e melhora em ' + x.melhorou + ' de cada 100 dias.' : ', para pior.');
   }
 
-  var T = { num: num, valor: valor, semConta: semConta, emDias: emDias, casasDoIntervalo: casasDoIntervalo, unidadeDif: unidadeDif, faixaDoDia: faixaDoDia, frase: frase };
+  // Fica como guarda, mesmo sem uso hoje: o gerador não grava mais `rotulos`, mas se uma ajuda voltar sem efeito
+  // medido, o rótulo dela aparece no lugar do número em todas as telas que chamam rotuloDe.
+  function rotuloDe(c, chave) { return (c.rotulos && c.rotulos[chave]) || null; }
+
+  // ---------------------------------------------------------------- todos os cenários de uma situação
+  // A mesma marcação das cenas (modelo-cena.js): conta do modelo; o tipo (simulação) fica no AVISO do gráfico.
+  var MARCACAO = 'ESTIMATIVA (conta do modelo)';
+  // Linhas da avenida que desligam um problema de cada vez (os mesmos nomes de avenida.html).
+  var NOME_SEM = {
+    semOnibus: 'Sem ônibus parando na faixa', semAmarelo: 'Sem a decisão de cada um no amarelo', semTrocas: 'Sem troca de faixa',
+    semLaterais: 'Sem ruas laterais', semDistraidos: 'Sem motoristas distraídos'
+  };
+  // Séries de Graficos.faixas: cada cenário gravado da situação, como diferença para hoje, com o intervalo de 95%.
+  // Ficam de fora, com o motivo: "hoje" (a base), o ACC de fábrica (fora das telas até o autor decidir a regra
+  // do motorista com ACC), Fortaleza fora de "ninguém distraído" (a medida de lá já inclui os distraídos) e o cenário
+  // sem média (a rua não dá conta). O ACC nem entra na lista "fora": a tela não fala dele.
+  // semBase: hoje não tem média nesta situação, então nenhum cenário tem diferença para mostrar.
+  function cenariosDaSituacao(R, cena, cond, medida) {
+    var c = R.cenas[cena], casas = c.condicoes[cond].casas, nomes = {}, series = [], fora = [];
+    var base = casas.hoje && casas.hoje[medida];
+    (R.ajudas || []).forEach(function (a) { nomes[a[0]] = a[1]; });
+    Object.keys(casas).forEach(function (a) {
+      if (a === 'hoje' || a === 'acc50') return;
+      var nome = nomes[a] || NOME_SEM[a] || a, q = casas[a] && casas[a][medida], rotulo = rotuloDe(c, a);
+      if (a === 'fortaleza' && cond !== 'd0') fora.push({ chave: a, nome: nome, motivo: 'aparece só na situação com ninguém distraído, porque a medida de Fortaleza já inclui quem estava distraído' });
+      else if (rotulo) fora.push({ chave: a, nome: nome, motivo: rotulo });
+      else if (!q || typeof q.dif !== 'number') {
+        var n = casas[a] && casas[a].saturou;
+        fora.push({ chave: a, nome: nome, motivo: n ? 'sem média: a rua não dá conta em ' + n + ' de ' + c.dias + ' dias' : 'sem média: sem ajuda, a rua trava, e não há base para comparar' });
+      }
+      else series.push({ chave: a, nome: nome, media: q.dif, ic: [q.de, q.ate], tipo: 'simulado', marcacao: MARCACAO });
+    });
+    return { series: series, fora: fora, semBase: !base };
+  }
+  // Faixa de ganho entre modelos (estrada): o ganho nunca aparece como um número só.
+  function faixaTexto(f) {
+    return 'Em modelos diferentes, o ganho dos carros conectados variou de ' + f.conectados[0] + ' a ' + f.conectados[1] + ' pontos, e o do aviso, de ' + f.aviso[0] + ' a ' + f.aviso[1] + ' pontos.' + (f.ressalvaAviso ? ' ' + f.ressalvaAviso : '');
+  }
+  function faixaCurta(f) { return 'em modelos diferentes, de ' + f.conectados[0] + ' a ' + f.conectados[1] + ' pontos a menos'; }
+  // A onda de freada só existe sem carros conectados: a tela mostra só a de hoje.
+  function linhaOnda(cond) {
+    var o = cond.casas.hoje.info && cond.casas.hoje.info.onda;
+    if (o === null || o === undefined) return '';
+    return 'Onda de freada, hoje: ' + num(o, 1) + ' km/h para trás' + (cond.rua && cond.rua.onda ? ' (na I-80: ' + num(cond.rua.onda, 1) + ' km/h)' : '') + '.';
+  }
+  // O mesmo número medido na rodovia real, quando há.
+  function linhaRua(cond, m) {
+    var r = cond.rua && cond.rua[m.chave];
+    if (r === null || r === undefined) return '';
+    return 'Na I-80 (EUA, 2005), ' + cond.rua.nome + ', velocidade suavizada em 1 s, só os carros que cruzam o trecho: ' + valor(r, m) + '.';
+  }
+
+  var T = {
+    num: num, valor: valor, semConta: semConta, emDias: emDias, casasDoIntervalo: casasDoIntervalo, unidadeDif: unidadeDif, faixaDoDia: faixaDoDia, frase: frase,
+    rotuloDe: rotuloDe, faixaTexto: faixaTexto, faixaCurta: faixaCurta, linhaOnda: linhaOnda, linhaRua: linhaRua,
+    MARCACAO: MARCACAO, cenariosDaSituacao: cenariosDaSituacao
+  };
   if (typeof module === 'object' && module.exports) { module.exports = T; return; }
   var R = raiz.NumerosTempoFantasma, $ = function (id) { return document.getElementById(id); };
 
   // ---------------------------------------------------------------- de relance
   // `q` é a casa inteira (todas as medidas); sem valor, a rua não deu conta em algum dia.
-  function celula(q, m, titulo, dias) {
-    var td = criar('td'), x = q[m.chave];
+  // `rotulo`: efeito ainda não medido, sem número. Casa ausente: essa parte de carros não foi simulada nesta cena.
+  function celula(q, m, titulo, dias, rotulo) {
+    var td = criar('td'), x = q && q[m.chave];
     td.setAttribute('data-titulo', titulo);
+    if (rotulo) { td.appendChild(criar('small', rotulo)); return td; }
+    if (!q) { td.appendChild(criar('small', 'não simulado')); return td; }
     if (!x) { td.appendChild(criar('small', semConta(q.saturou, dias))); return td; }
     td.appendChild(criar('b', valor(x.media, m)));
     if (x.dif !== undefined) td.appendChild(criar('small', x.claro ? sinal(x.dif, casasDe(m, x.dif)) + unidadeDif(m) + ', ' + (melhorou(x, m) ? 'melhor' : 'pior') : 'sem diferença clara'));
@@ -104,9 +166,11 @@
   }
   Object.keys(R.cenas).forEach(function (k) {
     var c = R.cenas[k], m = c.medidas[0], cond = c.condicoes[PADRAO[k]], q = cond.casas;
+    var con = celula(q.conectados50, m, 'Metade conectada', c.dias, rotuloDe(c, 'conectados50'));
+    if (c.faixaEntreModelos && c.faixaEntreModelos.medida === m.chave) con.appendChild(criar('small', faixaCurta(c.faixaEntreModelos)));
     $('relance').appendChild(linha([
       cab(ONDE[k], m.nome + '. ' + cond.nome + '.'), celula(q.hoje, m, 'Hoje', c.dias),
-      celula(q.aviso50, m, 'Aviso em metade', c.dias), celula(q.conectados50, m, 'Metade conectada', c.dias)
+      celula(q.aviso50, m, 'Aviso em metade', c.dias, rotuloDe(c, 'aviso50')), con
     ]));
   });
 
@@ -126,7 +190,8 @@
     pintar();
   }
   function casa(tipo, p) { var q = R.cenas[est.cena].condicoes[est.cond].casas; return p ? q[tipo + p] : q.hoje; }
-  function ponto(tipo, p) { return casa(tipo, p)[est.medida]; }
+  // Sem número quando a casa não foi simulada ou quando o efeito ainda não foi medido (rótulo).
+  function ponto(tipo, p) { var q = casa(tipo, p); return q && !rotuloDe(R.cenas[est.cena], p ? tipo + p : 'hoje') ? q[est.medida] : undefined; }
   function medida() { return R.cenas[est.cena].medidas.filter(function (m) { return m.chave === est.medida; })[0]; }
   function passoBonito(max) {
     var b = Math.pow(10, Math.floor(Math.log10(max / 4)));
@@ -137,6 +202,7 @@
     var hoje = ponto('aviso', 0);
     $('caixa').hidden = !hoje;
     $('legendaCurva').hidden = !hoje;
+    $('legendaAviso').hidden = !PARTES.some(function (p) { return ponto('aviso', p); });
     var s = $('curva'), m = medida(), W = Math.max(260, $('caixa').clientWidth - 20), estreito = W < 460;
     var H = estreito ? 260 : 330, e = { l: 48, r: estreito ? 16 : 108, t: 30, b: 48 };
     s.textContent = '';
@@ -157,6 +223,7 @@
     s.appendChild(svg('line', { x1: e.l, x2: W - e.r, y1: y(hoje.media), y2: y(hoje.media), stroke: 'var(--tinta-suave)', 'stroke-width': 1.5, 'stroke-dasharray': '4 5' }));
     var fim = [];
     ['aviso', 'conectados'].forEach(function (t) {
+      if (!PARTES.some(function (p) { return ponto(t, p); })) return; // nada medido para esta ajuda: sem linha
       var pts = [[0, hoje.media]];
       PARTES.forEach(function (p) {
         var q = ponto(t, p);
@@ -169,7 +236,7 @@
       fim.push({ t: t, y: y(pts[pts.length - 1][1]) });
     });
     if (!estreito) {
-      if (Math.abs(fim[0].y - fim[1].y) < 18) {
+      if (fim.length > 1 && Math.abs(fim[0].y - fim[1].y) < 18) {
         var alto = fim[0].y <= fim[1].y ? 0 : 1, meio = (fim[0].y + fim[1].y) / 2;
         fim[alto].y = meio - 9;
         fim[1 - alto].y = meio + 9;
@@ -192,8 +259,8 @@
     d.hidden = false;
     d.appendChild(criar('div', p ? p + '% dos carros com ajuda' : 'Hoje, sem ajuda'));
     (p ? ['aviso', 'conectados'] : ['aviso']).forEach(function (t) {
-      var q = ponto(t, p), l = criar('div');
-      l.appendChild(criar('b', q ? valor(q.media, m) : 'a rua não dá conta'));
+      var q = ponto(t, p), l = criar('div'), r = p ? rotuloDe(R.cenas[est.cena], t + p) : null;
+      l.appendChild(criar('b', q ? valor(q.media, m) : r || (casa(t, p) ? 'a rua não dá conta' : 'não simulado')));
       if (p) { var i = criar('i'); i.style.background = COR[t]; l.appendChild(i); l.appendChild(document.createTextNode(NOME[t])); }
       d.appendChild(l);
     });
@@ -205,20 +272,52 @@
   }
 
   function pintar() {
-    var c = R.cenas[est.cena], m = medida(), hoje = ponto('aviso', 0), faixa = hoje ? faixaDoDia(hoje, m) : '';
+    var c = R.cenas[est.cena], m = medida(), hoje = ponto('aviso', 0), faixa = hoje ? faixaDoDia(hoje, m) : '', cond = c.condicoes[est.cond];
+    var comFaixa = c.faixaEntreModelos && c.faixaEntreModelos.medida === m.chave;
     $('frase').textContent = !hoje ? 'Com tanto carro, ' + semConta(casa('aviso', 0).saturou, c.dias) + ' hoje: a espera para entrar só aumenta, e a média perde o sentido. Com aviso em metade dos carros, ' + emDias(casa('aviso', 50).saturou) + '. Com metade conectada, ' + emDias(casa('conectados', 50).saturou) + '.'
       : m.nome + ', hoje: ' + valor(hoje.media, m) + faixa + '. ' +
-        frase(ponto('aviso', 50), 'Com aviso em metade dos carros', m) + ' ' + frase(ponto('conectados', 50), 'Com metade conectada', m);
+        frase((casa('aviso', 50) || {})[est.medida], 'Com aviso em metade dos carros', m, rotuloDe(c, 'aviso50')) + ' ' +
+        frase((casa('conectados', 50) || {})[est.medida], 'Com metade conectada', m, rotuloDe(c, 'conectados50')) +
+        (comFaixa ? ' ' + faixaTexto(c.faixaEntreModelos) : '');
     $('porque').textContent = TEXTO[est.cena][0];
     $('naoAdianta').textContent = TEXTO[est.cena][1];
-    $('detalhe').textContent = c.detalhe + ' ' + c.dias + ' dias sorteados em cada ponto. A faixa clara em volta do ponto é o intervalo de 95%.';
+    // Estrada: onda de hoje e o número da I-80 ao lado; depois a nota de validade e o otimismo do modelo.
+    $('detalhe').textContent = [c.detalhe + ' ' + c.dias + ' dias sorteados em cada ponto. A faixa clara em volta do ponto é o intervalo de 95%.',
+      linhaRua(cond, m), linhaOnda(cond)].concat(c.notas || []).filter(Boolean).join(' ');
     var tb = $('tabela');
     tb.textContent = '';
     tb.appendChild(linha([cab('0% (hoje)'), celula(casa('aviso', 0), m, 'Aviso', c.dias), celula(casa('aviso', 0), m, 'Conectados', c.dias)]));
-    PARTES.forEach(function (p) { tb.appendChild(linha([cab(p + '%'), celula(casa('aviso', p), m, 'Aviso', c.dias), celula(casa('conectados', p), m, 'Conectados', c.dias)])); });
+    PARTES.forEach(function (p) {
+      if (!casa('aviso', p) && !casa('conectados', p)) return; // parte não simulada nesta cena
+      tb.appendChild(linha([cab(p + '%'), celula(casa('aviso', p), m, 'Aviso', c.dias, rotuloDe(c, 'aviso' + p)), celula(casa('conectados', p), m, 'Conectados', c.dias, rotuloDe(c, 'conectados' + p))]));
+    });
     $('tabelaToda').open = $('tabelaToda').open || !hoje;
     desenhar();
     focar(null);
+    desenharCenarios();
+  }
+
+  // Todos os cenários da situação escolhida, em faixas (graficos.js). Sem graficos.js ou sem o AVISO de nucleo.js,
+  // fica o texto escrito na página: gráfico simulado nunca sai sem o AVISO.
+  function desenharCenarios() {
+    var alvo = $('cenarios'), Gr = raiz.Graficos, TFm = raiz.TempoFantasma;
+    if (!alvo || !Gr || typeof Gr.faixas !== 'function' || !TFm || !TFm.AVISO) return;
+    try {
+      var c = R.cenas[est.cena], m = medida(), r = cenariosDaSituacao(R, est.cena, est.cond, est.medida);
+      $('cenariosFora').textContent = r.semBase ? 'Hoje, ' + semConta(c.condicoes[est.cond].casas.hoje.saturou, c.dias) + ': sem a média de hoje, não há diferença para mostrar.'
+        : r.fora.length ? 'Fora do gráfico: ' + r.fora.map(function (f) { return f.nome + ', ' + f.motivo; }).join('; ') + '.' : '';
+      if (!r.series.length) { alvo.textContent = 'Nesta situação, nenhum cenário tem média para comparar com hoje.'; return; }
+      var w = alvo.clientWidth;
+      var g = Gr.faixas(r.series, {
+        titulo: m.nome + ', diferença para hoje (' + c.condicoes[est.cond].nome + ')',
+        unidade: unidadeDif(m).trim(), melhor: m.melhor, casas: m.casas,
+        largura: w > 0 ? Math.max(280, Math.min(760, w)) : undefined
+      });
+      alvo.innerHTML = g.svg + '<div class="rolagem">' + g.tabela + '</div>'; // a tabela rola de lado no celular, a página não
+    } catch (e) {
+      alvo.textContent = 'O gráfico dos cenários não pôde ser desenhado. Os números da situação estão na tabela acima.';
+      if (raiz.console && raiz.console.warn) raiz.console.warn('Os números, gráfico de cenários:', e);
+    }
   }
 
   opcoes($('cena'), Object.keys(R.cenas).map(function (k) { return [k, ONDE[k]]; }), 'semaforo');
@@ -296,6 +395,6 @@
   var larguraAntes = $('caixa').clientWidth;
   new ResizeObserver(function () {
     var l = $('caixa').clientWidth;
-    if (l && est && l !== larguraAntes) { larguraAntes = l; desenhar(); focar(null); }
+    if (l && est && l !== larguraAntes) { larguraAntes = l; desenhar(); focar(null); desenharCenarios(); }
   }).observe($('caixa'));
 })(typeof self !== 'undefined' ? self : this);

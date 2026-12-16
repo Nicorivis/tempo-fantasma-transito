@@ -149,6 +149,29 @@
       kVelocidade: 0.9, // 1/s. Ganho da diferença de velocidade no CACC. ESCOLHA DO PROJETO.
       seguranca: { T: 0.5, s0: 1.0 } // IDM de proteção do CACC: nunca acelera mais que ele. ESCOLHA DO PROJETO.
     },
+    // Reações medidas em Fortaleza (opção reacoes: 'fortaleza'). Pedrosa, dissertação UFC, 2025, Tabela 2 (p. 21):
+    // Fontes et al. (2022), lognormal com média 1,9 s e desvio 0,9 s no 1º da fila e 1,5 s e 0,9 s nos seguintes
+    // (CONFIRMADO (texto) em Pedrosa; o original de Fontes não foi lido). Mediana e sigma saem da média e do desvio
+    // (INFERÊNCIA: conversão). Trocam só mediana/sigma do humano; a distração continua a mesma. docs/dados/reacoes-fortaleza.md.
+    reacaoFortaleza: {
+      mediana: 1.72, // s. 1,9 / raiz(1 + (0,9/1,9)²).
+      sigma: 0.45, // raiz(ln(1 + (0,9/1,9)²)).
+      medianaSeguidor: 1.29, // s. 1,5 / raiz(1 + (0,9/1,5)²).
+      sigmaSeguidor: 0.55 // raiz(ln(1 + (0,9/1,5)²)).
+    },
+    // Moto na fila (opção fracaoMotos). Fortaleza: uma moto à frente soma de 0,3 a 0,7 s ao tempo perdido
+    // (Torquato et al., Transportes 28(5), 2020, ANPET; notas 01 e 10, CONFIRMADO (texto), RUA REAL).
+    moto: {
+      comprimento: 2.2, // m. Moto urbana comum. ESCOLHA DO PROJETO.
+      atrasoExtra: [0.3, 0.7] // s. Uniforme, para o carro logo atrás da moto. Faixa de Torquato et al. 2020.
+    },
+    // Autônomo sem conexão (tipo 'autonomo', opção fracaoAutonomos): só sensor, sem rede. Robotáxis Waymo,
+    // Wang, Farah, Yu, Qiu e van Arem 2023 (TRR 2677(11)), Tabelas 4 e 5, médias; CONFIRMADO (texto), RUA REAL.
+    autonomo: {
+      reacaoVerde: 1.01, // s. 1º da fila, reação ao verde (Tabela 4, p. 331).
+      reacao: 1.82, // s. Reação ao carro da frente andar (Tabela 5, p. 332).
+      s0: 5.2 // m. Distância parado até o carro da frente (Tabela 5, p. 332).
+    },
     semaforo: {
       N: 20, // carros na fila. ESCOLHA DO PROJETO.
       verde: 30, // s. ESCOLHA DO PROJETO.
@@ -275,7 +298,10 @@
     ['Intervalo de tempo do CACC (Tc)', '0,7 s', 'PATH 2018: CACC baixa o intervalo de cerca de 1,4 s para cerca de 0,7 s (SIMULAÇÃO); Milanés e Shladover 2014: 0,6 s (RUA REAL, teste controlado); PATH 2009 oferece 0,6 a 1,1 s (nota 10)', 'ESCOLHA DO PROJETO dentro da faixa publicada'],
     ['Intervalo do automatizado sem rede', '1,0 s', 'o CACC do SUMO usa 1,0 s quando cai para ACC (nota 10)', 'CONFIRMADO (texto) na nota 10'],
     ['Aceleração máxima do conectado', 'igual à do humano (2,0 m/s²)', 'para o ganho vir só da reação e do intervalo; testado: nenhum conectado passa de 2,0 m/s²', 'ESCOLHA DO PROJETO'],
-    ['Lei do CACC', 'aceleração da cabeça do pelotão (com 0,2 s de atraso) + 0,45 1/s² x erro de distância + 0,9 1/s x diferença de velocidade; nunca acelera mais que um IDM de proteção (T 0,5 s, s0 1,0 m)', 'forma diferente da de Milanés e Shladover 2014 (kp 0,45 e kd 0,25 numa lei de velocidade; nota 10); os ganhos daqui não têm fonte', 'ESCOLHA DO PROJETO'],
+    ['Reações de Fortaleza (opção, desligada)', 'lognormal: 1º da fila mediana 1,72 s, sigma 0,45 (média 1,9 s, desvio 0,9 s); seguintes mediana 1,29 s, sigma 0,55 (média 1,5 s, desvio 0,9 s); troca só a reação do humano, a distração continua', 'Pedrosa, dissertação UFC, 2025, Tabela 2 (p. 21), citando Fontes et al. (2022), vídeos da prefeitura de Fortaleza (RUA REAL); o original de Fontes não foi lido (docs/dados/reacoes-fortaleza.md)', 'CONFIRMADO (texto) a média e o desvio; mediana e sigma são INFERÊNCIA (conversão)'],
+    ['Moto na fila (opção, desligada)', '2,2 m de comprimento; o carro logo atrás da moto ganha de 0,3 a 0,7 s a mais (uniforme) na reação; a moto não tem aviso nem conexão', 'Torquato et al., Transportes 28(5), 2020 (ANPET), Fortaleza: moto à frente soma de 0,3 a 0,7 s ao tempo perdido (notas 01 e 10; RUA REAL)', 'CONFIRMADO (texto) a faixa; o comprimento e a regra são ESCOLHA DO PROJETO'],
+    ['Autônomo sem conexão (opção, desligada)', 'só sensor, sem rede: reação ao verde 1,01 s; ao carro da frente 1,82 s; 5,2 m parado; anda como o automatizado sem rede (T 1,0 s)', 'Waymo Open Dataset: Wang, Farah, Yu, Qiu e van Arem 2023, Transportation Research Record 2677(11), Tabelas 4 e 5 (médias; RUA REAL)', 'CONFIRMADO (texto) as reações e os 5,2 m; o resto é ESCOLHA DO PROJETO'],
+    ['Lei do CACC','aceleração da cabeça do pelotão (com 0,2 s de atraso) + 0,45 1/s² x erro de distância + 0,9 1/s x diferença de velocidade; nunca acelera mais que um IDM de proteção (T 0,5 s, s0 1,0 m)', 'forma diferente da de Milanés e Shladover 2014 (kp 0,45 e kd 0,25 numa lei de velocidade; nota 10); os ganhos daqui não têm fonte', 'ESCOLHA DO PROJETO'],
     ['Anel: carros e tamanho', '22 carros, 230 m', 'Sugiyama et al. 2008 (nota 03; PISTA OU ANEL DE TESTE)', 'CONFIRMADO (texto) na nota 03'],
     ['Anel: v0', '50 km/h', 'igual ao urbano; em Sugiyama 2008, fora do aglomerado os carros andavam a cerca de 40 km/h (nota 03)', 'ESCOLHA DO PROJETO'],
     ['Anel: T, a, b, s0', '1,0 s; 2,0 m/s²; 1,5 m/s²; 1,5 m', 'T ajustado para o anel de Stern (21 carros, 260 m) dar velocidade média e desvio perto do teste A de 2018 (nota 03); b e T iguais ao "típico de estrada" do Flow (nota 10); a e s0 iguais ao urbano', 'ESCOLHA DO PROJETO (ajustado)'],
@@ -361,6 +387,14 @@
     var amostrarCada = opcoes.amostrarCada === undefined ? S.amostrarCada : opcoes.amostrarCada;
     var fracaoConectados = opcoes.fracaoConectados || 0;
     var fracaoAviso = opcoes.fracaoAviso || 0;
+    // Autônomo sem conexão (só sensor, reações da Waymo). Fração dos carros (as motos ficam de fora).
+    var fracaoAutonomos = opcoes.fracaoAutonomos || 0;
+    // Motos na fila: fração dos veículos. A moto é curta e o carro logo atrás dela demora mais para sair.
+    var fracaoMotos = opcoes.fracaoMotos || 0;
+    // De onde vêm as reações do humano: 'ngsim' (padrão, ajustadas com as medições da nota 01) ou 'fortaleza'.
+    var reacoes = opcoes.reacoes === undefined ? 'ngsim' : opcoes.reacoes;
+    if (reacoes !== 'ngsim' && reacoes !== 'fortaleza') throw new Error("reacoes precisa ser 'ngsim' ou 'fortaleza'");
+    var R = reacoes === 'fortaleza' ? P.reacaoFortaleza : P.reacao;
     var fracaoDistraidos = opcoes.fracaoDistraidos === undefined ? P.distracao.fracao : opcoes.fracaoDistraidos;
     // Lista de posições (0 = 1º da fila) forçadas como distraídas; as outras ficam atentas. Para testes e calibração.
     var forcados = Array.isArray(opcoes.distraidos) ? opcoes.distraidos : null;
@@ -386,14 +420,41 @@
     var pSemRede = mesclar(pHumano, { T: P.conectado.TSemRede, a: aCon });
     var pCabeca = mesclar(pHumano, { a: aCon }); // conectado na frente da fila, estrada livre
     var pSeguranca = mesclar(pHumano, { T: P.conectado.seguranca.T, s0: P.conectado.seguranca.s0, a: aCon });
+    // Autônomo sem conexão: anda como o automatizado sem rede, mas para mais longe do carro da frente (Waymo).
+    var pAutonomo = mesclar(pSemRede, { s0: P.autonomo.s0 });
 
     // Motorista de base: depende só da semente (mesmo carro, mesmo motorista em qualquer mistura).
     var gMot = criarAleatorio(subSemente(semente, 1));
     // Equipamento: outro fluxo. Ordem embaralhada fixa: os conectados de 25% estão entre os de 50%.
     var gTipo = criarAleatorio(subSemente(semente, 2));
 
-    var ordem = [];
     var i;
+    // Motos: fluxo próprio, só sorteado com motos ligadas (sem motos, os outros sorteios não mudam).
+    var ehMoto = new Array(N);
+    var atrasoMoto = new Array(N);
+    for (i = 0; i < N; i++) { ehMoto[i] = false; atrasoMoto[i] = 0; }
+    if (fracaoMotos > 0) {
+      var gMoto = criarAleatorio(subSemente(semente, 3));
+      var ordemMoto = [];
+      for (i = 0; i < N; i++) ordemMoto.push(i);
+      for (i = N - 1; i > 0; i--) {
+        var jm = Math.floor(gMoto.uniforme() * (i + 1));
+        var tm = ordemMoto[i];
+        ordemMoto[i] = ordemMoto[jm];
+        ordemMoto[jm] = tm;
+      }
+      var nMotos = Math.min(N, Math.round(fracaoMotos * N));
+      for (i = 0; i < nMotos; i++) ehMoto[ordemMoto[i]] = true;
+      // O carro logo atrás de uma moto ganha um atraso extra (Torquato et al. 2020). Moto atrás de moto, não.
+      var faixaMoto = P.moto.atrasoExtra;
+      for (i = 1; i < N; i++) {
+        var uMoto = gMoto.uniforme();
+        if (ehMoto[i - 1] && !ehMoto[i]) atrasoMoto[i] = faixaMoto[0] + (faixaMoto[1] - faixaMoto[0]) * uMoto;
+      }
+    }
+
+    // Equipamento só nos carros; a moto fica 'humano' (sem aviso nem conexão). Sem motos, igual a antes.
+    var ordem = [];
     for (i = 0; i < N; i++) ordem.push(i);
     for (i = N - 1; i > 0; i--) {
       var j = Math.floor(gTipo.uniforme() * (i + 1));
@@ -401,18 +462,27 @@
       ordem[i] = ordem[j];
       ordem[j] = tmp;
     }
-    var nCon = Math.round(fracaoConectados * N);
-    var nAviso = Math.round(fracaoAviso * (N - nCon));
+    var ordemCarros = ordem.filter(function (q) { return !ehMoto[q]; });
+    var nCarros = ordemCarros.length;
+    var nCon = Math.round(fracaoConectados * nCarros);
+    var nAviso = Math.round(fracaoAviso * (nCarros - nCon));
+    var nAuto = Math.min(nCarros - nCon - nAviso, Math.round(fracaoAutonomos * nCarros));
     var tipos = new Array(N);
-    for (i = 0; i < N; i++) {
-      tipos[ordem[i]] = i < nCon ? 'conectado' : i < nCon + nAviso ? 'aviso' : 'humano';
+    for (i = 0; i < N; i++) tipos[i] = 'humano';
+    for (i = 0; i < nCarros; i++) {
+      tipos[ordemCarros[i]] = i < nCon ? 'conectado' : i < nCon + nAviso ? 'aviso' : i < nCon + nAviso + nAuto ? 'autonomo' : 'humano';
     }
-    if (primeiroSemAjuda && N > 0) tipos[0] = 'humano';
+    // O autônomo já vê o verde sozinho; a regra só tira a ajuda (aviso ou rede) do 1º da fila.
+    if (primeiroSemAjuda && N > 0 && tipos[0] !== 'autonomo') tipos[0] = 'humano';
 
+    var comprimentos = [];
+    for (i = 0; i < N; i++) comprimentos.push(ehMoto[i] ? P.moto.comprimento : L);
     var xParado = [];
+    var desvio = 0; // quanto a fila encurta (motos) ou alonga (autônomos parados mais longe); 0 sem eles
     for (i = 0; i < N; i++) {
-      var xp = posicoes && typeof posicoes[i] === 'number' ? posicoes[i] : -s0 - i * (L + s0);
-      if (i > 0) xp = Math.min(xp, xParado[i - 1] - L - 0.5); // nunca encosta no da frente
+      if (i > 0) desvio += (L - comprimentos[i - 1]) - (tipos[i] === 'autonomo' ? P.autonomo.s0 - s0 : 0);
+      var xp = posicoes && typeof posicoes[i] === 'number' ? posicoes[i] : -s0 - i * (L + s0) + desvio;
+      if (i > 0) xp = Math.min(xp, xParado[i - 1] - comprimentos[i - 1] - 0.5); // nunca encosta no da frente
       xParado.push(xp);
     }
 
@@ -424,8 +494,8 @@
       var tipo = tipos[i];
       var distraido = forcados ? forcados.indexOf(i) >= 0 : uDistraido < fracaoDistraidos;
       // Mesmo z para o mesmo motorista: quem é lento no verde também é lento para seguir.
-      var fatorVerde = Math.exp(P.reacao.sigma * zReacao);
-      var fatorSeguidor = Math.exp(P.reacao.sigmaSeguidor * zReacao);
+      var fatorVerde = Math.exp(R.sigma * zReacao);
+      var fatorSeguidor = Math.exp(R.sigmaSeguidor * zReacao);
       // Distraído (por exemplo, no celular no vermelho): só volta a olhar a rua em `olhaEm`, contado do verde.
       // Se o carro da frente andar antes disso, ele só percebe em `olhaEm`. Se andar depois, não perde nada.
       // Por isso a distração pesa no começo da fila e quase não muda o headway de saturação (nota 01: Dammam 2021).
@@ -433,20 +503,24 @@
       var reacao; // reação ao carro da frente
       var reacaoVerde; // reação ao verde (só vale para o primeiro da fila)
       if (tipo === 'humano') {
-        reacaoVerde = P.reacao.mediana * fatorVerde;
-        reacao = P.reacao.medianaSeguidor * fatorSeguidor;
+        reacaoVerde = R.mediana * fatorVerde;
+        reacao = R.medianaSeguidor * fatorSeguidor;
       } else if (tipo === 'aviso') {
         // O app avisa o verde e o movimento da frente; o motorista não perde tempo distraído (HIPÓTESE).
         // Para seguir, a reação é a do humano atento (o app não enxerga melhor que o olho).
         reacaoVerde = P.aviso.medianaReacao * fatorVerde;
-        reacao = P.reacao.medianaSeguidor * fatorSeguidor;
+        reacao = R.medianaSeguidor * fatorSeguidor;
         if (atrasoAviso !== null) {
           // Aviso que chega tarde: vale o que vier primeiro. O motorista pode ver o verde sozinho, como hoje,
           // ou reagir ao aviso. O distraído volta a olhar a rua quando o aviso toca (HIPÓTESE).
           var olhaSozinho = distraido ? P.distracao.mediana * Math.exp(P.distracao.sigma * zDistracao) : 0;
           olhaEm = Math.min(olhaSozinho, atrasoAviso);
-          reacaoVerde = Math.min(olhaSozinho + P.reacao.mediana * fatorVerde, atrasoAviso + reacaoVerde) - olhaEm;
+          reacaoVerde = Math.min(olhaSozinho + R.mediana * fatorVerde, atrasoAviso + reacaoVerde) - olhaEm;
         }
+      } else if (tipo === 'autonomo') {
+        // Autônomo sem conexão: só sensor, com as reações medidas nos robotáxis da Waymo (sem sorteio).
+        reacaoVerde = P.autonomo.reacaoVerde;
+        reacao = P.autonomo.reacao;
       } else {
         reacaoVerde = P.conectado.latencia;
         reacao = P.conectado.reacaoMaquina;
@@ -454,6 +528,9 @@
       carros.push({
         indice: i,
         tipo: tipo,
+        veiculo: ehMoto[i] ? 'moto' : 'carro',
+        comprimento: comprimentos[i],
+        atrasoMoto: atrasoMoto[i], // s a mais para sair, se for um carro logo atrás de uma moto
         zReacao: zReacao,
         distraido: tipo === 'humano' && distraido,
         olhaEm: olhaEm,
@@ -463,7 +540,7 @@
         x0: xParado[i],
         v: 0,
         a: 0,
-        // modo: 'espera' (parado, freio pisado), 'idm', 'semRede' (automatizado sem rede), 'cacc'
+        // modo: 'espera' (parado, freio pisado), 'idm', 'semRede' (automatizado sem rede), 'cacc', 'autonomo'
         modo: 'espera',
         tArranque: null, // instante programado para soltar o freio
         inicio: null, // instante em que começou a andar (velocidade passou de 0,01 m/s)
@@ -485,7 +562,7 @@
       }
     }
     if (carros[0].tipo !== 'conectado') carros[0].tArranque = carros[0].olhaEm + carros[0].reacaoVerde; // humano ou aviso vê o verde
-    if (esperaMinimaPrimeiro > 0 && carros[0].tipo !== 'humano') carros[0].tArranque = Math.max(carros[0].tArranque, esperaMinimaPrimeiro);
+    if (esperaMinimaPrimeiro > 0 && (carros[0].tipo === 'conectado' || carros[0].tipo === 'aviso')) carros[0].tArranque = Math.max(carros[0].tArranque, esperaMinimaPrimeiro);
 
     // Histórico do comando de aceleração das cabeças, para a antecipação com latência.
     var passosLatencia = Math.max(0, Math.round(P.conectado.latencia / dt));
@@ -525,10 +602,10 @@
         var frente = carros[idx - 1];
         if (!frente) continue;
         var andou = frente.x - frente.x0;
-        if (c.tipo === 'conectado') {
+        if (c.tipo === 'conectado' || c.tipo === 'autonomo') {
           if (frente.v > P.conectado.sensorVelocidade || andou > 0.05) c.tArranque = t + c.reacao;
         } else if (andou > P.percepcao.deslocamento || frente.v > P.percepcao.velocidade) {
-          c.tArranque = Math.max(t, c.olhaEm) + c.reacao;
+          c.tArranque = Math.max(t, c.olhaEm) + c.reacao + c.atrasoMoto;
         }
       }
 
@@ -537,6 +614,7 @@
         var cc = carros[idx];
         if (cc.modo === 'espera' && cc.tArranque !== null && t >= cc.tArranque - 1e-9) {
           if (cc.tipo === 'conectado') cc.modo = idx === 0 ? 'cabecaLivre' : 'semRede';
+          else if (cc.tipo === 'autonomo') cc.modo = 'autonomo';
           else cc.modo = 'idm';
         }
       }
@@ -546,7 +624,7 @@
         var car = carros[idx];
         var lider = carros[idx - 1];
         if (!lider && ruaCheia) lider = { x: ruaCheia.espaco + ruaCheia.velocidade * t + L, v: ruaCheia.velocidade };
-        var s = lider ? lider.x - L - car.x : Infinity;
+        var s = lider ? lider.x - (lider.comprimento || L) - car.x : Infinity;
         var vL = lider ? lider.v : null;
         var a = 0;
         if (car.modo === 'espera') {
@@ -557,6 +635,8 @@
           a = aceleracaoIDM(car.v, vL, s, pCabeca);
         } else if (car.modo === 'semRede') {
           a = aceleracaoIDM(car.v, vL, s, pSemRede);
+        } else if (car.modo === 'autonomo') {
+          a = aceleracaoIDM(car.v, vL, s, pAutonomo);
         } else if (car.modo === 'cacc') {
           var antecipa = comandoAtrasado(car.cabeca);
           var erro = s - (s0 + P.conectado.Tc * car.v);
@@ -599,6 +679,7 @@
       var lista = carros.map(function (c) {
         return {
           tipo: c.tipo,
+          veiculo: c.veiculo,
           distraido: c.distraido,
           olhaEm: c.distraido ? arred(c.olhaEm, 3) : null,
           zReacao: c.zReacao,
@@ -621,6 +702,9 @@
         semente: semente,
         fracaoConectados: fracaoConectados,
         fracaoAviso: fracaoAviso,
+        fracaoAutonomos: fracaoAutonomos,
+        fracaoMotos: fracaoMotos,
+        reacoes: reacoes,
         atrasoAviso: atrasoAviso,
         fracaoDistraidos: fracaoDistraidos,
         verde: verde,

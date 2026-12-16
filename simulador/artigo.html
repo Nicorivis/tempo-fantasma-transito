@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>O sinal abriu e a fila não andou: o tempo fantasma do trânsito</title>
+<meta name="description" content="Um artigo com cenas que rodam no navegador: por que a fila demora a sair do semáforo, por que a estrada trava sozinha, o que foi medido na rua e o que a simulação mostra.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<link rel="stylesheet" href="comum.css">
+</head>
+<body class="artigo">
+<header class="cabecalho">
+<a class="nome-site" href="artigo.html"><span class="icone-lugar" data-icone="semaforo" aria-hidden="true"></span>Tempo fantasma</a>
+<nav class="topo" aria-label="Páginas do projeto">
+  <a href="tudo.html#semaforo">Experimentar</a>
+  <a href="artigo.html" aria-current="page">O artigo</a>
+  <a href="numeros.html">Os números</a>
+  <a href="causas.html">O que trava</a>
+  <a href="cruzamento.html">No semáforo</a>
+  <a href="pico.html">No pico</a>
+  <a href="duas-vias.html">No cruzamento</a>
+  <a href="ramos.html">Muitos ramos</a>
+  <a href="rotatoria.html">Na rotatória</a>
+  <a href="avenida.html">Na avenida</a>
+  <a href="fila-dupla.html">Fila dupla</a>
+  <a href="estrada.html">Na estrada</a>
+  <a href="gargalo.html">No gargalo</a>
+  <a href="corredor.html">No corredor</a>
+  <a href="sinal-ajusta.html">Semáforo que se ajusta</a>
+  <a href="cronometro.html">Cronômetro de campo</a>
+  <a href="camera.html">Câmera real</a>
+  <a href="index.html">Versão técnica</a>
+  <a href="mapa.html">Mapa</a>
+  <a href="fontes.html">Fontes</a>
+</nav>
+</header>
+<main class="pagina artigo-texto">
+
+<section id="abertura" class="artigo-parte abertura-artigo" aria-labelledby="t-abertura">
+  <h1 id="t-abertura">O sinal abriu e a fila não andou: o tempo fantasma do trânsito</h1>
+  <figure class="capa-fila">
+    <svg viewBox="0 0 800 150" role="img" aria-labelledby="capa-titulo">
+      <title id="capa-titulo">Desenho de uma fila de carros parada no sinal vermelho, antes de o sinal abrir.</title>
+      <rect width="800" height="150" fill="#33373B"/>
+      <rect y="62" width="800" height="52" fill="#44494E"/>
+      <rect x="650" y="62" width="5" height="52" fill="#FFFFFF"/>
+      <rect x="672" y="14" width="26" height="62" rx="6" fill="#1C2226"/>
+      <circle cx="685" cy="30" r="8" fill="#FF4D4D"/>
+      <circle cx="685" cy="48" r="8" fill="#55595E"/>
+      <circle cx="685" cy="66" r="8" fill="#55595E"/>
+      <g fill="#B9BDC2">
+        <rect x="598" y="74" width="46" height="28" rx="6"/><rect x="540" y="74" width="46" height="28" rx="6"/>
+        <rect x="482" y="74" width="46" height="28" rx="6"/><rect x="424" y="74" width="46" height="28" rx="6"/>
+        <rect x="366" y="74" width="46" height="28" rx="6"/><rect x="308" y="74" width="46" height="28" rx="6"/>
+        <rect x="250" y="74" width="46" height="28" rx="6"/><rect x="192" y="74" width="46" height="28" rx="6"/>
+        <rect x="134" y="74" width="46" height="28" rx="6"/><rect x="76" y="74" width="46" height="28" rx="6"/>
+        <rect x="18" y="74" width="46" height="28" rx="6"/>
+      </g>
+    </svg>
+  </figure>
+  <p class="abertura">O sinal abre e o carro da frente ainda não andou. Cada motorista só reage depois de ver o da frente se mexer, e essas pequenas demoras se somam fila abaixo; na estrada cheia, a mesma cadeia faz o trânsito travar sem motivo aparente. Fiz este estudo para saber quanto dessa espera some quando a informação chega antes, e onde ela não ajuda.</p>
+  <ul class="em-tres-linhas" aria-label="Em três linhas">
+    <li><strong>O que é:</strong> a demora em cadeia que aparece quando cada motorista espera o da frente andar, no semáforo e na estrada cheia.</li>
+    <li><strong>O que mostra:</strong> o que já foi medido na rua, o que a minha simulação mostra e o que muda se a informação chegar antes ao motorista.</li>
+    <li><strong>O que ainda não sabemos:</strong> se o ganho da simulação aparece numa rua brasileira. Ninguém mediu isso ainda, nem eu.</li>
+  </ul>
+  <p class="pular"><a href="#e-se">Pular para os resultados</a></p>
+</section>
+
+<section id="semaforo" class="artigo-parte" aria-labelledby="t-semaforo">
+  <h2 id="t-semaforo">No semáforo, cada carro espera o da frente andar, e a fila perde tempo a cada verde</h2>
+  <p>Ninguém faz nada errado. O primeiro vê o verde e reage; o segundo só reage quando vê o primeiro andar; o terceiro, quando vê o segundo. Chamei essa demora somada de <dfn data-termo="tempo-fantasma">tempo fantasma</dfn>. Toque em "Começar" e veja a fila sair carro a carro.</p>
+  <figure class="mini-cena" data-mini-cena="semaforo" data-cenario="hoje">
+    <canvas role="img" aria-label="Vista de cima de uma fila de carros desenhados por computador parada no sinal vermelho. Depois do toque, o sinal fica verde e os carros saem um de cada vez."></canvas>
+    <div class="mini-controles">
+      <button type="button" class="principal" data-comecar>Começar</button>
+      <p class="mini-estado" data-estado aria-live="polite"></p>
+    </div>
+    <figcaption>Os motoristas de hoje, sem ajuda: cada um reage ao carro da frente, e alguns estão distraídos.</figcaption>
+    <p class="aviso-figura" data-aviso>Simulação: carros desenhados por computador. Mostra o efeito do modelo, não mede o trânsito real.</p>
+  </figure>
+  <div class="cartao-resultado">
+    <span class="selo-simulado">Simulado</span>
+    <p class="numero"><span data-numero="numeros.cenas.semaforo.condicoes.v30.casas.hoje.carros.media">–</span><small>carros por verde</small> <span class="marca">ESTIMATIVA (conta do modelo)</span></p>
+    <p>É a média de <span data-numero="numeros.cenas.semaforo.dias" data-casas="0">–</span> sorteios de motoristas, num verde de meio minuto, sem ajuda nenhuma. <span class="marca">ESTIMATIVA (conta do modelo)</span></p>
+    <p><a href="cruzamento.html">Ver a cena completa, com e sem ajuda</a></p>
+  </div>
+</section>
+
+<section id="reacao" class="artigo-parte" aria-labelledby="t-reacao">
+  <h2 id="t-reacao">Cada motorista só reage depois de ver o da frente, e a demora medida na rua sugere que o modelo está otimista</h2>
+  <p>Antes de simular, fui medir em bases públicas. <span class="selo-medido">Medido na rua</span></p>
+  <ul class="dados-medidos">
+    <li>Na rodovia I-80, nos EUA, o carro de trás começou a frear, na mediana, <span data-numero="reais.reacaoNgsim.resumo.mediana" data-casas="1">–</span> s depois do da frente; metade dos casos ficou entre <span data-numero="reais.reacaoNgsim.resumo.q1" data-casas="1">–</span> e <span data-numero="reais.reacaoNgsim.resumo.q3" data-casas="1">–</span> s, em <span data-numero="reais.reacaoNgsim.resumo.casos" data-casas="0">–</span> casos. Conta minha sobre as trajetórias filmadas do NGSIM. <span class="marca">ESTIMATIVA</span></li>
+    <li>No semáforo, em Fortaleza, a demora média foi de <span data-numero="reais.reacaoFortaleza.valores.0.media" data-casas="1">–</span> s para o primeiro da fila, ao verde, e de <span data-numero="reais.reacaoFortaleza.valores.1.media" data-casas="1">–</span> s para os seguintes, ao carro da frente. Lida numa dissertação da UFC, que cita a medição original: é dado de segunda mão, e já inclui quem estava distraído. <span class="marca">CONFIRMADO (texto)</span></li>
+  </ul>
+  <figure class="grafico">
+    <div data-barras="reacao"><p>O gráfico da reação medida aparece quando o script da página roda.</p></div>
+    <figcaption>Medidas diferentes: na I-80, a freada na estrada; em Fortaleza, a saída no semáforo. Não dá para somar as duas, mas as duas mostram a mesma cadeia. <span class="selo-medido">Medido na rua</span></figcaption>
+  </figure>
+  <p>Pus as reações de Fortaleza no modelo do semáforo, só na linha em que ninguém está distraído, para não contar a distração duas vezes: passam <span data-numero="numeros.cenas.semaforo.condicoes.d0.casas.fortaleza.carros.dif" data-absoluto>–</span> carros a menos por verde do que com as reações padrão do modelo, ajustadas a estudos de rua de fora do Brasil (a origem de cada uma está em <a href="fontes.html">Fontes</a>). Se a Grande Vitória se parecer com Fortaleza, o atraso do modelo está baixo. <span class="marca">ESTIMATIVA (conta do modelo)</span></p>
+  <p class="aviso-figura" data-aviso>Simulação: carros desenhados por computador. Mostra o efeito do modelo, não mede o trânsito real.</p>
+</section>
+
+<section id="estrada" class="artigo-parte" aria-labelledby="t-estrada">
+  <h2 id="t-estrada">Na estrada cheia, a fila trava sozinha, sem ninguém cruzar a pista</h2>
+  <p>Aqui não há sinal nem acidente: só cem carros desenhados numa pista circular, cada um reagindo ao da frente com um pouco de atraso e de erro. Com a pista cheia, uma freada um pouco maior cresce de carro em carro até alguém quase parar, e a <dfn data-termo="onda">onda de freada</dfn> anda para trás, contra o trânsito.</p>
+  <figure class="mini-cena" data-mini-cena="anel" data-cenario="hoje">
+    <canvas role="img" aria-label="Pista circular vista de cima, com cem carros desenhados por computador coloridos pela velocidade. Com a cena andando, faixas de carros quase parados aparecem e andam no sentido contrário ao dos carros."></canvas>
+    <canvas class="tira" data-tira role="img" aria-label="Diagrama espaço-tempo da mesma pista nos últimos minutos, com a posição na vertical e o tempo correndo para a direita. Cada ponto é um carro, colorido pela velocidade. As faixas de carros lentos, em laranja e vermelho, descem: é a onda de freada andando para trás."></canvas>
+    <div class="mini-controles">
+      <button type="button" class="principal" data-comecar>Começar</button>
+      <p class="mini-estado" data-estado aria-live="polite"></p>
+    </div>
+    <ul class="legenda legenda-vel" aria-label="Cores da velocidade">
+      <li><i style="background:#34D27B"></i>acima de trinta km/h</li>
+      <li><i style="background:#F2D64B"></i>de quinze a trinta km/h</li>
+      <li><i style="background:#FF9A3D"></i>de cinco a quinze km/h</li>
+      <li><i style="background:#FF4D4D"></i>quase parado</li>
+    </ul>
+    <figcaption>Trânsito muito pesado, sem ajuda. A cena corre quatro vezes mais rápido que o relógio. Embaixo, o diagrama espaço-tempo da mesma pista: o tempo corre para a direita, a posição na pista fica na vertical, e os carros andam para cima. As faixas de carros lentos, em laranja e vermelho, descem: é a onda de freada voltando, para trás, contra o trânsito.</figcaption>
+    <p class="aviso-figura" data-aviso>Simulação: carros desenhados por computador. Mostra o efeito do modelo, não mede o trânsito real.</p>
+  </figure>
+  <div class="cartao-resultado">
+    <span class="selo-simulado">Simulado</span>
+    <p class="numero"><span data-numero="numeros.cenas.estrada.condicoes.muitoPesado.casas.hoje.quase.media">–</span><small>% dos carros quase param</small> <span class="marca">ESTIMATIVA (conta do modelo)</span></p>
+    <p>No trânsito muito pesado, num trecho do tamanho do filmado na I-80, passando de mais de trinta para menos de cinco km/h; no pesado, <span data-numero="numeros.cenas.estrada.condicoes.pesado.casas.hoje.quase.media">–</span>%. A onda do modelo anda para trás a <span data-numero="numeros.cenas.estrada.condicoes.muitoPesado.casas.hoje.info.onda" data-casas="1">–</span> km/h. <span class="marca">ESTIMATIVA (conta do modelo)</span></p>
+    <p><a href="estrada.html">Ver a cena completa, com aviso e conectados</a></p>
+  </div>
+  <figure class="grafico">
+    <div data-barras="quase"><p>O gráfico das quase paradas aparece quando o script da página roda.</p></div>
+    <figcaption>Na I-80 quase pararam <span data-numero="reais.quaseParamI80.valores.0.fracao" data-escala="100" data-casas="1">–</span>% dos carros num período e <span data-numero="reais.quaseParamI80.valores.1.fracao" data-escala="100" data-casas="1">–</span>% no outro, com <span data-numero="reais.quaseParamI80.valores.0.densidade" data-casas="1">–</span> e <span data-numero="reais.quaseParamI80.valores.1.densidade" data-casas="1">–</span> carros por km. <span class="marca">ESTIMATIVA</span> <span class="selo-medido">Medido na rua</span> O modelo chega perto no trânsito muito pesado e fica abaixo no pesado, e usa mais carros por km do que a rodovia tinha.</figcaption>
+    <p class="aviso-figura" data-aviso>Simulação: carros desenhados por computador. Mostra o efeito do modelo, não mede o trânsito real.</p>
+  </figure>
+</section>
+
+<section id="onda-real" class="artigo-parte" aria-labelledby="t-onda-real">
+  <h2 id="t-onda-real">A onda medida na rodovia anda para trás, como no modelo, e termina em batida traseira</h2>
+  <p>Nas trajetórias filmadas da I-80, nos EUA, a onda de freada anda para trás a <span data-numero="reais.ondaI80.resumo.mediana" data-casas="0">–</span> km/h na mediana, entre <span data-numero="reais.ondaI80.resumo.menor" data-casas="0">–</span> e <span data-numero="reais.ondaI80.resumo.maior" data-casas="0">–</span> km/h nos <span data-numero="reais.ondaI80.resumo.pares" data-casas="0">–</span> pares de trechos medidos. Conta minha, de um trecho só, longe do Brasil. <span class="marca">ESTIMATIVA</span> <span class="selo-medido">Medido na rua</span></p>
+  <p>Na I-24, também nos EUA, outro grupo mediu a frente da onda andando para trás de <span data-numero="reais.ondaI24.resumo.de" data-casas="1">–</span> a <span data-numero="reais.ondaI24.resumo.ate" data-casas="0">–</span> km/h. Li só o resumo; falta conferir no artigo completo. <span class="marca">SÓ TRECHO</span></p>
+  <figure class="grafico">
+    <div data-barras="onda"><p>O gráfico da onda aparece quando o script da página roda.</p></div>
+    <figcaption>A mediana medida na I-80 ao lado da onda do modelo, sem ajuda nenhuma.</figcaption>
+    <p class="aviso-figura" data-aviso>Simulação: carros desenhados por computador. Mostra o efeito do modelo, não mede o trânsito real.</p>
+  </figure>
+  <p>No Brasil, a onda aparece no fim da fila. Nos dados abertos da Polícia Rodoviária Federal dos dois anos mais recentes, <span data-numero="reais.batidasPrf.resumo.brasil.parte" data-escala="100" data-casas="1">–</span>% dos acidentes nas rodovias federais foram batidas traseiras: <span data-numero="reais.batidasPrf.resumo.brasil.traseiras" data-casas="0">–</span> batidas e <span data-numero="reais.batidasPrf.resumo.brasil.mortos" data-casas="0">–</span> mortos. No Espírito Santo, foram <span data-numero="reais.batidasPrf.resumo.es.traseiras" data-casas="0">–</span>. Contagem minha sobre os arquivos da PRF. <span class="marca">ESTIMATIVA</span></p>
+  <p class="limites">A causa é a que o policial registrou no local. Isso mostra o tamanho do problema, mas não prova que um aviso evitaria cada batida.</p>
+</section>
+
+<section id="e-se" class="artigo-parte" aria-labelledby="t-e-se">
+  <h2 id="t-e-se">Se o motorista soubesse antes, o aviso ajudaria pouco; os carros conectados ajudam mais, e na avenida o ganho vem sobretudo de andarem mais perto do da frente</h2>
+  <p>A ideia é contar ao motorista o que já aconteceu: o sinal abriu, o carro da frente andou, a velocidade caiu lá na frente. Ninguém recebe ordem. O caminho tem três degraus, e cada um depende do anterior:</p>
+  <ol class="degraus">
+    <li><b>Aviso no celular, para os carros de hoje.</b> Com o celular preso no suporte, um som avisa o que já aconteceu, e quem decide é o motorista. Mexer no celular dirigindo é infração gravíssima: o <dfn data-termo="aviso">aviso</dfn> precisa funcionar sem nenhum toque.</li>
+    <li><b>Carro com piloto automático adaptativo e conectado.</b> Muitos carros novos já freiam e aceleram sozinhos para manter a distância. Se o carro receber pela rede a freada de quem está vários carros à frente, ele freia mais cedo e mais suave. Você continua dirigindo: o carro só cuida da velocidade e da distância. Isso depende da montadora; o celular não comanda o carro.</li>
+    <li><b>Todos conectados.</b> Quando quase todos os <dfn data-termo="conectado">carros conectados</dfn> conversam, a fila anda como um bloco.</li>
+  </ol>
+  <p>No semáforo, com o aviso em todos os carros, o ganho é de <span data-numero="numeros.cenas.semaforo.condicoes.v30.casas.aviso100.carros.dif" data-sinal>–</span> carro por verde. Sem ninguém distraído, o ganho cai para <span data-numero="numeros.cenas.semaforo.condicoes.d0.casas.aviso100.carros.dif" data-sinal>–</span>: quase todo ele vem de tirar a distração, e que o aviso faça isso é hipótese, ainda sem teste com gente. <span class="marca">ESTIMATIVA (conta do modelo)</span></p>
+  <p>O aviso também chega atrasado. No dado aberto dos semáforos de Hamburgo, a mensagem chegou <span data-numero="reais.reacaoHamburgo.resumo.mediana" data-casas="2">–</span> s depois da troca do sinal, na mediana, contando só as mensagens que chegaram em até dez segundos; <span data-numero="reais.reacaoHamburgo.resumo.atrasadasMaisDe10s" data-casas="0">–</span> de <span data-numero="reais.reacaoHamburgo.resumo.mensagensTotal" data-casas="0">–</span> chegaram mais de meia hora depois, na mediana. Isto não é a reação do motorista: é quanto um aviso pela internet chegaria atrasado. Teste meu, de uma noite só. <span class="marca">ESTIMATIVA</span> <span class="selo-medido">Medido na rua</span> Com esse atraso no modelo, o ganho do aviso em todos os carros cai para <span data-numero="numeros.cenas.semaforo.condicoes.atraso2.casas.aviso100.carros.dif" data-sinal>–</span> carro por verde. <span class="marca">ESTIMATIVA (conta do modelo)</span></p>
+  <p>Com metade dos carros conectados, o ganho é de <span data-numero="numeros.cenas.semaforo.condicoes.v30.casas.conectados50.carros.dif" data-sinal>–</span> carros por verde; com todos, de <span data-numero="numeros.cenas.semaforo.condicoes.v30.casas.conectados100.carros.dif" data-sinal>–</span>. <span class="marca">ESTIMATIVA (conta do modelo)</span></p>
+  <p>Esse ganho não vem só da informação. No modelo da cidade, o carro conectado também cuida sozinho da velocidade e anda mais perto do da frente. Para separar as duas coisas, rodei a avenida com metade dos carros conectados de dois jeitos. Com tudo, a viagem pela avenida fica <span data-numero="numeros.cenas.avenida.condicoes.q600.casas.conectados50.viagem.dif" data-absoluto data-casas="1">–</span> s mais curta; com o conectado só recebendo a informação e guardando a distância de um motorista, só <span data-numero="numeros.cenas.avenida.condicoes.soInfo.casas.conectados50.viagem.dif" data-absoluto data-casas="1">–</span> s. Ou seja, mais da metade do ganho vem de andar mais perto do da frente, não de saber antes. <span class="marca">ESTIMATIVA (conta do modelo)</span></p>
+  <figure class="grafico">
+    <div data-grafico data-cena="semaforo" data-medida="carros" data-condicao="v30" data-unidade="carros"
+      data-itens="v30:aviso25|v30:aviso50|v30:aviso100|v30:conectados25|v30:conectados50|v30:conectados100|v30:motos30|v30:autonomos50|d0:fortaleza"
+      data-titulo="No semáforo: carros por verde a mais ou a menos que hoje"><p>O gráfico com todos os cenários do semáforo aparece quando o script da página roda. Os números estão em <a href="numeros.html">Os números</a>.</p></div>
+    <figcaption>Cada ponto é a diferença para hoje, e o traço é a <dfn data-termo="faixa">faixa de incerteza</dfn> dos sorteios. As reações de Fortaleza entram só na linha sem distraídos. O autônomo sem conexão, com as reações medidas dos robotáxis, sai mais devagar que o humano. Com motos, a conta soma motos e carros que passam.</figcaption>
+    <p class="aviso-figura" data-aviso>Simulação: carros desenhados por computador. Mostra o efeito do modelo, não mede o trânsito real.</p>
+  </figure>
+  <p>Na estrada, o aviso no celular toca quando a velocidade cai à frente, como os alertas de fim de fila de verdade, mas só uma parte dos avisados reage. No modelo, ele tira <span data-numero="numeros.cenas.estrada.condicoes.pesado.casas.aviso50.quase.dif" data-absoluto>–</span> ponto das quase paradas no trânsito pesado e <span data-numero="numeros.cenas.estrada.condicoes.muitoPesado.casas.aviso50.quase.dif" data-absoluto>–</span> no muito pesado. Os conectados tiram muito mais, e mesmo poucos já ajudam; mas o tamanho do ganho depende do modelo: nos modelos que rodei, de <span data-numero="numeros.cenas.estrada.faixaEntreModelos.conectados.0" data-casas="0">–</span> a <span data-numero="numeros.cenas.estrada.faixaEntreModelos.conectados.1" data-casas="0">–</span> pontos. <span class="marca">ESTIMATIVA (conta do modelo)</span></p>
+  <figure class="grafico">
+    <div data-grafico data-cena="estrada" data-medida="quase" data-condicao="muitoPesado" data-unidade="pontos"
+      data-itens="muitoPesado:aviso50|muitoPesado:avisoFreada50|muitoPesado:conectados1|muitoPesado:conectados2|muitoPesado:conectados5|muitoPesado:conectados10|muitoPesado:conectados50|muitoPesado:conectados100"
+      data-titulo="Na estrada muito pesada: carros que quase param, a mais ou a menos que hoje"><p>O gráfico com todos os cenários da estrada aparece quando o script da página roda. Os números estão em <a href="numeros.html">Os números</a>.</p></div>
+    <figcaption>Diferença para hoje, em pontos da fração de carros que quase param, com a faixa de incerteza dos sorteios. Quanto menor, melhor.</figcaption>
+    <p class="aviso-figura" data-aviso>Simulação: carros desenhados por computador. Mostra o efeito do modelo, não mede o trânsito real.</p>
+  </figure>
+</section>
+
+<section id="outros" class="artigo-parte" aria-labelledby="t-outros">
+  <h2 id="t-outros">O mundo simula muito e mede pouco, e quase todo número de rua vem de quem vende</h2>
+  <p>Antes de concluir qualquer coisa, li o que outros já fizeram. Cada linha traz a <dfn data-termo="marcacao">marcação</dfn> de quanto eu li da fonte; os links estão em <a href="fontes.html">Fontes</a>.</p>
+  <ul class="outros-lista">
+    <li><b>Contador regressivo no semáforo.</b> Foi medido na rua e reduz o tempo perdido no começo do verde, mas, em outros lugares, a informação no fim do vermelho fez mais gente sair antes da hora. <span class="marca">CONFIRMADO (texto)</span>, rua, pista e simulador de direção.</li>
+    <li><b>Robotáxis no meio do trânsito.</b> Nos dados de rua, o carro autônomo reagiu ao verde e ao carro da frente mais devagar que o humano. Por isso, o carro conectado do meu modelo não deve ser lido como carro autônomo. <span class="marca">CONFIRMADO (texto)</span>, rua.</li>
+    <li><b>Carros automatizados na rodovia, num teste com uma centena de carros.</b> Um só carro bem controlado estabilizou a velocidade atrás dele, mas só por perto. <span class="marca">CONFIRMADO (texto)</span>, rua.</li>
+    <li><b>Piloto automático adaptativo de série.</b> Em testes de pista, ele aumentou a onda em vez de amortecer. <span class="marca">CONFIRMADO (texto)</span>, pista ou anel de teste.</li>
+    <li><b>Alerta de fim de fila para caminhões.</b> Dispara com a queda de velocidade à frente, não com a freada de um carro, e só uma parte pequena dos avisados reduziu a velocidade. Foi daí que tirei o aviso da estrada. <span class="marca">CONFIRMADO (texto)</span>, rua.</li>
+    <li><b>Ajuste de semáforos com dados de navegação.</b> Os números de rua são medidos por quem vende ou por quem comprou. <span class="marca">AFIRMAÇÃO DE FORNECEDOR</span></li>
+    <li><b>Aviso que só conta o que já aconteceu, medido na rua.</b> Não achei nenhum estudo. <span class="marca">NÃO ENCONTRADO</span></li>
+  </ul>
+  <p>O tempo fantasma é uma fatia pequena do que trava o trânsito. Na rodovia I-880, na Califórnia, um modelo estatístico sobre medição de rua pôs <span data-numero="causas.pizzas.i880.fatias.0.valor">–</span>% do atraso na demanda acima da capacidade. <span class="marca">CONFIRMADO (texto)</span> <span class="selo-dado">Modelo sobre medição de rua</span> As outras causas, cada uma com a fonte, estão em <a href="causas.html">O que trava</a>.</p>
+</section>
+
+<section id="diferente" class="artigo-parte" aria-labelledby="t-diferente">
+  <h2 id="t-diferente">Este projeto só avisa o que já aconteceu, marca a origem de cada número e não guarda ninguém</h2>
+  <ul class="principios">
+    <li><b>Nunca manda o motorista fazer nada.</b> O aviso conta que o sinal abriu ou que o carro da frente andou, e quem decide é o motorista. O pedestre continua com a preferência. O ganho vem de saber o que já aconteceu, nunca de pressa.</li>
+    <li><b>Nada de celular na mão.</b> Mexer no celular dirigindo é infração gravíssima (CTB, art. 252). O aviso é só som, com o celular preso no suporte.</li>
+    <li><b>Cada número tem origem.</b> Medido na rua, estimativa, hipótese ou escolha minha, sempre marcado. <dfn data-termo="simulado">Simulado</dfn> não vira <dfn data-termo="medido">medido na rua</dfn>, e o resultado nulo também aparece.</li>
+    <li><b>Privacidade por desenho.</b> Nada de placa, rosto nem trajeto de ninguém. Poucos pontos de localização bastam para identificar uma pessoa numa base de trajetos, por isso o projeto usa só contagens e tempos agregados entre pontos fixos, como pede a LGPD.</li>
+    <li><b>O que já existe.</b> As simulações, o <a href="cronometro.html">cronômetro de campo</a> para quem observa a pé, da calçada, e o método de medir uma fila sem guardar placa nem rosto, escrito no estudo. A tela <a href="camera.html">Câmera real</a> redesenha filas filmadas nos EUA; não é medição minha.</li>
+  </ul>
+</section>
+
+<section id="nao-sabemos" class="artigo-parte" aria-labelledby="t-nao-sabemos">
+  <h2 id="t-nao-sabemos">Ainda não sabemos se o ganho aparece numa rua brasileira, e um resultado deu nulo</h2>
+  <ul>
+    <li>O primeiro aviso da estrada, que tocava com a freada forte de um carro, não mudou nada no modelo: <span data-numero="numeros.cenas.estrada.condicoes.muitoPesado.casas.avisoFreada50.quase.dif" data-sinal>–</span> ponto, dentro da margem dos sorteios. Por isso o aviso passou a tocar com a queda de velocidade à frente. <span class="marca">ESTIMATIVA (conta do modelo)</span></li>
+    <li>O anel é otimista com os conectados: o carro conectado não erra a estimativa da distância. Com outro modelo e perturbações tiradas da I-80, os conectados tiraram só <span data-numero="numeros.cenas.estrada.faixaEntreModelos.modelos.1.conectados.0" data-casas="1">–</span> pontos das quase paradas. <span class="marca">ESTIMATIVA (conta do modelo)</span></li>
+    <li>As reações brasileiras que uso são de segunda mão, e ainda não medi uma fila na Grande Vitória.</li>
+    <li>Ninguém testou com gente se o aviso tira a distração. Sem esse teste, o efeito do aviso no semáforo continua hipótese.</li>
+  </ul>
+  <p>Os próximos passos, do mais barato ao mais caro: cronometrar ciclos de semáforo num cruzamento da Grande Vitória, da calçada, sem placa nem rosto, e comparar com o simulador; pedir a uma concessionária os dados agregados de radar de uma rodovia do Espírito Santo; e testar o aviso com pessoas, com um parceiro universitário, em simulador de direção ou pista fechada, nunca em via aberta por conta própria.</p>
+  <p class="aviso-figura" data-aviso>Simulação: carros desenhados por computador. Mostra o efeito do modelo, não mede o trânsito real.</p>
+</section>
+
+<section id="prefeituras" class="artigo-parte" aria-labelledby="t-prefeituras">
+  <h2 id="t-prefeituras">Para prefeituras e concessionárias: o que podemos fazer juntos, medindo antes de prometer</h2>
+  <p>Não tenho um produto pronto para vender. Tenho um estudo aberto e uma forma honesta de medir. O que existe hoje: as simulações, o cronômetro de campo e o método de medir sem guardar placa nem rosto. O que podemos fazer juntos:</p>
+  <ul class="juntos">
+    <li>Cronometrar a saída da fila em cruzamentos da cidade, da calçada, e comparar com a simulação de cada cruzamento.</li>
+    <li>Uma medição aberta de "minutos devolvidos": quanto tempo de fila some depois de uma mudança no semáforo ou na via, com contagens agregadas e sem rastrear ninguém. É proposta, ainda não existe. <span class="marca">HIPÓTESE</span></li>
+    <li>Uma câmera própria que mede a fila sem guardar placa nem rosto. Também é proposta. <span class="marca">HIPÓTESE</span></li>
+  </ul>
+  <p>Custo de cada uma: a preencher, depois de conversar sobre o lugar e o prazo.</p>
+  <p class="contato">Para conversar: <a id="contato-a-preencher" href="#contato-a-preencher" data-contato>meu perfil no LinkedIn (endereço a preencher)</a>.</p>
+</section>
+
+<section id="experimentar" class="artigo-parte" aria-labelledby="t-experimentar">
+  <h2 id="t-experimentar">Experimente as cenas completas e confira cada fonte</h2>
+  <ul class="cartoes-cenas">
+    <li><a href="cruzamento.html"><span class="icone-lugar" data-icone="semaforo" aria-hidden="true"></span><strong>No semáforo</strong><span>A fila sai do verde, com e sem ajuda, lado a lado.</span></a></li>
+    <li><a href="pico.html"><span class="icone-lugar" data-icone="relogio" aria-hidden="true"></span><strong>No pico</strong><span>Quanto tempo você espera na fila do horário de pico, somado no ano.</span></a></li>
+    <li><a href="duas-vias.html"><span class="icone-lugar" data-icone="alerta" aria-hidden="true"></span><strong>No cruzamento</strong><span>Alguém fura o vermelho da outra rua: sair mais rápido aumenta o risco.</span></a></li>
+    <li><a href="ramos.html"><span class="icone-lugar" data-icone="semaforo" aria-hidden="true"></span><strong>Muitos ramos</strong><span>Quatro ou seis ruas no mesmo cruzamento: mais trocas de sinal, mais espera.</span></a></li>
+    <li><a href="rotatoria.html"><span class="icone-lugar" data-icone="carro" aria-hidden="true"></span><strong>Na rotatória</strong><span>Vizinho colado trava o anel; no modelo, quem sai sem seta faz o outro perder a brecha.</span></a></li>
+    <li><a href="avenida.html"><span class="icone-lugar" data-icone="onibus" aria-hidden="true"></span><strong>Na avenida</strong><span>Duas faixas, ônibus no ponto, ruas laterais e trocas de faixa.</span></a></li>
+    <li><a href="fila-dupla.html"><span class="icone-lugar" data-icone="alerta" aria-hidden="true"></span><strong>Fila dupla</strong><span>Uma van parada na faixa perto do semáforo e quem para no meio do cruzamento.</span></a></li>
+    <li><a href="estrada.html"><span class="icone-lugar" data-icone="onda" aria-hidden="true"></span><strong>Na estrada</strong><span>O trânsito trava sozinho; compare com aviso e com conectados.</span></a></li>
+    <li><a href="gargalo.html"><span class="icone-lugar" data-icone="alerta" aria-hidden="true"></span><strong>No gargalo</strong><span>Quando a fila se forma num gargalo de rodovia, passam menos carros por hora.</span></a></li>
+    <li><a href="corredor.html"><span class="icone-lugar" data-icone="carro" aria-hidden="true"></span><strong>No corredor</strong><span>Três semáforos seguidos, com e sem onda verde.</span></a></li>
+    <li><a href="sinal-ajusta.html"><span class="icone-lugar" data-icone="semaforo" aria-hidden="true"></span><strong>Semáforo que se ajusta</strong><span>O semáforo que se ajusta e o aviso do verde, sozinhos e juntos: um não exclui o outro.</span></a></li>
+    <li><a href="camera.html"><span class="icone-lugar" data-icone="medido" aria-hidden="true"></span><strong>Câmera real</strong><span>Filas filmadas nos EUA, redesenhadas ao lado da fila simulada.</span></a></li>
+    <li><a href="cronometro.html"><span class="icone-lugar" data-icone="relogio" aria-hidden="true"></span><strong>Cronômetro de campo</strong><span>Para medir a fila a pé, da calçada, nunca dirigindo.</span></a></li>
+    <li><a href="numeros.html"><span class="icone-lugar" data-icone="simulado" aria-hidden="true"></span><strong>Os números</strong><span>Todos os cenários, com a faixa de incerteza de cada um.</span></a></li>
+    <li><a href="causas.html"><span class="icone-lugar" data-icone="medido" aria-hidden="true"></span><strong>O que trava</strong><span>O que mais trava o trânsito, segundo estudos publicados, em pizzas e barras.</span></a></li>
+    <li><a href="fontes.html"><span class="icone-lugar" data-icone="fonte" aria-hidden="true"></span><strong>Fontes</strong><span>Cada referência, com link, data de acesso e marcação.</span></a></li>
+  </ul>
+</section>
+
+</main>
+<footer class="rodape">
+  <p class="aviso" data-aviso>Simulação: carros desenhados por computador. Mostra o efeito do modelo, não mede o trânsito real.</p>
+  <p><a href="fontes.html">Fontes</a> · <a href="numeros.html">Os números</a> · <a href="mapa.html">Mapa</a></p>
+</footer>
+<script src="nucleo.js"></script>
+<script src="estrada.js"></script>
+<script src="menu.js"></script>
+<script src="icones.js"></script>
+<script src="glossario.js"></script>
+<script src="graficos.js"></script>
+<script src="modelo-cena.js"></script>
+<script src="numeros-resultados.js"></script>
+<script src="dados-reais.js"></script>
+<script src="causas-dados.js"></script>
+<script src="causas.js"></script>
+<script src="artigo.js"></script>
+<script>if (window.Artigo) window.Artigo.montar(window);</script>
+</body>
+</html>

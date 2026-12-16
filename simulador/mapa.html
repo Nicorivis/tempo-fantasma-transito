@@ -34,25 +34,36 @@
 .pergunta b { color: var(--tinta); font-weight: 600; }
 .l1 { --cor: #F2B705; --cor-texto: light-dark(#8A6500, #F2B705); } .l2 { --cor: #4FD1C5; --cor-texto: light-dark(#0F6F66, #4FD1C5); }
 .l3 { --cor: #5AA9FF; --cor-texto: light-dark(#1A63B8, #5AA9FF); } .l4 { --cor: #C792EA; --cor-texto: light-dark(#7A3FA8, #C792EA); }
-.rodape { margin-top: 28px; padding: 14px 16px; border-left: 4px solid #F2B705; background: rgba(242,183,5,.08); border-radius: 0 10px 10px 0; font-size: 14.5px; color: var(--tinta); }
 </style>
+<script src="menu.js"></script>
 <script src="junto.js"></script>
 </head>
 <body>
+<header class="cabecalho">
+<a class="nome-site" href="artigo.html"><span class="icone-lugar" data-icone="semaforo" aria-hidden="true"></span>Tempo fantasma</a>
 <nav class="topo" aria-label="Páginas do projeto">
   <a href="tudo.html#mapa">Tudo junto</a>
-  <a href="mapa.html" aria-current="page">Mapa</a>
-  <a href="inicio.html">Início</a>
-  <a href="cruzamento.html">No semáforo</a>
-  <a href="duas-vias.html">No cruzamento</a>
-  <a href="avenida.html">Na avenida</a>
-  <a href="estrada.html">Na estrada</a>
-  <a href="pico.html">No pico</a>
-  <a href="corredor.html">No corredor</a>
-  <a href="camera.html">Câmera real</a>
+  <a href="artigo.html">O artigo</a>
   <a href="numeros.html">Os números</a>
+  <a href="causas.html">O que trava</a>
+  <a href="cruzamento.html">No semáforo</a>
+  <a href="pico.html">No pico</a>
+  <a href="duas-vias.html">No cruzamento</a>
+  <a href="ramos.html">Muitos ramos</a>
+  <a href="rotatoria.html">Na rotatória</a>
+  <a href="avenida.html">Na avenida</a>
+  <a href="fila-dupla.html">Fila dupla</a>
+  <a href="estrada.html">Na estrada</a>
+  <a href="gargalo.html">No gargalo</a>
+  <a href="corredor.html">No corredor</a>
+  <a href="sinal-ajusta.html">Semáforo que se ajusta</a>
+  <a href="cronometro.html">Cronômetro de campo</a>
+  <a href="camera.html">Câmera real</a>
   <a href="index.html">Versão técnica</a>
+  <a href="mapa.html" aria-current="page">Mapa</a>
+  <a href="fontes.html">Fontes</a>
 </nav>
+</header>
 <main class="mapa">
   <header>
     <h1>O que cada página mostra e para quem serve</h1>
@@ -60,15 +71,20 @@
   </header>
 
   <section class="linha l1" aria-labelledby="h1l">
-    <div><h2 id="h1l">Entender o problema</h2><p>Para quem nunca ouviu falar. Comece pelo Início.</p></div>
+    <div><h2 id="h1l">Entender o problema</h2><p>Para quem nunca ouviu falar. Comece pelo artigo.</p></div>
     <ul class="paradas">
-      <li><a href="inicio.html"><strong>Início</strong><em>5 minutos</em><small>A ideia, os dados e os limites: por que a fila demora para andar quando o sinal abre e como a informação compartilhada ajuda.</small><span class="pergunta"><b>Responde:</b> o que é o tempo fantasma?</span></a></li>
+      <li><a href="artigo.html"><strong>O artigo</strong><em>leitura</em><small>A história toda, de cima para baixo: o semáforo, a estrada, o que já foi medido na rua, o que a simulação mostra e o que ainda não sabemos. Cada número com a marcação e a fonte.</small><span class="pergunta"><b>Responde:</b> o que é o tempo fantasma e o que dá para fazer?</span></a></li>
       <li><a href="cruzamento.html"><strong>No semáforo</strong><em>interativo</em><small>Duas filas lado a lado, os mesmos motoristas. Abra o sinal e veja a fila com ajuda andar antes.</small><span class="pergunta"><b>Responde:</b> quanto tempo se ganha na largada?</span></a></li>
       <li><a href="duas-vias.html"><strong>No cruzamento</strong><em>interativo</em><small>A outra via acabou de fechar e alguém passa atrasado. Veja se sair mais rápido encontra esse carro e que regra para o 1º da fila mantém a folga.</small><span class="pergunta"><b>Responde:</b> ganhar tempo na largada aumenta o risco de batida de lado?</span></a></li>
+      <li><a href="ramos.html"><strong>Muitos ramos</strong><em>interativo</em><small>Um cruzamento de quatro ou de seis ruas, com PARE ou com semáforo, visto de cima. Veja a espera por brecha, o verde que se perde em cada troca de sinal e os pontos onde os caminhos se cruzam.</small><span class="pergunta"><b>Responde:</b> por que cruzamento com muitas ruas trava mais?</span></a></li>
+      <li><a href="rotatoria.html"><strong>Na rotatória</strong><em>interativo</em><small>Uma rotatória com semáforos e PARE colados nas saídas, inspirada num trevo de Cachoeiro de Itapemirim (ES), sem copiar o desenho. Veja o anel parar e a brecha que se perde quando o carro sai sem seta.</small><span class="pergunta"><b>Responde:</b> por que a rotatória trava quando tem vizinho perto?</span></a></li>
       <li><a href="avenida.html"><strong>Na avenida</strong><em>interativo</em><small>Uma avenida de duas faixas por sentido, com ônibus, ruas laterais, trocas de faixa e a escolha de cada um no amarelo.</small><span class="pergunta"><b>Responde:</b> o que mais atrasa no dia a dia, e a ajuda ainda faz diferença no meio da bagunça?</span></a></li>
-      <li><a href="estrada.html"><strong>Na estrada</strong><em>interativo</em><small>Um carro freia por um animal e a fila inteira para atrás. Compare a faixa sem ajuda com a faixa com aviso.</small><span class="pergunta"><b>Responde:</b> por que surge engarrafamento sem motivo?</span></a></li>
+      <li><a href="fila-dupla.html"><strong>Fila dupla</strong><em>interativo</em><small>A mesma avenida com uma van de entrega parada em fila dupla perto do semáforo ou no meio da quadra, e motoristas que param no meio do cruzamento. Veja a fila voltar até o cruzamento de trás e a rua que cruza esperar.</small><span class="pergunta"><b>Responde:</b> por que uma van parada perto do semáforo trava a avenida?</span></a></li>
+      <li><a href="estrada.html"><strong>Na estrada</strong><em>interativo</em><small>Trânsito denso que trava sozinho, sem motivo aparente: a parada anda para trás na fila. Compare a pista de hoje com a de carros conectados.</small><span class="pergunta"><b>Responde:</b> por que surge engarrafamento sem motivo?</span></a></li>
+      <li><a href="gargalo.html"><strong>No gargalo</strong><em>interativo</em><small>Uma faixa de rodovia com um gargalo. Quando a fila se forma, o gargalo passa a escoar menos carros por hora. Veja a fila crescer, as curvas de chegadas e saídas e quanto pesaria a queda sumir.</small><span class="pergunta"><b>Responde:</b> quanto do atraso na rodovia vem da queda de capacidade?</span></a></li>
       <li><a href="pico.html"><strong>No pico</strong><em>conta interativa</em><small>Fila maior que um verde: quantos minutos por dia e horas por ano você passa parado em semáforo, hoje e com ajuda, e quantos carros por hora a faixa entrega. Inclui o engarrafamento total, onde a ajuda não resolve.</small><span class="pergunta"><b>Responde:</b> quanto tempo se perde, e se ganha, no horário de pico?</span></a></li>
       <li><a href="corredor.html"><strong>No corredor</strong><em>interativo</em><small>Três semáforos seguidos numa avenida principal. Escolha coordenados (onda verde) ou sem coordenação e veja a fila parar de novo, ou não, em cada um. Com o tempo de cada carro e a comparação com avenidas reais dos EUA.</small><span class="pergunta"><b>Responde:</b> o que pesa mais, coordenar os semáforos ou ajudar o motorista?</span></a></li>
+      <li><a href="sinal-ajusta.html"><strong>Semáforo que se ajusta</strong><em>interativo</em><small>A avenida de duas faixas com a rua que cruza em cada cruzamento. Compare o tempo fixo com o semáforo que se ajusta (atuado), coordenado ou isolado, com e sem o aviso do verde, e veja as duas filas.</small><span class="pergunta"><b>Responde:</b> aviso, semáforo que se ajusta ou os dois: o que tira mais atraso num corredor?</span></a></li>
     </ul>
   </section>
 
@@ -76,7 +92,7 @@
     <div><h2 id="h2l">Ver funcionando com dado real</h2><p>Para mostrar a quem pergunta "isso existe na rua?".</p></div>
     <ul class="paradas">
       <li><a href="camera.html"><strong>Câmera real</strong><em>vídeo e controles</em><small>Fila gravada do alto de prédios nos EUA (NGSIM), redesenhada sem placas nem rostos, ao lado da mesma fila no simulador. Fita de partidas mostra cada segundo perdido. Dá para voltar, avançar e trocar a ajuda.</small><span class="pergunta"><b>Responde:</b> o modelo se parece com a rua? Quanto a ajuda muda?</span></a></li>
-      <li><a href="tudo.html#cronometro"><strong>Cronômetro de campo</strong><em>para usar na rua</em><small>Cronometre uma fila de verdade pelo celular: quando o sinal abre, quando o 1º carro anda e quando cada um cruza. Sem câmera, sem placa e sem internet.</small><span class="pergunta"><b>Responde:</b> quanto tempo a fila perde no seu semáforo?</span></a></li>
+      <li><a href="cronometro.html"><strong>Cronômetro de campo</strong><em>para usar na rua</em><small>Cronometre uma fila de verdade pelo celular: quando o sinal abre, quando o 1º carro anda e quando cada um cruza. Sem câmera, sem placa e sem internet.</small><span class="pergunta"><b>Responde:</b> quanto tempo a fila perde no seu semáforo?</span></a></li>
     </ul>
   </section>
 
@@ -85,11 +101,19 @@
     <ul class="paradas">
       <li><a href="../docs/painel/index.html"><strong>Dados reais</strong><em>painel</em><small>Batidas traseiras no Brasil e em países desenvolvidos, trechos que concentram batidas, horário de pico, série da PRF de 2007 a 2025, semáforo real medido, motofaixa e o risco no cruzamento (batida de lado).</small><span class="pergunta"><b>Responde:</b> qual o tamanho do problema e onde atacar?</span></a></li>
       <li><a href="numeros.html"><strong>Os números</strong><em>gráfico e tabelas</em><small>Quanto a ajuda muda em cada situação: semáforo, cruzamento, três sinais seguidos, estrada e avenida, de rua tranquila a rua cheia. Com o porquê de cada resultado e o que já foi medido em rua.</small><span class="pergunta"><b>Responde:</b> quanto muda, em que situação, e quando não adianta?</span></a></li>
+      <li><a href="causas.html"><strong>O que trava</strong><em>gráficos e tabelas</em><small>O que mais trava o trânsito, segundo estudos publicados: carro demais no gargalo, semáforo, incidentes, cobrança pelo uso, outros países e a geometria do cruzamento. Mostra que o tempo fantasma é uma fatia pequena, e o que falta medir no Brasil.</small><span class="pergunta"><b>Responde:</b> o que mais atrasa o trânsito, e quanto disso o aviso toca?</span></a></li>
       <li><a href="index.html"><strong>Versão técnica</strong><em>todos os ajustes</em><small>O simulador com todos os controles: fração de conectados, distraídos, tempo de verde, anel de estrada. Cada parâmetro com origem.</small><span class="pergunta"><b>Responde:</b> como o modelo foi montado e calibrado?</span></a></li>
+      <li><a href="fontes.html"><strong>Fontes</strong><em>referências</em><small>Todas as referências, com link, data de acesso e marcação de evidência, agrupadas por tema.</small><span class="pergunta"><b>Responde:</b> de onde vem cada número?</span></a></li>
     </ul>
   </section>
-
-  <p class="rodape">Simulação: carros desenhados por computador. Mostra o efeito do modelo, não mede o trânsito real. As páginas de dados e a câmera usam registros reais e dizem a fonte de cada número.</p>
 </main>
+<footer class="rodape">
+  <p class="aviso" data-aviso>Simulação: carros desenhados por computador. Mostra o efeito do modelo, não mede o trânsito real.</p>
+  <p>As páginas de dados, a câmera e o cronômetro usam registros reais e dizem a fonte de cada número.</p>
+  <p><a href="fontes.html">Fontes</a> · <a href="numeros.html">Os números</a> · <a href="index.html">Versão técnica</a></p>
+</footer>
+<script src="icones.js"></script>
+<script src="modelo-cena.js"></script>
+<script>if (window.ModeloCena) window.ModeloCena.montar(window, 'mapa');</script>
 </body>
 </html>

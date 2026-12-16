@@ -134,26 +134,71 @@ ul.limites li { margin-bottom: 6px; }
   .topo { flex-wrap: nowrap; overflow-x: auto; gap: 2px; padding: 6px 8px; scrollbar-width: thin; overscroll-behavior-x: contain; }
   .topo a { flex: none; white-space: nowrap; padding: 10px; }
 }
+/* Modelo de página (cabeçalho com o menu único, resumo em 3 linhas e rodapé), nas cores desta página.
+   Esta página não usa comum.css: as regras abaixo são as de lá, com as variáveis daqui. */
+.cabecalho { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; max-width: 1180px; margin: 0 auto; padding: 10px 20px 0; }
+.cabecalho .nome-site { font-weight: 800; color: var(--tinta); text-decoration: none; min-height: 44px; display: inline-flex; align-items: center; gap: 8px; }
+.cabecalho .topo { flex: 1 1 100%; max-width: none; margin: 0; padding: 0; } /* sem JS, o menu de links continua no cabeçalho */
+.cabecalho .menu { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; flex: 1 1 auto; }
+.junto .cabecalho { display: none; } /* dentro de tudo.html, o menu de lá já basta */
+.icone-lugar { display: inline-flex; align-items: center; margin-right: 6px; vertical-align: -0.2em; }
+.icone-lugar:empty { display: none; }
+svg.icone { width: 1.25em; height: 1.25em; flex: none; vertical-align: -0.22em; }
+.menu-botao { display: none; align-items: center; gap: 8px; }
+.menu-lista { display: flex; flex-wrap: wrap; gap: 4px 20px; }
+.menu-grupo { display: flex; flex-wrap: wrap; align-items: center; gap: 0 4px; }
+.menu-grupo-nome { font-size: .75rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--tinta-2); margin-right: 2px; }
+.menu-grupo ul { display: flex; flex-wrap: wrap; gap: 2px; margin: 0; padding: 0; list-style: none; }
+.menu-lista a { text-decoration: none; font-weight: 600; padding: 10px; border-radius: 8px; min-height: 44px; display: inline-flex; align-items: center; color: var(--tinta-2); }
+.menu-lista a:hover { color: var(--tinta); background: var(--painel); }
+.menu-lista a[aria-current="page"] { color: var(--tinta); background: var(--painel); box-shadow: inset 0 -3px 0 var(--ambar); }
+@media (max-width: 819.98px) {
+  .menu-botao { display: inline-flex; }
+  .menu-botao[aria-expanded="false"] + .menu-lista { display: none; }
+  .menu-lista { flex: 1 1 100%; flex-direction: column; gap: 10px; padding: 6px 0 12px; }
+  .menu-grupo { flex-direction: column; align-items: flex-start; }
+}
+.em-tres-linhas { display: grid; gap: 6px; max-width: 70ch; margin: 12px 0 18px; padding: 14px 18px; list-style: none; background: var(--painel); border: 1px solid var(--borda); border-left: 4px solid var(--ambar); border-radius: 8px; }
+.em-tres-linhas > * { margin: 0; }
+.rodape { max-width: 1120px; margin: 40px auto 0; padding: 20px 16px 40px; border-top: 1px solid var(--borda); color: var(--tinta-2); font-size: 15px; }
+.rodape a { font-weight: 600; color: var(--tinta); min-height: 44px; display: inline-flex; align-items: center; }
 </style>
+<script src="menu.js"></script>
 <script src="junto.js"></script>
 </head>
 <body>
+<header class="cabecalho">
+<a class="nome-site" href="artigo.html"><span class="icone-lugar" data-icone="semaforo" aria-hidden="true"></span>Tempo fantasma</a>
 <nav class="topo" aria-label="Páginas do projeto">
   <a href="tudo.html#tecnica">Tudo junto</a>
-  <a href="mapa.html">Mapa</a>
-  <a href="inicio.html">Início</a>
-  <a href="cruzamento.html">No semáforo</a>
-  <a href="duas-vias.html">No cruzamento</a>
-  <a href="avenida.html">Na avenida</a>
-  <a href="estrada.html">Na estrada</a>
-  <a href="pico.html">No pico</a>
-  <a href="corredor.html">No corredor</a>
-  <a href="camera.html">Câmera real</a>
+  <a href="artigo.html">O artigo</a>
   <a href="numeros.html">Os números</a>
+  <a href="causas.html">O que trava</a>
+  <a href="cruzamento.html">No semáforo</a>
+  <a href="pico.html">No pico</a>
+  <a href="duas-vias.html">No cruzamento</a>
+  <a href="ramos.html">Muitos ramos</a>
+  <a href="rotatoria.html">Na rotatória</a>
+  <a href="avenida.html">Na avenida</a>
+  <a href="fila-dupla.html">Fila dupla</a>
+  <a href="estrada.html">Na estrada</a>
+  <a href="gargalo.html">No gargalo</a>
+  <a href="corredor.html">No corredor</a>
+  <a href="sinal-ajusta.html">Semáforo que se ajusta</a>
+  <a href="cronometro.html">Cronômetro de campo</a>
+  <a href="camera.html">Câmera real</a>
   <a href="index.html" aria-current="page">Versão técnica</a>
+  <a href="mapa.html">Mapa</a>
+  <a href="fontes.html">Fontes</a>
 </nav>
+</header>
 <main>
   <h1>Tempo fantasma</h1>
+  <ul class="em-tres-linhas" aria-label="Em três linhas">
+    <li><strong>O que é:</strong> o simulador completo do semáforo e da estrada, com todos os controles do modelo.</li>
+    <li><strong>O que mostra:</strong> como cada ajuste (carros conectados, aviso, distraídos, tempo de verde, anel da estrada) muda a fila, com a origem de cada parâmetro.</li>
+    <li><strong>O que ainda não sabemos:</strong> se os valores ajustados com ruas de outros países valem aqui, e se o aviso tira a distração sem criar outra. Isso precisa de teste com gente.</li>
+  </ul>
   <p class="abertura">Quando o sinal abre, cada motorista espera o da frente andar. Veja o atraso em cadeia e o que muda quando os carros recebem a informação ao mesmo tempo.</p>
 
   <div role="tablist" aria-label="Cenários">
@@ -306,8 +351,11 @@ ul.limites li { margin-bottom: 6px; }
     <li>Nenhuma medição do Espírito Santo: a calibração usa dados dos EUA, da Turquia, da Polônia, da Arábia Saudita e do Japão.</li>
     <li>No anel, a onda anda na velocidade do experimento real, mas fora dela os carros andam mais devagar. O amortecedor do modelo corta a onda mais do que o carro real cortou. Vale a direção do efeito, não o tamanho.</li>
   </ul>
-  <p class="aviso" data-aviso></p>
 </main>
+<footer class="rodape">
+  <p class="aviso" data-aviso>Simulação: carros desenhados por computador. Mostra o efeito do modelo, não mede o trânsito real.</p>
+  <p><a href="fontes.html">Fontes</a> · <a href="numeros.html">Os números</a> · <a href="mapa.html">Mapa</a></p>
+</footer>
 <div id="dica" aria-hidden="true" hidden></div>
 <script src="nucleo.js"></script>
 <script>
@@ -785,5 +833,8 @@ ul.limites li { margin-bottom: 6px; }
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { if (aba === 0) desenharSemaforo(); else desenharAnel(); });
 })();
 </script>
+<script src="icones.js"></script>
+<script src="modelo-cena.js"></script>
+<script>if (window.ModeloCena) window.ModeloCena.montar(window, 'tecnica');</script>
 </body>
 </html>

@@ -40,7 +40,8 @@ test('avenida: está no menu da página única, nas rotas, no mapa e no menu de 
 });
 
 // Revisão de usabilidade (Nielsen) de 14/12/2026.
-const legenda = (texto) => (html.match(/<li>[^\n]*<\/li>/g) || []).find((l) => l.includes(texto)) || '';
+// Só os itens da legenda dos carros (o resumo em três linhas, no topo, também tem <li> com 'aviso').
+const legenda = (texto) => ((html.split('<ul class="legenda"')[1] || '').split('</ul>')[0].match(/<li>[^\n]*<\/li>/g) || []).find((l) => l.includes(texto)) || '';
 
 test('avenida: cores dos carros iguais às outras telas (aviso violeta, conectado ciano, distraído no celular)', () => {
   assert.match(legenda('aviso'), /#9B7BFF/);

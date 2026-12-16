@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tempo fantasma: uma van em fila dupla segura a faixa e trava o cruzamento de trás</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<link rel="stylesheet" href="comum.css">
+<style>
+  .cena-quadro { margin-top: 16px; background: var(--cartao); border: 1px solid var(--linha); border-radius: 10px; overflow: hidden; }
+  .cena-quadro canvas { display: block; width: 100%; height: 300px; background: #23272B; }
+  .fita-legenda { margin: 0; padding: 8px 12px 10px; font-size: .85rem; color: var(--tinta-suave); }
+  /* os contadores ficam embaixo do desenho, nunca por cima dele */
+  .contadores { margin: 10px 0 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+  .contadores > div { background: var(--cartao); border: 1px solid var(--linha); border-radius: 8px; padding: 8px 12px; }
+  .contadores dt { font-size: .85rem; color: var(--tinta-suave); }
+  .contadores dd { margin: 2px 0 0; font-size: 1.3rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .contadores dd small { display: block; font-size: .78rem; font-weight: 400; color: var(--tinta-suave); }
+  .aviso-cena { margin: 8px 0 0; font-size: .8rem; color: var(--tinta-suave); }
+  .fonte-cartao { font-size: .85rem; color: var(--tinta-suave); }
+  @media (max-width: 820px) {
+    .contadores { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .contadores dd { font-size: 1.05rem; }
+  }
+</style>
+<script src="menu.js"></script>
+<script src="junto.js"></script>
+</head>
+<body>
+<header class="cabecalho">
+<a class="nome-site" href="artigo.html"><span class="icone-lugar" data-icone="semaforo" aria-hidden="true"></span>Tempo fantasma</a>
+<nav class="topo" aria-label="Páginas do projeto">
+  <a href="tudo.html#fila-dupla">Tudo junto</a>
+  <a href="artigo.html">O artigo</a>
+  <a href="numeros.html">Os números</a>
+  <a href="causas.html">O que trava</a>
+  <a href="cruzamento.html">No semáforo</a>
+  <a href="pico.html">No pico</a>
+  <a href="duas-vias.html">No cruzamento</a>
+  <a href="ramos.html">Muitos ramos</a>
+  <a href="rotatoria.html">Na rotatória</a>
+  <a href="avenida.html">Na avenida</a>
+  <a href="fila-dupla.html" aria-current="page">Fila dupla</a>
+  <a href="estrada.html">Na estrada</a>
+  <a href="gargalo.html">No gargalo</a>
+  <a href="corredor.html">No corredor</a>
+  <a href="sinal-ajusta.html">Semáforo que se ajusta</a>
+  <a href="cronometro.html">Cronômetro de campo</a>
+  <a href="camera.html">Câmera real</a>
+  <a href="index.html">Versão técnica</a>
+  <a href="mapa.html">Mapa</a>
+  <a href="fontes.html">Fontes</a>
+</nav>
+</header>
+<main class="pagina">
+  <h1>Uma van em fila dupla perto do semáforo segura a faixa e trava o cruzamento de trás</h1>
+  <ul class="em-tres-linhas" aria-label="Em três linhas">
+    <li><strong>O que é:</strong> uma avenida desenhada por computador, com duas faixas por sentido e três semáforos, vista de cima no trecho dos dois primeiros cruzamentos. Uma van de entrega pode ficar parada em fila dupla, e uma parte dos motoristas para no meio do cruzamento quando não há espaço do outro lado.</li>
+    <li><strong>O que mostra:</strong> que a van tira uma faixa de quem chega ao semáforo do meio, que a fila atrás dela volta até o cruzamento de trás e que, aí, quem para no meio dele segura a rua que cruza.</li>
+    <li><strong>O que ainda não sabemos:</strong> quanto isso custa numa rua de verdade: a van fica parada a hora toda, a rua que cruza não tem quadras, e não há contagem nem medição de nenhum lugar assim.</li>
+  </ul>
+  <p class="abertura">A van de entrega parou na faixa da direita, antes do semáforo do meio. Quem vem atrás precisa trocar de faixa, e a fila cresce até o cruzamento de trás. Quando o sinal abre para a rua que cruza, um carro parado no meio do cruzamento segura todo mundo que espera ali. Escolha onde a van para e quantos motoristas param no meio do cruzamento, e veja as duas filas.</p>
+
+  <div class="controles" id="comandos">
+    <div class="grupo">
+      <button class="principal" id="btComecar" type="button">Começar</button>
+      <button id="btRecomecar" type="button">Recomeçar</button>
+      <button id="btOutros" type="button">Outros motoristas</button>
+    </div>
+  </div>
+
+  <div class="cena-quadro">
+    <canvas id="cena" width="900" height="300" tabindex="0" role="img" aria-label="Vista de cima de um trecho da avenida com dois cruzamentos. Embaixo, o sentido da van, que anda para a direita; em cima, o outro sentido. Em cada cruzamento, a rua que cruza tem uma fila de carros esperando dos dois lados. A van em fila dupla aparece hachurada na faixa de baixo, antes do cruzamento da direita, que é o semáforo do meio."></canvas>
+    <p class="fita-legenda">Embaixo, o sentido da van, para a direita; em cima, o outro sentido, para a esquerda. O cruzamento da direita é o semáforo do meio. Na rua que cruza, a fila de cada lado aparece como carros empilhados; passando do que cabe, só o número.</p>
+  </div>
+  <dl class="contadores" aria-live="off">
+    <div data-contador><dt>Cruzamento bloqueado</dt><dd><span id="cBloq">0 min</span><small>no verde da rua que cruza, com alguém parado no meio; somando os três cruzamentos</small></dd></div>
+    <div data-contador><dt>Esperando na rua que cruza</dt><dd><span id="cFila">0 carros</span><small>agora, somando os três cruzamentos</small></dd></div>
+    <div data-contador><dt>Passaram pelo semáforo do meio</dt><dd><span id="cMeio">0 carros</span><small>no sentido da van, desde o começo da cena</small></dd></div>
+    <div data-contador><dt>Relógio da cena</dt><dd id="cTempo">0:00</dd></div>
+  </dl>
+  <p class="aviso-cena" data-aviso>Simulação: carros desenhados por computador. Mostra o efeito do modelo, não mede o trânsito real.</p>
+  <p id="estadoVivo" class="so-leitor" aria-live="polite"></p>
+  <ul class="legenda" aria-label="Legenda">
+    <li><svg width="30" height="16" viewBox="0 0 30 16" aria-hidden="true"><rect x="3" y="4" width="24" height="8" rx="2" fill="#B9BDC2"/></svg>Carro</li>
+    <li><svg width="30" height="16" viewBox="0 0 30 16" aria-hidden="true"><rect x="1" y="3" width="28" height="10" rx="2" fill="#5B9BE6"/></svg>Ônibus</li>
+    <li><svg width="30" height="16" viewBox="0 0 30 16" aria-hidden="true"><rect x="4" y="3" width="22" height="10" fill="#D9C3A0"/><path d="M6 13l8-10M12 13l8-10M18 13l8-10" stroke="#5A4A2E" stroke-width="2"/><rect x="4" y="3" width="22" height="10" fill="none" stroke="#111" stroke-width="1"/></svg>Van em fila dupla (parada a hora toda)</li>
+    <li><svg width="30" height="16" viewBox="0 0 30 16" aria-hidden="true"><rect x="11" y="1" width="8" height="4" rx="1" fill="#B9BDC2"/><rect x="11" y="6" width="8" height="4" rx="1" fill="#B9BDC2"/><rect x="11" y="11" width="8" height="4" rx="1" fill="#B9BDC2"/></svg>Fila da rua que cruza</li>
+    <li><svg width="30" height="16" viewBox="0 0 30 16" aria-hidden="true"><rect x="4" y="2" width="22" height="12" fill="none" stroke="#FF8A3D" stroke-width="2.5" stroke-dasharray="4 3"/></svg>Cruzamento bloqueado no verde da rua que cruza</li>
+    <li><svg width="30" height="16" viewBox="0 0 30 16" aria-hidden="true"><circle cx="15" cy="8" r="7" fill="#111"/><circle cx="15" cy="8" r="5" fill="#FF4D4D"/></svg>Luz do semáforo (vermelho, amarelo ou verde)</li>
+    <li data-aviso>Simulação: carros desenhados por computador. Mostra o efeito do modelo, não mede o trânsito real.</li>
+  </ul>
+
+  <div class="controles">
+    <div class="grupo" role="group" aria-label="Fila dupla">
+      <span><span class="icone-lugar" data-icone="alerta" aria-hidden="true"></span>Fila dupla:</span>
+      <button type="button" data-fila="nao" aria-pressed="false">Nenhuma</button>
+      <button type="button" data-fila="perto" aria-pressed="true">Perto do semáforo</button>
+      <button type="button" data-fila="meio" aria-pressed="false">No meio da quadra</button>
+    </div>
+    <div class="grupo" role="group" aria-label="Param no meio se faltar espaço">
+      <span><span class="icone-lugar" data-icone="semaforo" aria-hidden="true"></span>Param no meio se faltar espaço:</span>
+      <button type="button" data-bloqueiam="0" aria-pressed="false">0%</button>
+      <button type="button" data-bloqueiam="10" aria-pressed="false">10%</button>
+      <button type="button" data-bloqueiam="20" aria-pressed="true">20%</button>
+      <button type="button" data-bloqueiam="40" aria-pressed="false">40%</button>
+    </div>
+    <div class="grupo" role="group" aria-label="Velocidade da animação">
+      <span><span class="icone-lugar" data-icone="relogio" aria-hidden="true"></span>Velocidade:</span>
+      <button type="button" data-vel="1" aria-pressed="false">1x</button>
+      <button type="button" data-vel="4" aria-pressed="true">4x</button>
+      <button type="button" data-vel="10" aria-pressed="false">10x</button>
+    </div>
+  </div>
+  <p class="limites">Perto do semáforo, a van fica a <span data-parametro="filaDupla.perto">–</span> m da linha do semáforo do meio; no meio da quadra, a <span data-parametro="filaDupla.meioDaQuadra">–</span> m (ESCOLHA DO PROJETO). A porcentagem é a dos motoristas da avenida que, no verde, entram no cruzamento sem esperar espaço do outro lado: só param no meio dele quando a fila do outro lado está cheia.</p>
+
+  <section class="resultado-cena" aria-labelledby="t-resultado">
+    <h2 id="t-resultado">O resultado da cena, em muitos sorteios</h2>
+    <div class="resultado-grade">
+      <section class="cartao-resultado" aria-labelledby="t-cartao">
+        <h3 id="t-cartao">O que esta cena mostra</h3>
+        <span class="selo-simulado"><span class="icone-lugar" data-icone="simulado" aria-hidden="true"></span>Simulado</span>
+        <p class="numero"><span data-numero="cenas.filaDupla.cenarios.perto20.passaramNoMeio.media" data-fonte="gargalos" data-campo="passaramNoMeio.media">–</span><small>carros por hora passam pelo semáforo do meio, no sentido da van</small></p>
+        <p>Cenário: <strong><span data-nome-cenario>o escolhido na cena</span></strong>. Faixa de 95% dos sorteios: de <span data-numero="cenas.filaDupla.cenarios.perto20.passaramNoMeio.de" data-fonte="gargalos" data-campo="passaramNoMeio.de">–</span> a <span data-numero="cenas.filaDupla.cenarios.perto20.passaramNoMeio.ate" data-fonte="gargalos" data-campo="passaramNoMeio.ate">–</span> carros por hora. <span data-so-com-base>Contra <span data-nome-base>a base</span>, com os mesmos sorteios: <span data-numero="cenas.filaDupla.cenarios.perto20.passaramNoMeio.contraBase.dif" data-fonte="gargalos" data-campo="passaramNoMeio.contraBase.dif" data-sinal>–</span> carros por hora no semáforo do meio, e a viagem na avenida muda <span data-numero="cenas.filaDupla.cenarios.perto20.viagem.contraBase.dif" data-fonte="gargalos" data-campo="viagem.contraBase.dif" data-sinal>–</span> s por carro (de <span data-numero="cenas.filaDupla.cenarios.perto20.viagem.contraBase.de" data-fonte="gargalos" data-campo="viagem.contraBase.de" data-sinal>–</span> a <span data-numero="cenas.filaDupla.cenarios.perto20.viagem.contraBase.ate" data-fonte="gargalos" data-campo="viagem.contraBase.ate" data-sinal>–</span>).</span> Quem atravessa pela rua que cruza espera <span data-numero="cenas.filaDupla.cenarios.perto20.esperaTravessia.media" data-fonte="gargalos" data-campo="esperaTravessia.media">–</span> s em média, e o cruzamento fica bloqueado no verde dela por <span data-numero="cenas.filaDupla.cenarios.perto20.caixaBloqueada.media" data-fonte="gargalos" data-campo="caixaBloqueada.media">–</span> min na hora medida, somando os três cruzamentos. A viagem média, de <span data-numero="cenas.filaDupla.cenarios.perto20.viagem.media" data-fonte="gargalos" data-campo="viagem.media">–</span> s, conta só quem saiu da avenida: no fim da rodada, <span data-numero="cenas.filaDupla.cenarios.perto20.concluidos.media" data-fonte="gargalos" data-campo="concluidos.media">–</span>% dos carros medidos tinham saído, e quando muitos ficam presos a média fica menor do que seria (INFERÊNCIA). Média de <span data-numero="sorteios" data-fonte="gargalos">–</span> sorteios com motoristas diferentes; a cena ao vivo, acima, usa outros sorteios e pode dar um pouco diferente.</p>
+        <p class="marcacao">ESTIMATIVA (simulação deste modelo, não medição) · SIMULAÇÃO</p>
+        <p class="fonte-cartao">Fonte: gargalos-resultados.js, gerado por experimentos-gargalos.js.</p>
+        <p class="aviso-cartao" data-aviso>Simulação: carros desenhados por computador. Mostra o efeito do modelo, não mede o trânsito real.</p>
+      </section>
+      <figure class="grafico">
+        <div class="grafico-corpo" data-grafico data-fonte="gargalos" data-cena="filaDupla" data-medida="esperaTravessia" data-unidade="s"
+          data-titulo="Espera de quem atravessa pela rua que cruza (média dos sorteios)"
+          data-itens="nao0|perto0|perto20|perto40|meio0">O gráfico dos cenários aparece com o script ligado. Os mesmos números estão no cartão ao lado, um cenário de cada vez.</div>
+        <figcaption class="limites">Menos é melhor. Cada barra é a média dos sorteios de um cenário. Com ninguém parando no meio do cruzamento, a espera fica quase igual sem a van, com a van no meio da quadra e com a van perto do semáforo; com a van perto, ela cresce quanto mais gente para no meio. Os outros cenários, e a faixa de cada um, aparecem no cartão quando você escolhe na cena.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section class="secao" aria-labelledby="t-ver">
+    <div>
+      <h2 id="t-ver">O que a simulação mostra</h2>
+      <ol class="passos">
+        <li>Com a van a <span data-parametro="filaDupla.perto">–</span> m do semáforo do meio, passam por ele <span data-numero="cenas.filaDupla.cenarios.perto0.passaramNoMeio.media" data-fonte="gargalos">–</span> carros por hora no sentido da van; sem ela, <span data-numero="cenas.filaDupla.cenarios.nao0.passaramNoMeio.media" data-fonte="gargalos">–</span> (ESTIMATIVA, simulação deste modelo). Com a demanda desta cena, o semáforo dá conta de quem chega quando não há van: o número sem a van é a demanda, não o máximo que passaria (INFERÊNCIA). A conta simples do estudo dizia que uma faixa bloqueada perto do semáforo corta perto de metade da vazão daquela aproximação (HIPÓTESE). Com a avenida saturada, chegando mais carros do que o semáforo dá conta, a van perto corta <span data-numero="cenas.filaDupla.saturada.cortePerto.media" data-fonte="gargalos">–</span>% do que passa sem ela: perto de metade, como na conta (ESTIMATIVA, simulação deste modelo).</li>
+        <li>No meio da quadra, a <span data-parametro="filaDupla.meioDaQuadra">–</span> m do semáforo, a van atrasa bem menos: passam <span data-numero="cenas.filaDupla.cenarios.meio0.passaramNoMeio.media" data-fonte="gargalos">–</span> carros por hora (ESTIMATIVA, simulação deste modelo). Uma tese da Universidade de Massachusetts aponta na mesma direção: fila dupla no meio da quadra provavelmente atrasa menos que perto da linha (SÓ TRECHO).</li>
+        <li>Parar no meio do cruzamento só pesa quando a fila de baixo, a do quarteirão seguinte, volta até ele. Sem a van, mesmo com quatro em cada dez motoristas dispostos a parar no meio quando falta espaço, a espera de quem atravessa muda <span data-numero="cenas.filaDupla.cenarios.nao40.esperaTravessia.contraBase.dif" data-fonte="gargalos" data-sinal>–</span> s (ESTIMATIVA, simulação deste modelo): sem fila que volte até o cruzamento, o bloqueio quase não atrasa quem cruza. Com a van perto do semáforo, a fila atrás dela chega ao cruzamento de trás. Aí, com quatro em cada dez dispostos a parar no meio, o cruzamento fica bloqueado <span data-numero="cenas.filaDupla.cenarios.perto40.caixaBloqueada.media" data-fonte="gargalos">–</span> min na hora, no verde da rua que cruza, e a espera de quem atravessa vai de <span data-numero="cenas.filaDupla.cenarios.perto0.esperaTravessia.media" data-fonte="gargalos">–</span> s para <span data-numero="cenas.filaDupla.cenarios.perto40.esperaTravessia.media" data-fonte="gargalos">–</span> s (ESTIMATIVA, simulação deste modelo).</li>
+        <li>Sem a van, com quatro em cada dez dispostos a parar no meio quando falta espaço, a viagem na avenida muda <span data-numero="cenas.filaDupla.cenarios.nao40.viagem.contraBase.dif" data-fonte="gargalos" data-sinal>–</span> s por carro (ESTIMATIVA, simulação deste modelo). Isso não quer dizer que parar no meio do cruzamento ajude: aqui a rua que cruza não tem quadras e não devolve fila para a avenida, e quem para no meio não espera o espaço do outro lado (INFERÊNCIA). O custo fica com quem atravessa pela rua que cruza, e cresce quando a fila volta até o cruzamento.</li>
+        <li>A viagem média conta só quem saiu da avenida até o fim da rodada. Com a van perto do semáforo e ninguém parando no meio do cruzamento, só <span data-numero="cenas.filaDupla.cenarios.perto0.concluidos.media" data-fonte="gargalos">–</span>% dos carros medidos saíram (ESTIMATIVA, simulação deste modelo): a média da viagem fica menor do que seria (INFERÊNCIA).</li>
+      </ol>
+    </div>
+    <div>
+      <h2 id="t-limites">O que este modelo não tem</h2>
+      <p class="limites">A van fica parada a hora toda, do começo ao fim da rodada (ESCOLHA DO PROJETO): uma entrega curta pesa menos, e quanto pesa fica “a medir”. A rua que cruza é uma fila sem quadra em cada cruzamento, com <span data-parametro="travessia.porHora">–</span> veículos por hora somando os dois lados (ESCOLHA DO PROJETO). Ela só passa no verde dela e com o cruzamento livre, e não devolve fila para a avenida: sem rede de quadras não há travamento em grade, e a cena subestima o pior caso (INFERÊNCIA). Não há contagem nem medição de nenhuma rua assim (NÃO ENCONTRADO). De onde vem cada parâmetro: <a href="fontes.html">Fontes</a>.</p>
+      <p class="limites">Numa simulação da Universidade da Flórida, o atraso fica estável até cerca de 20% de veículos bloqueando o cruzamento e sobe rápido depois disso (SÓ TRECHO; SIMULAÇÃO, não rua). Esta cena não tem a rede de quadras daquela simulação e não reproduz esse número.</p>
+      <h2 id="t-carga">E a zona de carga?</h2>
+      <p class="limites">Se a entrega sai da faixa e vai para uma zona de carga, a avenida fica como no cenário “Nenhuma”. Se a van ainda parar na faixa, longe do semáforo, o cenário é o do meio da quadra. Em Washington, zonas de carga cortaram 64% da fila dupla e do retorno ilegal perto delas (SÓ TRECHO; RUA). Isso mede infrações, não tempo: a cena não transforma esse número em minutos.</p>
+      <h2 id="t-projeto">E o aviso do projeto?</h2>
+      <p class="limites">O projeto estuda avisar o que já aconteceu: o sinal abriu, o carro da frente andou. Esse aviso não tira a van da faixa nem abre espaço do outro lado do cruzamento (INFERÊNCIA). O que muda o resultado aqui é a van sair da faixa e menos gente parar no meio do cruzamento.</p>
+      <p class="limites">Nada manda entrar no cruzamento: quem para no meio dele é o problema que esta cena mostra. O motorista continua decidindo sozinho.</p>
+      <p class="limites">Outras cenas: <a href="avenida.html">Na avenida</a> e <a href="ramos.html">Muitos ramos</a>.</p>
+    </div>
+  </section>
+</main>
+<footer class="rodape">
+  <p class="aviso" data-aviso>Simulação: carros desenhados por computador. Mostra o efeito do modelo, não mede o trânsito real.</p>
+  <p><a href="fontes.html">Fontes</a> · <a href="avenida.html">Na avenida</a> · <a href="index.html">Versão técnica</a></p>
+</footer>
+
+<script src="nucleo.js"></script>
+<script src="corredor.js"></script>
+<script src="avenida.js"></script>
+<script src="icones.js"></script>
+<script src="graficos.js"></script>
+<script src="glossario.js"></script>
+<script src="gargalos-resultados.js"></script>
+<script src="modelo-cena.js"></script>
+<script>if (window.ModeloCena) window.ModeloCena.montar(window, 'fila-dupla');</script>
+<script>
+(function () {
+  'use strict';
+  var AV = window.AvenidaFantasma, GR = window.GargalosResultados, TF = window.TempoFantasma, MC = window.ModeloCena;
+  if (!AV || !TF) return;
+  function $(id) { return document.getElementById(id); }
+  function todos(sel) { return Array.prototype.slice.call(document.querySelectorAll(sel)); }
+  function num(x, casas) { return MC ? MC.formatar(x, casas) : x.toFixed(casas).replace('.', ','); }
+  function tem(o, k) { return !!o && Object.prototype.hasOwnProperty.call(o, k); }
+  var reduz = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+
+  // Cenário de gargalos-resultados.js que corresponde aos controles: posição da van + porcentagem ('perto20').
+  var CENA = GR && GR.cenas && GR.cenas.filaDupla;
+  var FILA = { nao: 'nao', perto: 'perto', meio: 'meioDaQuadra' }; // botão -> opção de avenida.js
+  var cfg = { fila: 'perto', bloq: '20', vel: 4, semente: 1 };
+  function cenarioAtual() { return cfg.fila + cfg.bloq; }
+  // A cena ao vivo usa as opções do cenário gerado (as mesmas do cartão); sem o arquivo, as dos botões.
+  function opcoesDaCena() {
+    var c = CENA && tem(CENA.cenarios, cenarioAtual()) ? CENA.cenarios[cenarioAtual()] : null;
+    var o = c && c.opcoes ? c.opcoes : { filaDupla: FILA[cfg.fila], travessia: true, bloqueiam: Number(cfg.bloq) / 100 };
+    return { semente: cfg.semente, filaDupla: o.filaDupla, travessia: o.travessia, bloqueiam: o.bloqueiam, aquecimento: 0, medido: 3600, limiteExtra: 0 };
+  }
+
+  // Parâmetros escritos no texto: vêm de avenida.js (CENA_E, senão PADRAO), nunca à mão.
+  todos('[data-parametro]').forEach(function (el) {
+    if (!MC) return;
+    var c = el.getAttribute('data-parametro'), x = MC.ler(AV.CENA_E, c);
+    if (x === undefined) x = MC.ler(AV.PADRAO, c);
+    if (typeof x === 'number' && isFinite(x)) el.textContent = num(x, Math.round(x) === x ? 0 : 1);
+  });
+
+  // ------------------------------------------------------------ modelo ao vivo
+  var DT = AV.PADRAO.dt, C = AV.PADRAO.comprimentoVia, CENTROS = AV.PADRAO.centros;
+  var ABRE = 60; // s: a cena abre com a avenida já andando um minuto, mas parada
+  var sim = null, resto = 0, bloqueado = 0;
+  function novaRodada() {
+    sim = AV.criarAvenida(opcoesDaCena());
+    resto = 0; bloqueado = 0;
+    var n = Math.round(ABRE / DT);
+    for (var i = 0; i < n && !sim.terminou(); i++) umPasso();
+    atualizarCartao();
+    desenhar();
+    contar();
+  }
+  function umPasso() {
+    sim.passo();
+    // minutos de cruzamento bloqueado: alguém da avenida parado na caixa no verde da rua que cruza
+    for (var c = 0; c < CENTROS.length; c++) {
+      var tv = sim.travessia(c);
+      if (tv && tv.bloqueada && sim.corLateral(c) === 'verde') bloqueado += DT;
+    }
+    // posição lateral de cada veículo, para a troca de faixa (e o desvio da van) aparecer aos poucos, como em "Na avenida"
+    for (var k = 0; k < 2; k++) {
+      var se = sim.sentidos[k], l = se.veiculos;
+      for (var i = 0; i < l.length; i++) {
+        var v = l[i];
+        if (v.van) { v.lat = v.faixa; continue; }
+        if (v.lat === undefined) v.lat = v.entraEm === null ? v.faixa : -1.3;
+        var virando = v.saiEm !== null && v.faixa === 0 && v.x > se.sinais[v.saiEm].x;
+        var alvo = virando ? -2 : v.faixa, ritmo = (virando ? 1.4 : v.lat < 0 && !v.onibus ? 0.9 : v.onibus ? 0.6 : 1 / AV.PADRAO.troca.duracao) * DT;
+        v.lat += Math.max(-ritmo, Math.min(ritmo, alvo - v.lat));
+      }
+    }
+  }
+  function avancar(segundos) {
+    resto += segundos;
+    while (resto >= DT - 1e-9) {
+      if (sim.terminou()) { resto = 0; break; }
+      umPasso(); resto -= DT;
+    }
+  }
+
+  // ------------------------------------------------------------ desenho: vista de cima do trecho entre 150 e 450 m
+  var VISTA = [150, 450], NA_FILA = 8;
+  var COR = { fundo: '#23272B', calcada: '#3A3F44', via: '#30353A', canteiro: '#3F5B46', tracejado: 'rgba(255,255,255,.45)', linha: '#E8EAEC',
+    carro: '#B9BDC2', onibus: '#5B9BE6', van: '#D9C3A0', hachura: '#5A4A2E', destaque: '#FF8A3D', texto: '#E8EAEC', freio: '#FF4D4D',
+    verde: '#34D27B', amarelo: '#F2B705', vermelho: '#FF4D4D' };
+  var M = {};
+  function medirCanvas() {
+    var cv = $('cena'), W = cv.clientWidth || 900, LF = W < 700 ? 15 : 18, passo = W < 700 ? 11 : 13;
+    var QH = NA_FILA * passo + 22, cal = 12, H = 2 * QH + 2 * cal + 4 * LF + 10;
+    var dpr = Math.min(2, window.devicePixelRatio || 1);
+    if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
+    if (cv.style) cv.style.height = H + 'px';
+    M = { W: W, H: H, LF: LF, passo: passo, QH: QH, cal: cal, dpr: dpr, k: W / (VISTA[1] - VISTA[0]) };
+  }
+  function px(x) { return (x - VISTA[0]) * M.k; }
+  function luz(ctx, x, y, cor) {
+    ctx.fillStyle = '#111'; ctx.beginPath(); ctx.arc(x, y, 5, 0, 2 * Math.PI); ctx.fill();
+    ctx.fillStyle = COR[cor] || COR.calcada; ctx.beginPath(); ctx.arc(x, y, 3.6, 0, 2 * Math.PI); ctx.fill();
+  }
+  function retangulo(ctx, x, y, w, h) { ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x, y, w, h, 2); else ctx.rect(x, y, w, h); }
+  // fila da rua que cruza: carros empilhados a partir da linha, até NA_FILA; depois, só "+N"
+  function fila(ctx, xc, y0, dir, n) {
+    var w = Math.max(5, Math.min(M.LF * 0.55, 0.35 * AV.PADRAO.larguraCruzamento * M.k)), h = M.passo - 3;
+    ctx.fillStyle = COR.carro;
+    for (var i = 0; i < Math.min(n, NA_FILA); i++) {
+      retangulo(ctx, xc - w / 2, dir > 0 ? y0 + i * M.passo : y0 - i * M.passo - h, w, h);
+      ctx.fill();
+    }
+    if (n > NA_FILA) {
+      var txt = '+' + (n - NA_FILA), y = y0 + dir * (NA_FILA * M.passo + 8);
+      ctx.font = '600 11px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      var tw = ctx.measureText(txt).width + 8;
+      ctx.fillStyle = 'rgba(17,17,17,.85)'; ctx.fillRect(xc - tw / 2, y - 8, tw, 16);
+      ctx.fillStyle = COR.texto; ctx.fillText(txt, xc, y);
+    }
+  }
+  function desenhar() {
+    var cv = $('cena'), ctx = cv.getContext && cv.getContext('2d');
+    if (!ctx || !sim) return;
+    var W = M.W, H = M.H, LF = M.LF, meia = AV.PADRAO.larguraCruzamento / 2;
+    var yTopo = M.QH + M.cal, yMeio = yTopo + 2 * LF, yIda = yMeio + 10, yFim = yIda + 2 * LF;
+    ctx.setTransform(M.dpr, 0, 0, M.dpr, 0, 0);
+    ctx.fillStyle = COR.fundo; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = COR.calcada; ctx.fillRect(0, M.QH, W, M.cal); ctx.fillRect(0, yFim, W, M.cal);
+    ctx.fillStyle = COR.via; ctx.fillRect(0, yTopo, W, yFim - yTopo);
+    ctx.fillStyle = COR.canteiro; ctx.fillRect(0, yMeio + 2, W, 6);
+    // faixas tracejadas da avenida
+    ctx.strokeStyle = COR.tracejado; ctx.lineWidth = 1.5; ctx.setLineDash([10, 12]);
+    [yTopo + LF, yIda + LF].forEach(function (y) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); });
+    ctx.setLineDash([]);
+    // ruas que cruzam: a caixa do cruzamento e as duas filas
+    var travessias = CENTROS.map(function (cx, c) { return sim.travessia(c); });
+    CENTROS.forEach(function (cx, c) {
+      var a = px(cx - meia), b = px(cx + meia);
+      if (b < 0 || a > W) return;
+      ctx.fillStyle = COR.via; ctx.fillRect(a, 0, b - a, H);
+      ctx.strokeStyle = COR.tracejado; ctx.lineWidth = 1; ctx.setLineDash([6, 6]);
+      [[0, M.QH], [yFim + M.cal, H]].forEach(function (s) { ctx.beginPath(); ctx.moveTo(px(cx), s[0]); ctx.lineTo(px(cx), s[1]); ctx.stroke(); });
+      ctx.setLineDash([]);
+      var tv = travessias[c], lat = sim.corLateral(c);
+      if (!tv) return;
+      // de baixo, quem sobe usa a faixa da direita dele (à direita no desenho); de cima, quem desce, a da esquerda
+      ctx.fillStyle = COR.linha; ctx.fillRect(px(cx), yFim + M.cal - 2, b - px(cx), 2); ctx.fillRect(a, M.QH, px(cx) - a, 2);
+      fila(ctx, px(cx + meia / 2), yFim + M.cal + 2, 1, tv.filaA);
+      fila(ctx, px(cx - meia / 2), M.QH - 2, -1, tv.filaB);
+      luz(ctx, b + 7, yFim + M.cal / 2, lat);
+      luz(ctx, a - 7, M.QH + M.cal / 2, lat);
+    });
+    // linhas de parada e semáforos da avenida, na calçada de cada sentido
+    sim.sentidos.forEach(function (se, k) {
+      var ida = k === 0;
+      se.sinais.forEach(function (g, j) {
+        var x = px(ida ? g.x : C - g.x);
+        if (x < -10 || x > W + 10) return;
+        ctx.fillStyle = COR.linha; ctx.fillRect(x - 1, ida ? yIda : yTopo, 2, 2 * LF);
+        luz(ctx, ida ? x - 7 : x + 7, ida ? yFim + M.cal / 2 : M.QH + M.cal / 2, se.cor(j, sim.t));
+      });
+    });
+    // veículos da avenida (a van é desenhada à parte)
+    sim.sentidos.forEach(function (se, k) {
+      var ida = k === 0;
+      se.veiculos.forEach(function (v) {
+        if (v.van) return;
+        var w = v.L * M.k, x1 = ida ? px(v.x - v.L) : px(C - v.x);
+        if (x1 > W || x1 + w < 0) return;
+        var lat = v.lat === undefined ? v.faixa : v.lat;
+        var y = ida ? yIda + (1 - lat + 0.5) * LF : yTopo + (lat + 0.5) * LF, h = (v.onibus ? 0.66 : 0.52) * LF;
+        ctx.fillStyle = v.onibus ? COR.onibus : COR.carro;
+        retangulo(ctx, x1, y - h / 2, w, h); ctx.fill();
+        if (v.v < 0.3) { ctx.fillStyle = COR.freio; ctx.fillRect(ida ? x1 : x1 + w - 2, y - h / 2, 2, h); } // parado: luz de freio atrás
+      });
+    });
+    // a van em fila dupla, hachurada, com o rótulo ligado a ela por um traço. Em tela estreita, a van tem pelo menos
+    // 12 px de largura, crescendo para trás, para não sumir entre os carros.
+    var van = sim.van();
+    if (van) {
+      var vw = Math.max(van.L * M.k, M.W < 700 ? 12 : 0), vx = px(van.x - van.L) + van.L * M.k - vw, vh = 0.62 * LF, vy = yIda + 1.5 * LF - vh / 2;
+      ctx.fillStyle = COR.van; ctx.fillRect(vx, vy, vw, vh);
+      ctx.save(); ctx.beginPath(); ctx.rect(vx, vy, vw, vh); ctx.clip();
+      ctx.strokeStyle = COR.hachura; ctx.lineWidth = 1.5;
+      for (var s = -vh; s < vw; s += 4) { ctx.beginPath(); ctx.moveTo(vx + s, vy + vh); ctx.lineTo(vx + s + vh, vy); ctx.stroke(); }
+      ctx.restore();
+      ctx.strokeStyle = '#111'; ctx.lineWidth = 1; ctx.strokeRect(vx, vy, vw, vh);
+      ctx.font = '600 11px system-ui, sans-serif'; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+      var ty = yFim + M.cal + 10, tw = ctx.measureText('van em fila dupla').width, meio = vx + vw / 2;
+      ctx.strokeStyle = COR.texto; ctx.lineWidth = 1; ctx.beginPath(); // o traço sai do meio da van e desce até o rótulo
+      ctx.moveTo(meio, vy + vh); ctx.lineTo(meio, ty); ctx.lineTo(meio - 6, ty); ctx.stroke();
+      ctx.fillStyle = 'rgba(17,17,17,.85)'; ctx.fillRect(meio - tw - 12, ty - 8, tw + 6, 16);
+      ctx.fillStyle = COR.texto; ctx.fillText('van em fila dupla', meio - 9, ty);
+    }
+    // contorno do cruzamento bloqueado no verde da rua que cruza (por cima dos carros)
+    CENTROS.forEach(function (cx, c) {
+      var tv = travessias[c];
+      if (!tv || !tv.bloqueada || sim.corLateral(c) !== 'verde') return;
+      var a = px(cx - meia), b = px(cx + meia);
+      ctx.strokeStyle = COR.destaque; ctx.lineWidth = 3; ctx.setLineDash([6, 4]);
+      ctx.strokeRect(a + 1.5, yTopo + 1.5, b - a - 3, yFim - yTopo - 3);
+      ctx.setLineDash([]);
+    });
+  }
+
+  // ------------------------------------------------------------ contadores (fora do desenho)
+  function relogio(s) { var m = Math.floor(s / 60), r = Math.floor(s % 60); return m + ':' + (r < 10 ? '0' : '') + r; }
+  function carros(n) { return n + (n === 1 ? ' carro' : ' carros'); }
+  function contar() {
+    if (!sim) return;
+    var esperando = 0;
+    for (var c = 0; c < CENTROS.length; c++) { var tv = sim.travessia(c); if (tv) esperando += tv.filaA + tv.filaB; }
+    $('cBloq').textContent = num(bloqueado / 60, 1) + ' min';
+    $('cFila').textContent = carros(esperando);
+    $('cMeio').textContent = carros(sim.sentidos[AV.CENA_E.filaDupla.sentido].medidas.passaramNoMeio);
+    $('cTempo').textContent = relogio(sim.t);
+  }
+
+  // ------------------------------------------------------------ cartão: números do cenário escolhido
+  function atualizarCartao() {
+    if (!CENA || !tem(CENA.cenarios, cenarioAtual())) return;
+    var k = cenarioAtual(), c = CENA.cenarios[k];
+    todos('[data-campo]').forEach(function (el) {
+      el.setAttribute('data-numero', 'cenas.filaDupla.cenarios.' + k + '.' + el.getAttribute('data-campo'));
+      el.textContent = '–';
+    });
+    if (MC) MC.preencherNumeros(document, { gargalos: GR });
+    todos('[data-nome-cenario]').forEach(function (el) { el.textContent = c.nome; });
+    todos('[data-nome-base]').forEach(function (el) { el.textContent = CENA.cenarios[CENA.base].nome.toLowerCase(); });
+    todos('[data-so-com-base]').forEach(function (el) { el.hidden = !(c.viagem && c.viagem.contraBase); });
+  }
+
+  // ------------------------------------------------------------ animação: só pede quadro enquanto anda e à vista
+  var tocando = false, pedido = null, ultimo = null, visivel = true;
+  function pedir() { if (!pedido) pedido = window.requestAnimationFrame(laco); }
+  function laco(agora) {
+    pedido = null;
+    if (!tocando || !visivel) { ultimo = null; return; }
+    if (ultimo !== null) avancar(cfg.vel * Math.min(0.1, (agora - ultimo) / 1000)); // volta de pausa sem pular a cena
+    ultimo = agora;
+    desenhar(); contar();
+    if (sim.terminou()) { tocando = false; rotular(); $('estadoVivo').textContent = 'A hora da cena acabou. Toque em Recomeçar para ver de novo.'; return; }
+    pedir();
+  }
+  var btComecar = $('btComecar');
+  function rotular() { btComecar.textContent = reduz ? 'Avançar um minuto' : tocando ? 'Pausar' : sim && sim.t > ABRE + 1e-6 ? 'Continuar' : 'Começar'; }
+  btComecar.addEventListener('click', function () {
+    if (reduz) { // sem animação: um salto de um minuto
+      avancar(60); desenhar(); contar();
+      $('estadoVivo').textContent = sim.terminou() ? 'A hora da cena acabou. Toque em Recomeçar para ver de novo.' : 'Relógio da cena: ' + relogio(sim.t);
+      return;
+    }
+    tocando = !tocando; ultimo = null; rotular();
+    if (tocando) {
+      pedir();
+      var c = $('cena').getBoundingClientRect();
+      if (c.bottom > (window.innerHeight || 0) && $('comandos').scrollIntoView) $('comandos').scrollIntoView({ block: 'start', behavior: 'auto' });
+    }
+  });
+  $('btRecomecar').addEventListener('click', function () { novaRodada(); rotular(); });
+  $('btOutros').addEventListener('click', function () { cfg.semente = 1 + Math.floor(Math.random() * 100000); novaRodada(); rotular(); });
+
+  function marcar(attr, valor) { todos('[data-' + attr + ']').forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-' + attr) === valor)); }); }
+  todos('[data-fila]').forEach(function (b) {
+    b.addEventListener('click', function () { cfg.fila = b.getAttribute('data-fila'); marcar('fila', cfg.fila); novaRodada(); rotular(); });
+  });
+  todos('[data-bloqueiam]').forEach(function (b) {
+    b.addEventListener('click', function () { cfg.bloq = b.getAttribute('data-bloqueiam'); marcar('bloqueiam', cfg.bloq); novaRodada(); rotular(); });
+  });
+  todos('[data-vel]').forEach(function (b) {
+    b.addEventListener('click', function () { cfg.vel = Number(b.getAttribute('data-vel')); marcar('vel', b.getAttribute('data-vel')); });
+  });
+
+  // para fora da tela (e volta sozinha quando a cena aparece de novo)
+  if (window.IntersectionObserver) {
+    new window.IntersectionObserver(function (es) { visivel = es[es.length - 1].isIntersecting; if (visivel && tocando) pedir(); }).observe($('cena'));
+  }
+  window.addEventListener('resize', function () { medirCanvas(); desenhar(); });
+
+  medirCanvas();
+  novaRodada();
+  rotular();
+})();
+</script>
+</body>
+</html>

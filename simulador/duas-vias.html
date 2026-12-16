@@ -47,25 +47,42 @@
     .lado-cena canvas { width: min(100%, 520px, calc((100vh - 400px) / 0.85)); margin: 0 auto; }
   }
 </style>
+<script src="menu.js"></script>
 <script src="junto.js"></script>
 </head>
 <body>
+<header class="cabecalho">
+<a class="nome-site" href="artigo.html"><span class="icone-lugar" data-icone="semaforo" aria-hidden="true"></span>Tempo fantasma</a>
 <nav class="topo" aria-label="Páginas do projeto">
   <a href="tudo.html#cruzamento">Tudo junto</a>
-  <a href="mapa.html">Mapa</a>
-  <a href="inicio.html">Início</a>
-  <a href="cruzamento.html">No semáforo</a>
-  <a href="duas-vias.html" aria-current="page">No cruzamento</a>
-  <a href="avenida.html">Na avenida</a>
-  <a href="estrada.html">Na estrada</a>
-  <a href="pico.html">No pico</a>
-  <a href="corredor.html">No corredor</a>
-  <a href="camera.html">Câmera real</a>
+  <a href="artigo.html">O artigo</a>
   <a href="numeros.html">Os números</a>
+  <a href="causas.html">O que trava</a>
+  <a href="cruzamento.html">No semáforo</a>
+  <a href="pico.html">No pico</a>
+  <a href="duas-vias.html" aria-current="page">No cruzamento</a>
+  <a href="ramos.html">Muitos ramos</a>
+  <a href="rotatoria.html">Na rotatória</a>
+  <a href="avenida.html">Na avenida</a>
+  <a href="fila-dupla.html">Fila dupla</a>
+  <a href="estrada.html">Na estrada</a>
+  <a href="gargalo.html">No gargalo</a>
+  <a href="corredor.html">No corredor</a>
+  <a href="sinal-ajusta.html">Semáforo que se ajusta</a>
+  <a href="cronometro.html">Cronômetro de campo</a>
+  <a href="camera.html">Câmera real</a>
   <a href="index.html">Versão técnica</a>
+  <a href="mapa.html">Mapa</a>
+  <a href="fontes.html">Fontes</a>
 </nav>
+</header>
 <main class="pagina">
   <h1>No cruzamento, sair mais cedo pode encontrar quem avançou o vermelho</h1>
+  <ul class="em-tres-linhas" aria-label="Em três linhas">
+    <li><strong>O que é:</strong> um cruzamento desenhado por computador em que o sinal de uma via fecha, o da outra abre, e alguém da via que fechou passa atrasado.</li>
+    <li><strong>O que mostra:</strong> que a demora do primeiro da fila protege contra quem avança o vermelho, e quanto o risco cresce quando a fila sai mais cedo com o <dfn data-termo="aviso">aviso</dfn> ou com <dfn data-termo="conectado">carros conectados</dfn>.</li>
+    <li><strong>O que ainda não sabemos:</strong> quanto isso vale na rua: a distribuição de quem avança vem de um estudo lido só em trechos, e a regra de espera para o primeiro da fila é hipótese testada só no modelo.</li>
+  </ul>
   <p class="abertura">Quando o seu sinal abre, o da outra via acabou de fechar. Às vezes alguém de lá passa atrasado. A demora do primeiro carro da fila é, sem querer, uma folga contra esse motorista. Compare os dois lados: os mesmos motoristas e o mesmo carro avançando o vermelho. O lado direito recebe ajuda para sair mais rápido.</p>
 
   <div class="controles" id="comandos">
@@ -109,18 +126,18 @@
 
   <div class="controles">
     <div class="grupo" role="group" aria-label="Ajuda do lado direito">
-      <span>Ajuda:</span>
+      <span><span class="icone-lugar" data-icone="conectado" aria-hidden="true"></span>Ajuda:</span>
       <button type="button" data-cen="aviso" aria-pressed="true">Aviso no celular</button>
       <button type="button" data-cen="todos" aria-pressed="false">Todos conectados</button>
     </div>
     <div class="grupo" role="group" aria-label="Regra para o primeiro da fila">
-      <span>Regra para o 1º da fila:</span>
+      <span><span class="icone-lugar" data-icone="semaforo" aria-hidden="true"></span>Regra para o 1º da fila:</span>
       <button type="button" data-regra="nenhuma" aria-pressed="true">Nenhuma</button>
       <button type="button" data-regra="sem" aria-pressed="false">1º sem ajuda</button>
       <button type="button" data-regra="espera" aria-pressed="false">Espera de 1,5 s</button>
     </div>
     <div class="grupo" role="group" aria-label="Velocidade da animação">
-      <span>Velocidade:</span>
+      <span><span class="icone-lugar" data-icone="simulado" aria-hidden="true"></span>Velocidade:</span>
       <button type="button" data-vel="0.5" aria-pressed="false">0,5x</button>
       <button type="button" data-vel="1" aria-pressed="true">1x</button>
       <button type="button" data-vel="2" aria-pressed="false">2x</button>
@@ -138,6 +155,27 @@
   </details>
 
 
+
+  <section class="resultado-cena" aria-labelledby="t-resultado">
+    <h2 id="t-resultado">O resultado da cena, em muitos sorteios</h2>
+    <div class="resultado-grade">
+      <section class="cartao-resultado" aria-labelledby="t-cartao">
+        <h3 id="t-cartao">O que esta cena mostra</h3>
+        <span class="selo-simulado"><span class="icone-lugar" data-icone="simulado" aria-hidden="true"></span>Simulado</span>
+        <p class="numero"><span data-numero="cenas.cruzamento.condicoes.vg2.casas.aviso100.conflito.dif" data-sinal>–</span><small>conflitos graves a cada 100 avanços</small></p>
+        <p>A mais que hoje, com o aviso no celular em todos os carros e 2 s de vermelho para todos (hoje, <span data-numero="cenas.cruzamento.condicoes.vg2.casas.hoje.conflito.media">–</span> em 100). Intervalo de 95%: de <span data-numero="cenas.cruzamento.condicoes.vg2.casas.aviso100.conflito.de" data-sinal>–</span> a <span data-numero="cenas.cruzamento.condicoes.vg2.casas.aviso100.conflito.ate" data-sinal>–</span>. Com todos conectados, <span data-numero="cenas.cruzamento.condicoes.vg2.casas.conectados100.conflito.dif" data-sinal>–</span>. Sair mais cedo encontra mais quem avançou o vermelho. Média de <span data-numero="cenas.cruzamento.dias">–</span> sorteios. Os números usam sorteios fixos, os mesmos em todas as telas; os sorteios ao vivo desta cena, mais abaixo, usam outros motoristas e podem dar um pouco diferente.</p>
+        <p class="marcacao">ESTIMATIVA (conta do modelo) · SIMULAÇÃO</p>
+        <a href="numeros.html">Fonte: Os números, gerados por experimentos-numeros.js</a>
+        <p class="aviso-cartao" data-aviso>Simulação: carros desenhados por computador. Mostra o efeito do modelo, não mede o trânsito real.</p>
+      </section>
+      <figure class="grafico">
+        <div class="grafico-corpo" data-grafico data-cena="cruzamento" data-medida="conflito" data-condicao="vg2" data-unidade="em 100"
+          data-titulo="Conflitos graves a cada 100 avanços, a mais que hoje (2 s de vermelho para todos)"
+          data-itens="vg2:aviso25|vg2:aviso50|vg2:aviso75|vg2:aviso100|vg2:conectados25|vg2:conectados50|vg2:conectados75|vg2:conectados100">O gráfico com todos os cenários aparece com o script ligado. Os mesmos números estão em <a href="numeros.html">Os números</a>.</div>
+        <figcaption class="limites">Menos é melhor: cada linha é quanto o risco cresce quando a fila sai mais cedo. A espera mínima para o 1º da fila, que devolve a folga, é hipótese testada só no modelo e não entra nesta conta. Com 1 s e 3 s de vermelho para todos, os números estão em Os números.</figcaption>
+      </figure>
+    </div>
+  </section>
 
   <section class="secao" aria-labelledby="t-200">
     <div>
@@ -166,6 +204,10 @@
 
   <p class="aviso-sim" id="avisoSim"></p>
 </main>
+<footer class="rodape">
+  <p class="aviso" data-aviso>Simulação: carros desenhados por computador. Mostra o efeito do modelo, não mede o trânsito real.</p>
+  <p><a href="fontes.html">Fontes</a> · <a href="numeros.html">Os números</a> · <a href="index.html">Versão técnica</a></p>
+</footer>
 
 <script src="nucleo.js"></script>
 <script>
@@ -521,5 +563,11 @@
   setTimeout(calcular200, 50);
 })();
 </script>
+<script src="icones.js"></script>
+<script src="graficos.js"></script>
+<script src="glossario.js"></script>
+<script src="numeros-resultados.js"></script>
+<script src="modelo-cena.js"></script>
+<script>if (window.ModeloCena) window.ModeloCena.montar(window, 'cruzamento');</script>
 </body>
 </html>

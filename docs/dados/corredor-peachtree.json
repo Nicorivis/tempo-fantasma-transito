@@ -1,0 +1,349 @@
+{
+ "aviso": "Simulação: carros desenhados por computador. Mostra o efeito do modelo, não mede o trânsito real.",
+ "marcacao": "Modelo: simulação (carros desenhados por computador). Real: rua (NGSIM). Comparação, não calibração.",
+ "fonte": "Next Generation Simulation (NGSIM) Vehicle Trajectories and Supporting Data, Departamento de Transportes dos EUA (USDOT), id 8ect-6jqj, anexo Peachtree-Street-Atlanta-GA.zip (https://data.transportation.gov/Automobiles/Next-Generation-Simulation-NGSIM-Vehicle-Trajector/8ect-6jqj)",
+ "licenca": "CC BY-SA 3.0",
+ "acesso": "2026-12-11",
+ "sorteios": 100,
+ "sementes": {
+  "umaFaixa": [
+   2001,
+   2100
+  ],
+  "avenida": [
+   3001,
+   3100
+  ]
+ },
+ "aquecimento": 300,
+ "medido": 900,
+ "passos": [
+  {
+   "nome": "Modelo antigo (1 faixa, fila de 20)",
+   "marcacao": "ESCOLHA DO PROJETO",
+   "muda": "o modelo de docs/dados/corredor.md: 1 faixa, fila de 20 carros parada no 1º semáforo, tempos de ngsim-corredor.json; real com os dois períodos juntos"
+  },
+  {
+   "nome": "1 faixa, fila medida por faixa",
+   "marcacao": "HIPÓTESE",
+   "muda": "a fila do modelo passa a ser a medida por faixa no 1º semáforo do par (percentil 90 por ciclo, arredondado, no mínimo 1 carro)"
+  },
+  {
+   "nome": "Real separado por período",
+   "marcacao": "HIPÓTESE",
+   "muda": "o mesmo modelo do passo 2, comparado com o real de cada período, e não com os dois períodos juntos"
+  },
+  {
+   "nome": "Avenida de 2 faixas, chegadas medidas",
+   "marcacao": "HIPÓTESE",
+   "muda": "a avenida de duas faixas com os três semáforos em sequência, tempos do período, chegadas sorteadas no fluxo medido por faixa, sem entradas nem saídas entre as linhas"
+  },
+  {
+   "nome": "Mais entradas e saídas pelas transversais",
+   "marcacao": "HIPÓTESE",
+   "muda": "o passo 4 mais as entradas e saídas medidas entre as linhas (veíc/h e fração que sai, por cruzamento)"
+  }
+ ],
+ "linhas": [
+  {
+   "sentido": "norte",
+   "periodo": "1245-0100",
+   "de": "10th",
+   "para": "11th",
+   "distancia": 154.6,
+   "filaMedida": 4,
+   "modelo": [
+    0.4059,
+    0,
+    0,
+    0.0363,
+    0.0269
+   ],
+   "pararamNo1Modelo": {
+    "passo4": 104.87,
+    "passo5": 76.93
+   },
+   "real": {
+    "pararamNo1": 53,
+    "paramDeNovo": 1
+   },
+   "realJunto": {
+    "pararamNo1": 74,
+    "paramDeNovo": 1
+   }
+  },
+  {
+   "sentido": "norte",
+   "periodo": "1245-0100",
+   "de": "11th",
+   "para": "12th",
+   "distancia": 163.4,
+   "filaMedida": 5,
+   "modelo": [
+    0.3988,
+    0,
+    0,
+    0,
+    0.0005
+   ],
+   "pararamNo1Modelo": {
+    "passo4": 18.53,
+    "passo5": 40.14
+   },
+   "real": {
+    "pararamNo1": 50,
+    "paramDeNovo": 2
+   },
+   "realJunto": {
+    "pararamNo1": 72,
+    "paramDeNovo": 8
+   }
+  },
+  {
+   "sentido": "norte",
+   "periodo": "0400-0415",
+   "de": "10th",
+   "para": "11th",
+   "distancia": 154.6,
+   "filaMedida": 2,
+   "modelo": [
+    0,
+    0,
+    0,
+    0,
+    0.0207
+   ],
+   "pararamNo1Modelo": {
+    "passo4": 56.25,
+    "passo5": 40.61
+   },
+   "real": {
+    "pararamNo1": 21,
+    "paramDeNovo": 0
+   },
+   "realJunto": {
+    "pararamNo1": 74,
+    "paramDeNovo": 1
+   }
+  },
+  {
+   "sentido": "norte",
+   "periodo": "0400-0415",
+   "de": "11th",
+   "para": "12th",
+   "distancia": 163.4,
+   "filaMedida": 3,
+   "modelo": [
+    0.8822,
+    0.39,
+    0.39,
+    0,
+    0.1428
+   ],
+   "pararamNo1Modelo": {
+    "passo4": 0,
+    "passo5": 20.66
+   },
+   "real": {
+    "pararamNo1": 22,
+    "paramDeNovo": 6
+   },
+   "realJunto": {
+    "pararamNo1": 72,
+    "paramDeNovo": 8
+   }
+  },
+  {
+   "sentido": "sul",
+   "periodo": "1245-0100",
+   "de": "12th",
+   "para": "11th",
+   "distancia": 140.8,
+   "filaMedida": 1,
+   "modelo": [
+    0.2407,
+    0.8,
+    0.8,
+    0.3579,
+    0.4877
+   ],
+   "pararamNo1Modelo": {
+    "passo4": 43.7,
+    "passo5": 39.14
+   },
+   "real": {
+    "pararamNo1": 10,
+    "paramDeNovo": 0
+   },
+   "realJunto": {
+    "pararamNo1": 52,
+    "paramDeNovo": 38
+   }
+  },
+  {
+   "sentido": "sul",
+   "periodo": "1245-0100",
+   "de": "11th",
+   "para": "10th",
+   "distancia": 165.8,
+   "filaMedida": 2,
+   "modelo": [
+    0.6869,
+    0,
+    0,
+    0.0412,
+    0.0616
+   ],
+   "pararamNo1Modelo": {
+    "passo4": 52.66,
+    "passo5": 57.96
+   },
+   "real": {
+    "pararamNo1": 18,
+    "paramDeNovo": 4
+   },
+   "realJunto": {
+    "pararamNo1": 136,
+    "paramDeNovo": 87
+   }
+  },
+  {
+   "sentido": "sul",
+   "periodo": "0400-0415",
+   "de": "12th",
+   "para": "11th",
+   "distancia": 140.8,
+   "filaMedida": 2,
+   "modelo": [
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "pararamNo1Modelo": {
+    "passo4": 56.46,
+    "passo5": 49.59
+   },
+   "real": {
+    "pararamNo1": 42,
+    "paramDeNovo": 38
+   },
+   "realJunto": {
+    "pararamNo1": 52,
+    "paramDeNovo": 38
+   }
+  },
+  {
+   "sentido": "sul",
+   "periodo": "0400-0415",
+   "de": "11th",
+   "para": "10th",
+   "distancia": 165.8,
+   "filaMedida": 8,
+   "modelo": [
+    0.9585,
+    0.8963,
+    0.8963,
+    0.8178,
+    0.7929
+   ],
+   "pararamNo1Modelo": {
+    "passo4": 108.92,
+    "passo5": 92.32
+   },
+   "real": {
+    "pararamNo1": 118,
+    "paramDeNovo": 83
+   },
+   "realJunto": {
+    "pararamNo1": 136,
+    "paramDeNovo": 87
+   }
+  }
+ ],
+ "totais": [
+  {
+   "modelo": 0.6146,
+   "real": 0.4012
+  },
+  {
+   "modelo": 0.3646,
+   "real": 0.4012
+  },
+  {
+   "modelo": 0.492,
+   "real": 0.4012
+  },
+  {
+   "modelo": 0.4334,
+   "real": 0.4012
+  },
+  {
+   "modelo": 0.4388,
+   "real": 0.4012
+  }
+ ],
+ "direcao": {
+  "modeloNorte": 0.0344,
+  "modeloSul": 0.7529,
+  "realNorte": 0.0616,
+  "realSul": 0.6649
+ },
+ "longe": [
+  {
+   "sentido": "sul",
+   "periodo": "1245-0100",
+   "de": "12th",
+   "para": "11th",
+   "distancia": 140.8,
+   "filaMedida": 1,
+   "modelo": [
+    0.2407,
+    0.8,
+    0.8,
+    0.3579,
+    0.4877
+   ],
+   "pararamNo1Modelo": {
+    "passo4": 43.7,
+    "passo5": 39.14
+   },
+   "real": {
+    "pararamNo1": 10,
+    "paramDeNovo": 0
+   },
+   "realJunto": {
+    "pararamNo1": 52,
+    "paramDeNovo": 38
+   }
+  },
+  {
+   "sentido": "sul",
+   "periodo": "1245-0100",
+   "de": "11th",
+   "para": "10th",
+   "distancia": 165.8,
+   "filaMedida": 2,
+   "modelo": [
+    0.6869,
+    0,
+    0,
+    0.0412,
+    0.0616
+   ],
+   "pararamNo1Modelo": {
+    "passo4": 52.66,
+    "passo5": 57.96
+   },
+   "real": {
+    "pararamNo1": 18,
+    "paramDeNovo": 4
+   },
+   "realJunto": {
+    "pararamNo1": 136,
+    "paramDeNovo": 87
+   }
+  }
+ ]
+}

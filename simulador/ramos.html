@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tempo fantasma: com mais ruas no mesmo cruzamento, todo mundo espera mais</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<link rel="stylesheet" href="comum.css">
+<style>
+  .cena-grade { display: grid; grid-template-columns: minmax(0, 1fr) minmax(210px, 280px); gap: 14px; margin-top: 16px; align-items: start; }
+  .cena-quadro { background: var(--cartao); border: 1px solid var(--linha); border-radius: 10px; overflow: hidden; }
+  .cena-quadro canvas { display: block; width: 100%; height: auto; background: #23272B; }
+  #cena { aspect-ratio: 1 / 1; }
+  #fita { height: 36px; border-top: 1px solid #3A3F44; }
+  .fita-legenda { margin: 0; padding: 8px 12px 10px; font-size: .85rem; color: var(--tinta-suave); }
+  .contadores { margin: 0; display: grid; gap: 8px; }
+  .contadores > div { background: var(--cartao); border: 1px solid var(--linha); border-radius: 8px; padding: 8px 12px; }
+  .contadores dt { font-size: .85rem; color: var(--tinta-suave); }
+  .contadores dd { margin: 2px 0 0; font-size: 1.3rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .contadores dd small { display: block; font-size: .78rem; font-weight: 400; color: var(--tinta-suave); }
+  .aviso-cena { margin: 8px 0 0; font-size: .8rem; color: var(--tinta-suave); }
+  .fonte-cartao { font-size: .85rem; color: var(--tinta-suave); }
+  /* tela estreita: os contadores vão para baixo do desenho, dois por linha, sem cobrir nada */
+  @media (max-width: 820px) {
+    .cena-grade { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+    .contadores { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .contadores dd { font-size: 1.05rem; }
+  }
+  /* notebook: o desenho encolhe com a altura da janela, para caber inteiro abaixo dos botões */
+  @media (min-width: 821px) and (min-height: 600px) {
+    #cena { width: min(100%, calc(100vh - 230px)); margin: 0 auto; }
+  }
+</style>
+<script src="menu.js"></script>
+<script src="junto.js"></script>
+</head>
+<body>
+<header class="cabecalho">
+<a class="nome-site" href="artigo.html"><span class="icone-lugar" data-icone="semaforo" aria-hidden="true"></span>Tempo fantasma</a>
+<nav class="topo" aria-label="Páginas do projeto">
+  <a href="tudo.html#ramos">Tudo junto</a>
+  <a href="artigo.html">O artigo</a>
+  <a href="numeros.html">Os números</a>
+  <a href="causas.html">O que trava</a>
+  <a href="cruzamento.html">No semáforo</a>
+  <a href="pico.html">No pico</a>
+  <a href="duas-vias.html">No cruzamento</a>
+  <a href="ramos.html" aria-current="page">Muitos ramos</a>
+  <a href="rotatoria.html">Na rotatória</a>
+  <a href="avenida.html">Na avenida</a>
+  <a href="fila-dupla.html">Fila dupla</a>
+  <a href="estrada.html">Na estrada</a>
+  <a href="gargalo.html">No gargalo</a>
+  <a href="corredor.html">No corredor</a>
+  <a href="sinal-ajusta.html">Semáforo que se ajusta</a>
+  <a href="cronometro.html">Cronômetro de campo</a>
+  <a href="camera.html">Câmera real</a>
+  <a href="index.html">Versão técnica</a>
+  <a href="mapa.html">Mapa</a>
+  <a href="fontes.html">Fontes</a>
+</nav>
+</header>
+<main class="pagina">
+  <h1>Com mais ruas no mesmo cruzamento, todo mundo espera mais</h1>
+  <ul class="em-tres-linhas" aria-label="Em três linhas">
+    <li><strong>O que é:</strong> um cruzamento desenhado por computador, visto de cima, em que chegam quatro ou seis ruas (os ramos), controlado por PARE ou por semáforo.</li>
+    <li><strong>O que mostra:</strong> que cada ramo a mais cria mais pontos onde os caminhos se cruzam e mais trocas de sinal, e que cada troca tira verde de todo mundo; fechar um ramo devolve parte do tempo.</li>
+    <li><strong>O que ainda não sabemos:</strong> quanto isso vale num cruzamento de verdade: não há contagem nem medição de campo de nenhum cruzamento assim, e os tempos do PARE vêm de um manual americano.</li>
+  </ul>
+  <p class="abertura">Cada rua que chega ao cruzamento é um ramo. Com quatro ramos, o semáforo resolve tudo em duas fases. Com seis, precisa de mais fases, e cada troca de sinal gasta segundos em que ninguém passa. Com PARE, quem vem da rua menor espera uma brecha na principal. Escolha o cruzamento e veja a fila crescer.</p>
+
+  <div class="controles" id="comandos">
+    <div class="grupo">
+      <button class="principal" id="btComecar" type="button">Começar</button>
+      <button id="btRecomecar" type="button">Recomeçar</button>
+      <button id="btOutros" type="button">Outros motoristas</button>
+    </div>
+  </div>
+
+  <div class="cena-grade">
+    <div class="cena-quadro">
+      <canvas id="cena" width="560" height="560" tabindex="0" role="img" aria-label="Vista de cima do cruzamento. Os carros chegam por cada ramo, param na linha e atravessam quando o sinal deixa ou quando acham brecha."></canvas>
+      <canvas id="fita" width="560" height="36" aria-hidden="true"></canvas>
+      <p class="fita-legenda">Fita do ciclo: cada cor é um estágio do semáforo; a faixa cinza é a troca (amarelo e vermelho para todos). Cada troca custa <span data-parametro="semaforo.perdidoPorEstagio">–</span> s de verde útil, pelo manual brasileiro (MBST; CONFIRMADO (texto)), um pouco mais que a faixa cinza.</p>
+    </div>
+    <div>
+      <dl class="contadores" aria-live="off">
+        <div data-contador><dt>Tempo parado na linha esperando brecha</dt><dd><span id="cEspera">0 s</span><small id="cEsperaNota">somados</small></dd></div>
+        <div data-contador><dt>Verde útil neste ciclo</dt><dd><span id="cVerde">–</span><small id="cVerdeNota"></small></dd></div>
+        <div data-contador><dt>Carros que já passaram</dt><dd id="cCarros">0</dd></div>
+        <div data-contador><dt>Relógio da cena</dt><dd id="cTempo">0:00</dd></div>
+      </dl>
+      <p class="aviso-cena" data-aviso>Simulação: carros desenhados por computador. Mostra o efeito do modelo, não mede o trânsito real.</p>
+    </div>
+  </div>
+  <p id="estadoVivo" class="so-leitor" aria-live="polite"></p>
+  <ul class="legenda" aria-label="Legenda">
+    <li><svg width="30" height="16" viewBox="0 0 30 16" aria-hidden="true"><rect x="1" y="2" width="28" height="12" rx="3" fill="#B9BDC2"/></svg>Carro</li>
+    <li><svg width="30" height="16" viewBox="0 0 30 16" aria-hidden="true"><rect x="2" y="3" width="26" height="10" rx="3" fill="#B9BDC2" stroke="#F2B705" stroke-width="2.5"/></svg>Carro esperando brecha</li>
+    <li><svg width="30" height="16" viewBox="0 0 30 16" aria-hidden="true"><circle cx="15" cy="8" r="7" fill="#111"/><circle cx="15" cy="8" r="5.5" fill="#FF4D4D"/></svg>Luz do semáforo (vermelho, amarelo ou verde), com borda escura</li>
+    <li><svg width="30" height="16" viewBox="0 0 30 16" aria-hidden="true"><circle cx="15" cy="8" r="6" fill="#9887EF" fill-opacity=".7"/></svg>Mapa de calor: ponto de conflito, mais forte onde fica ocupado mais tempo</li>
+    <li><svg width="30" height="16" viewBox="0 0 30 16" aria-hidden="true"><path d="M15 2l5 2.5v7L15 14l-5-2.5v-7z" fill="#FF4D4D"/></svg>PARE</li>
+    <li><svg width="30" height="16" viewBox="0 0 30 16" aria-hidden="true"><rect x="3" y="6" width="24" height="4" fill="#FF4D4D"/><rect x="9" y="6" width="4" height="4" fill="#E8EAEC"/><rect x="17" y="6" width="4" height="4" fill="#E8EAEC"/></svg>Ramo fechado</li>
+  </ul>
+
+  <div class="controles">
+    <div class="grupo" role="group" aria-label="Número de ramos">
+      <span><span class="icone-lugar" data-icone="carro" aria-hidden="true"></span>Ramos:</span>
+      <button type="button" data-ramos="4" aria-pressed="false">4 ramos</button>
+      <button type="button" data-ramos="6" aria-pressed="true">6 ramos</button>
+      <button type="button" data-ramos="6f" aria-pressed="false">6, um fechado</button>
+    </div>
+    <div class="grupo" role="group" aria-label="Quem controla o cruzamento">
+      <span><span class="icone-lugar" data-icone="semaforo" aria-hidden="true"></span>Controle:</span>
+      <button type="button" data-controle="pare" aria-pressed="false">PARE</button>
+      <button type="button" data-controle="semaforo" aria-pressed="true">Semáforo</button>
+    </div>
+    <div class="grupo" role="group" aria-label="Mapa de calor dos pontos de conflito">
+      <span><span class="icone-lugar" data-icone="alerta" aria-hidden="true"></span>Pontos de conflito:</span>
+      <button type="button" data-calor="nao" aria-pressed="true">Esconder</button>
+      <button type="button" data-calor="sim" aria-pressed="false">Mapa de calor</button>
+    </div>
+    <div class="grupo" role="group" aria-label="Velocidade da animação">
+      <span><span class="icone-lugar" data-icone="relogio" aria-hidden="true"></span>Velocidade:</span>
+      <button type="button" data-vel="1" aria-pressed="false">1x</button>
+      <button type="button" data-vel="4" aria-pressed="true">4x</button>
+      <button type="button" data-vel="10" aria-pressed="false">10x</button>
+    </div>
+  </div>
+  <p class="limites" id="notaControle">Com seis ramos, a cena usa só semáforo, como no estudo.</p>
+
+  <section class="resultado-cena" aria-labelledby="t-resultado">
+    <h2 id="t-resultado">O resultado da cena, em muitos sorteios</h2>
+    <div class="resultado-grade">
+      <section class="cartao-resultado" aria-labelledby="t-cartao">
+        <h3 id="t-cartao">O que esta cena mostra</h3>
+        <span class="selo-simulado"><span class="icone-lugar" data-icone="simulado" aria-hidden="true"></span>Simulado</span>
+        <p class="numero"><span data-numero="cenas.ramos.cenarios.semaforo6.atraso.media" data-fonte="cruzamentos" data-campo="atraso.media">–</span><small>segundos de atraso por carro</small></p>
+        <p>Cenário: <strong><span data-nome-cenario>o escolhido na cena</span></strong>. Faixa de 95% dos sorteios: de <span data-numero="cenas.ramos.cenarios.semaforo6.atraso.de" data-fonte="cruzamentos" data-campo="atraso.de">–</span> a <span data-numero="cenas.ramos.cenarios.semaforo6.atraso.ate" data-fonte="cruzamentos" data-campo="atraso.ate">–</span> s. <span data-so-com-base>Contra <span data-nome-base>a base</span>, com os mesmos sorteios: <span data-numero="cenas.ramos.cenarios.semaforo6.atraso.contraBase.dif" data-fonte="cruzamentos" data-campo="atraso.contraBase.dif" data-sinal>–</span> s por carro (de <span data-numero="cenas.ramos.cenarios.semaforo6.atraso.contraBase.de" data-fonte="cruzamentos" data-campo="atraso.contraBase.de" data-sinal>–</span> a <span data-numero="cenas.ramos.cenarios.semaforo6.atraso.contraBase.ate" data-fonte="cruzamentos" data-campo="atraso.contraBase.ate" data-sinal>–</span>).</span> Parado na linha esperando brecha: <span data-numero="cenas.ramos.cenarios.semaforo6.esperaBrecha.media" data-fonte="cruzamentos" data-campo="esperaBrecha.media">–</span> s por carro que cede e passou da linha (o tempo na fila atrás dele fica no atraso). No fim da rodada, só <span data-numero="cenas.ramos.cenarios.semaforo6.concluidos.media" data-fonte="cruzamentos" data-campo="concluidos.media">–</span>% dos carros medidos já tinham saído: com este fluxo o cruzamento satura no modelo, e quem ainda está na fila entra com o atraso até ali. Média de <span data-numero="sorteios" data-fonte="cruzamentos">–</span> sorteios com motoristas diferentes; a cena ao vivo, acima, usa outros sorteios e pode dar um pouco diferente.</p>
+        <p class="marcacao">ESTIMATIVA (simulação deste modelo, não medição) · SIMULAÇÃO</p>
+        <p class="fonte-cartao">Fonte: cruzamentos-resultados.js, gerado por experimentos-cruzamentos.js.</p>
+        <p class="aviso-cartao" data-aviso>Simulação: carros desenhados por computador. Mostra o efeito do modelo, não mede o trânsito real.</p>
+      </section>
+      <figure class="grafico">
+        <div class="grafico-corpo" data-grafico data-fonte="cruzamentos" data-cena="ramos" data-medida="atraso" data-unidade="s"
+          data-titulo="Atraso por carro em cada cruzamento (média dos sorteios)"
+          data-itens="pare4|semaforo4|semaforo6|semaforo6Fechado">O gráfico com todos os cenários aparece com o script ligado. Os mesmos números estão no cartão ao lado, um cenário de cada vez.</div>
+        <figcaption class="limites">Menos é melhor. Cada barra é a média dos sorteios de um cenário, com o mesmo fluxo por aproximação (<span data-parametro="fluxos.principal">–</span> veíc/h em cada sentido da principal e <span data-parametro="fluxos.secundaria">–</span> nas outras; ESCOLHA DO PROJETO): com seis ramos chegam mais carros no total. A faixa de cada um aparece no cartão quando você escolhe o cenário na cena.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section class="secao" aria-labelledby="t-ver">
+    <div>
+      <h2 id="t-ver">O que a simulação mostra</h2>
+      <ol class="passos">
+        <li>Com seis ramos, o semáforo precisa de mais estágios, e cada troca perde <span data-parametro="semaforo.perdidoPorEstagio">–</span> s de verde (MBST; CONFIRMADO (texto)). Sobra menos verde útil em cada ciclo, para todo mundo.</li>
+        <li>Os caminhos se cruzam em mais pontos: <span data-numero="barras.pontos-de-conflito.itens.1.valor" data-fonte="causas">–</span> pontos de conflito com quatro ramos e <span data-numero="barras.pontos-de-conflito.itens.3.valor" data-fonte="causas">–</span> com seis (ESTIMATIVA, conta do estudo). Ligue o mapa de calor para ver onde eles ficam.</li>
+        <li>No modelo, passar de quatro para seis ramos com semáforo leva o atraso de <span data-numero="cenas.ramos.cenarios.semaforo4.atraso.media" data-fonte="cruzamentos">–</span> s para <span data-numero="cenas.ramos.cenarios.semaforo6.atraso.media" data-fonte="cruzamentos">–</span> s por carro. Essa diferença junta mais estágios, mais pontos de conflito e mais carros chegando, porque cada ramo a mais traz o seu fluxo. Fechar um dos seis ramos baixa para <span data-numero="cenas.ramos.cenarios.semaforo6Fechado.atraso.media" data-fonte="cruzamentos">–</span> s.</li>
+        <li>Com quatro ramos e este fluxo, a rua menor já satura no modelo, com PARE ou com semáforo: chegam mais carros do que ela escoa, e a fila cresce durante a rodada. Com os dez minutos medidos aqui, o PARE fica em <span data-numero="cenas.ramos.cenarios.pare4.atraso.media" data-fonte="cruzamentos">–</span> s por carro, abaixo do semáforo; com rodadas mais longas a ordem se inverte (ESTIMATIVA, simulação deste modelo). Por isso o número não diz qual controle é melhor com este fluxo.</li>
+      </ol>
+    </div>
+    <div>
+      <h2 id="t-limites">O que este modelo não tem</h2>
+      <p class="limites">Uma faixa por sentido; sem pedestres, motos ou ônibus; o plano do semáforo é fixo e divide o verde pelo maior fluxo de cada estágio. A brecha e o intervalo do PARE vêm do manual americano (HCM; SÓ TRECHO). Não há contagem de nenhum cruzamento real assim (NÃO ENCONTRADO). O número absoluto depende dessas escolhas. Com este fluxo, o cruzamento satura no modelo: o atraso cresce com o tempo medido (dez minutos aqui), e a ordem entre PARE e semáforo muda com ele. Só a comparação entre cenários com a mesma duração vale, e só como efeito do modelo. De onde vem cada parâmetro: <a href="fontes.html">Fontes</a>.</p>
+      <h2 id="t-projeto">E o aviso do projeto?</h2>
+      <p class="limites">O projeto estuda avisar o que já aconteceu: o sinal abriu, o carro da frente andou. Num cruzamento de muitos ramos, esse aviso não cria verde: o tempo perdido em cada troca e a espera por brecha continuam. O que mais ajuda aqui é mexer no desenho do cruzamento: tirar um ramo, fazer mão única ou dividir em dois cruzamentos menores (SÓ TRECHO, FHWA). O motorista continua decidindo sozinho quando passar.</p>
+      <p class="limites">Outras cenas: <a href="rotatoria.html">Na rotatória</a> e <a href="causas.html">O que trava</a>.</p>
+    </div>
+  </section>
+</main>
+<footer class="rodape">
+  <p class="aviso" data-aviso>Simulação: carros desenhados por computador. Mostra o efeito do modelo, não mede o trânsito real.</p>
+  <p><a href="fontes.html">Fontes</a> · <a href="causas.html">O que trava</a> · <a href="index.html">Versão técnica</a></p>
+</footer>
+
+<script src="nucleo.js"></script>
+<script src="ramos.js"></script>
+<script src="icones.js"></script>
+<script src="graficos.js"></script>
+<script src="glossario.js"></script>
+<script src="causas-dados.js"></script>
+<script src="cruzamentos-resultados.js"></script>
+<script src="modelo-cena.js"></script>
+<script>if (window.ModeloCena) window.ModeloCena.montar(window, 'ramos');</script>
+<script>
+(function () {
+  'use strict';
+  var Ra = window.Ramos, CR = window.CruzamentosResultados, TF = window.TempoFantasma;
+  if (!Ra || !TF) return;
+  function $(id) { return document.getElementById(id); }
+  function todos(sel) { return Array.prototype.slice.call(document.querySelectorAll(sel)); }
+  function num(x, casas) { return window.ModeloCena ? window.ModeloCena.formatar(x, casas) : x.toFixed(casas).replace('.', ','); }
+  var reduz = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+
+  // Cenário de cruzamentos-resultados.js que corresponde à escolha da cena (o cartão mostra os números dele).
+  var CENARIO = { '4pare': 'pare4', '4semaforo': 'semaforo4', '6semaforo': 'semaforo6', '6fsemaforo': 'semaforo6Fechado' };
+  var cfg = { ramos: '6', controle: 'semaforo', calor: false, vel: 4, semente: 1 };
+  function controleEfetivo() { return cfg.ramos === '4' ? cfg.controle : 'semaforo'; } // com seis ramos, só semáforo
+  function cenarioAtual() { return CENARIO[cfg.ramos + controleEfetivo()]; }
+  function fechadoDoCenario() {
+    var c = CR && CR.cenas && CR.cenas.ramos && CR.cenas.ramos.cenarios.semaforo6Fechado;
+    return c && c.opcoes && typeof c.opcoes.fechado === 'number' ? c.opcoes.fechado : 5;
+  }
+
+  // Parâmetros escritos no texto: vêm de ramos.js (PADRAO), nunca à mão.
+  todos('[data-parametro]').forEach(function (el) {
+    var x = window.ModeloCena ? window.ModeloCena.ler(Ra.PADRAO, el.getAttribute('data-parametro')) : undefined;
+    if (typeof x === 'number' && isFinite(x)) el.textContent = num(x, Math.round(x) === x ? 0 : 2);
+  });
+
+  // ------------------------------------------------------------ modelo ao vivo
+  var modelo = null, geo = null, t = 0, resto = 0, calor = [], pontos = [], fita = [], amostra = 0;
+  var DT = Ra.PADRAO.dt;
+  function novaRodada() {
+    modelo = Ra.criar({
+      ramos: cfg.ramos === '4' ? 4 : 6, controle: controleEfetivo(), fechado: cfg.ramos === '6f' ? fechadoDoCenario() : null,
+      semente: cfg.semente, parametros: { aquece: 0 } // ao vivo, conta desde o começo
+    });
+    geo = modelo.geometria;
+    t = 0; resto = 0; fita = []; amostra = 0;
+    calor = geo.areas.map(function () { return 0; });
+    // cada área de conflito no meio do trecho que ela ocupa no primeiro caminho
+    pontos = geo.areas.map(function (a) {
+      var cam = geo.caminhos[a.a], s = (a.zonaA[0] + a.zonaA[1]) / 2;
+      var k = Math.max(0, Math.min(cam.pontos.length - 1, Math.round(s / cam.passo)));
+      return cam.pontos[k];
+    });
+    atualizarCartao();
+    desenhar();
+    contar();
+  }
+
+  function registrar(dt) {
+    var e = modelo.estado();
+    for (var k = 0; k < e.areas.length; k++) {
+      var oc = e.areas[k].ocupantes;
+      if (oc && ((oc[0] && oc[0].length) || (oc[1] && oc[1].length))) calor[k] += dt;
+    }
+    amostra += dt;
+    if (amostra >= 0.5 - 1e-9) {
+      amostra = 0;
+      var verde = e.sinais.indexOf('verde') >= 0;
+      fita.push(e.controle === 'semaforo' ? (verde ? e.estagio : -1) : null);
+      var m = modelo.medir();
+      var max = m.ciclo ? Math.round(m.ciclo / 0.5) : 180;
+      while (fita.length > max) fita.shift();
+    }
+  }
+  function avancar(segundos) {
+    resto += segundos;
+    while (resto >= DT - 1e-9) { modelo.passo(DT); t += DT; resto -= DT; registrar(DT); }
+  }
+
+  // ------------------------------------------------------------ desenho
+  var COR = { fundo: '#23272B', via: '#3A3F44', fechada: '#2B2F33', faixa: '#6B7177', linha: '#E8EAEC', carro: '#B9BDC2',
+    espera: '#F2B705', verde: '#34D27B', amarelo: '#F2B705', vermelho: '#FF4D4D', texto: '#E8EAEC' };
+  var ESTAGIOS = ['#338ced', '#e76624', '#00a888', '#9887ef']; // paleta das séries (modo escuro), validada
+  var ALCANCE = 62; // metros do centro até a borda do desenho (só de tela)
+  function medirCanvas() {
+    var dpr = Math.min(2, window.devicePixelRatio || 1);
+    var c = $('cena'), w = Math.round((c.clientWidth || 560) * dpr);
+    if (w && c.width !== w) { c.width = w; c.height = w; }
+    var f = $('fita'), wf = Math.round((f.clientWidth || 560) * dpr);
+    if (wf && f.width !== wf) { f.width = wf; f.height = Math.round(36 * dpr); }
+  }
+  function linha(ctx, a, b) { ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke(); }
+  function poligono(ctx, cx, cy, r, lados, giro) {
+    ctx.beginPath();
+    for (var i = 0; i <= lados; i++) { var a = giro + (i * 2 * Math.PI) / lados; ctx[i ? 'lineTo' : 'moveTo'](cx + r * Math.cos(a), cy + r * Math.sin(a)); }
+    ctx.closePath();
+  }
+  function desenhar() {
+    var cv = $('cena'), ctx = cv.getContext && cv.getContext('2d');
+    if (!ctx || !modelo) return;
+    var W = cv.width, H = cv.height, k = Math.min(W, H) / 2 / ALCANCE, cx = W / 2, cy = H / 2;
+    function P(x, y) { return [cx + x * k, cy - y * k]; } // y do modelo para cima; na tela, para baixo
+    var e = modelo.estado(), meia = geo.larguraFaixa / 2, longe = ALCANCE * 1.5;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.fillStyle = COR.fundo; ctx.fillRect(0, 0, W, H);
+    ctx.lineCap = 'butt';
+    geo.pernas.forEach(function (pe, r) {
+      ctx.strokeStyle = e.sinais[r] === 'fechado' ? COR.fechada : COR.via;
+      ctx.lineWidth = 2 * geo.larguraFaixa * k;
+      linha(ctx, P(0, 0), P(pe.u[0] * longe, pe.u[1] * longe));
+    });
+    ctx.fillStyle = COR.via; ctx.beginPath(); ctx.arc(cx, cy, (geo.raio + 1.5) * k, 0, 2 * Math.PI); ctx.fill();
+    geo.pernas.forEach(function (pe, r) {
+      var u = pe.u, n = [-u[1], u[0]], R = geo.raio, s = e.sinais[r];
+      ctx.setLineDash([3 * k, 3 * k]); ctx.strokeStyle = COR.faixa; ctx.lineWidth = Math.max(1, 0.15 * k);
+      linha(ctx, P(R * u[0], R * u[1]), P(longe * u[0], longe * u[1]));
+      ctx.setLineDash([]);
+      if (s === 'fechado') {
+        // cancela listrada atravessando o ramo
+        var a = P((R + 3) * u[0] - meia * 2 * n[0], (R + 3) * u[1] - meia * 2 * n[1]), b = P((R + 3) * u[0] + meia * 2 * n[0], (R + 3) * u[1] + meia * 2 * n[1]);
+        ctx.lineWidth = Math.max(3, 0.9 * k); ctx.strokeStyle = COR.vermelho; linha(ctx, a, b);
+        ctx.setLineDash([0.9 * k, 0.9 * k]); ctx.strokeStyle = COR.linha; linha(ctx, a, b); ctx.setLineDash([]);
+        return;
+      }
+      ctx.strokeStyle = COR.linha; ctx.lineWidth = Math.max(2, 0.4 * k); // linha de parada de quem chega
+      linha(ctx, P(R * u[0], R * u[1]), P(R * u[0] + 2 * meia * n[0], R * u[1] + 2 * meia * n[1]));
+      var q = P((R + 2.5) * u[0] + (2 * meia + 1.6) * n[0], (R + 2.5) * u[1] + (2 * meia + 1.6) * n[1]);
+      var raioSinal = Math.max(3.5, 1.1 * k);
+      if (s === 'verde' || s === 'amarelo' || s === 'vermelho') {
+        ctx.fillStyle = '#111'; ctx.beginPath(); ctx.arc(q[0], q[1], raioSinal + 1.5, 0, 2 * Math.PI); ctx.fill();
+        ctx.fillStyle = COR[s]; ctx.beginPath(); ctx.arc(q[0], q[1], raioSinal, 0, 2 * Math.PI); ctx.fill();
+      } else if (s === 'pare') {
+        poligono(ctx, q[0], q[1], raioSinal + 1, 8, Math.PI / 8); ctx.fillStyle = COR.vermelho; ctx.fill();
+        ctx.strokeStyle = COR.linha; ctx.lineWidth = 1; ctx.stroke();
+      }
+    });
+    if (cfg.calor && pontos.length) {
+      var max = Math.max.apply(null, calor.concat([1e-9]));
+      pontos.forEach(function (p, i) {
+        var a = 0.15 + 0.7 * (calor[i] / max), c = P(p[0], p[1]);
+        // roxo da série 4 dos gráficos: o vermelho fica só para o sinal fechado, o PARE e o ramo fechado
+        ctx.fillStyle = 'rgba(152,135,239,' + a.toFixed(3) + ')';
+        ctx.beginPath(); ctx.arc(c[0], c[1], Math.max(2.5, 0.9 * k), 0, 2 * Math.PI); ctx.fill();
+      });
+    }
+    var L = Ra.PADRAO.comprimento, larg = 1.9, foraDaVista = [];
+    e.carros.forEach(function (c) {
+      if (Math.abs(c.x) > ALCANCE * 1.05 || Math.abs(c.y) > ALCANCE * 1.05) {
+        if (c.s < 0) foraDaVista[c.ramo] = (foraDaVista[c.ramo] || 0) + 1;
+        return;
+      }
+      var p = P(c.x, c.y);
+      ctx.save(); ctx.translate(p[0], p[1]); ctx.rotate(-c.angulo);
+      ctx.fillStyle = COR.carro; ctx.fillRect(-L * k, -larg / 2 * k, L * k, larg * k);
+      if (c.esperandoBrecha) { ctx.strokeStyle = COR.espera; ctx.lineWidth = Math.max(2, 0.35 * k); ctx.strokeRect(-L * k, -larg / 2 * k, L * k, larg * k); }
+      ctx.restore();
+    });
+    // quem está na fila além da borda do desenho: só o número, na ponta do ramo
+    ctx.font = '600 ' + Math.max(11, Math.round(0.03 * W)) + 'px system-ui, sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    geo.pernas.forEach(function (pe, r) {
+      var n = (foraDaVista[r] || 0) + (e.foraDaTela[r] || 0);
+      if (!n) return;
+      var u = pe.u, nn = [-u[1], u[0]], q = P(0.9 * ALCANCE * u[0] + 2.4 * geo.larguraFaixa * nn[0], 0.9 * ALCANCE * u[1] + 2.4 * geo.larguraFaixa * nn[1]);
+      var txt = '+' + n, w = ctx.measureText(txt).width + 10;
+      ctx.fillStyle = 'rgba(17,17,17,.8)'; ctx.fillRect(q[0] - w / 2, q[1] - 10, w, 20);
+      ctx.fillStyle = COR.texto; ctx.fillText(txt, q[0], q[1]);
+    });
+    desenharFita();
+  }
+  function desenharFita() {
+    var cv = $('fita'), ctx = cv.getContext && cv.getContext('2d');
+    if (!ctx) return;
+    var W = cv.width, H = cv.height;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.fillStyle = COR.fundo; ctx.fillRect(0, 0, W, H);
+    if (controleEfetivo() !== 'semaforo') {
+      ctx.fillStyle = COR.texto; ctx.font = Math.round(H * 0.38) + 'px system-ui, sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+      ctx.fillText('Com PARE não há ciclo de semáforo', 10, H / 2);
+      return;
+    }
+    var m = modelo.medir(), N = m.ciclo ? Math.round(m.ciclo / 0.5) : 180, w = W / N;
+    for (var i = 0; i < fita.length; i++) {
+      var s = fita[i];
+      ctx.fillStyle = s === -1 || s === null ? COR.faixa : ESTAGIOS[s % ESTAGIOS.length];
+      ctx.fillRect(i * w, H * 0.2, Math.ceil(w), H * 0.6);
+    }
+    ctx.fillStyle = COR.linha; ctx.fillRect(Math.min(W - 2, fita.length * w), 0, 2, H);
+  }
+
+  // ------------------------------------------------------------ contadores (fora do desenho)
+  function relogio(s) { var m = Math.floor(s / 60), r = Math.floor(s % 60); return m + ':' + (r < 10 ? '0' : '') + r; }
+  function contar() {
+    if (!modelo) return;
+    var m = modelo.medir();
+    $('cEspera').textContent = num(m.tempoEsperandoBrechaTotal || 0, 0) + ' s';
+    $('cEsperaNota').textContent = 'somados de quem já passou da linha (quem ainda espera entra quando passa); ' + num(m.tempoEsperandoBrecha || 0, 1) + ' s por carro';
+    var comCiclo = typeof m.verdeUtilPorCiclo === 'number';
+    $('cVerde').textContent = comCiclo ? num(100 * m.verdeUtilPorCiclo, 1) + '%' : 'não há ciclo';
+    $('cVerdeNota').textContent = comCiclo ? m.estagios + ' estágios em ' + num(m.ciclo, 0) + ' s de ciclo' : 'com PARE, a rua menor espera brecha';
+    $('cCarros').textContent = String(m.concluidos);
+    $('cTempo').textContent = relogio(t);
+  }
+
+  // ------------------------------------------------------------ cartão: números do cenário escolhido
+  function atualizarCartao() {
+    if (!CR || !CR.cenas || !CR.cenas.ramos) return;
+    var cena = CR.cenas.ramos, k = cenarioAtual(), c = cena.cenarios[k];
+    todos('[data-campo]').forEach(function (el) {
+      el.setAttribute('data-numero', 'cenas.ramos.cenarios.' + k + '.' + el.getAttribute('data-campo'));
+      el.textContent = '–';
+    });
+    if (window.ModeloCena) window.ModeloCena.preencherNumeros(document, { cruzamentos: CR, causas: window.CausasDados });
+    todos('[data-nome-cenario]').forEach(function (el) { el.textContent = c.nome; });
+    todos('[data-nome-base]').forEach(function (el) { el.textContent = cena.cenarios[cena.base].nome.toLowerCase(); });
+    todos('[data-so-com-base]').forEach(function (el) { el.hidden = !(c.atraso && c.atraso.contraBase); });
+  }
+
+  // ------------------------------------------------------------ animação: só pede quadro enquanto anda e à vista
+  var tocando = false, pedido = null, ultimo = null, visivel = true;
+  function pedir() { if (!pedido) pedido = window.requestAnimationFrame(laco); }
+  function laco(agora) {
+    pedido = null;
+    if (!tocando || !visivel) { ultimo = null; return; }
+    if (ultimo !== null) avancar(cfg.vel * Math.min(0.1, (agora - ultimo) / 1000)); // volta de pausa sem pular a cena
+    ultimo = agora;
+    desenhar(); contar();
+    pedir();
+  }
+  var btComecar = $('btComecar');
+  function rotular() { btComecar.textContent = reduz ? 'Avançar um minuto' : tocando ? 'Pausar' : t > 0 ? 'Continuar' : 'Começar'; }
+  btComecar.addEventListener('click', function () {
+    if (reduz) { avancar(60); desenhar(); contar(); $('estadoVivo').textContent = 'Relógio da cena: ' + relogio(t); return; } // sem animação: um salto de um minuto
+    tocando = !tocando; ultimo = null; rotular();
+    if (tocando) {
+      pedir();
+      var c = $('cena').getBoundingClientRect();
+      if (c.bottom > (window.innerHeight || 0) && $('comandos').scrollIntoView) $('comandos').scrollIntoView({ block: 'start', behavior: 'auto' });
+    }
+  });
+  $('btRecomecar').addEventListener('click', function () { novaRodada(); rotular(); });
+  $('btOutros').addEventListener('click', function () { cfg.semente = 1 + Math.floor(Math.random() * 100000); novaRodada(); rotular(); });
+
+  function marcar(attr, valor) { todos('[data-' + attr + ']').forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-' + attr) === valor)); }); }
+  function ajustarControle() {
+    var so = cfg.ramos !== '4';
+    todos('[data-controle]').forEach(function (b) { if (b.getAttribute('data-controle') === 'pare') b.disabled = so; });
+    marcar('controle', controleEfetivo());
+    $('notaControle').hidden = !so;
+  }
+  todos('[data-ramos]').forEach(function (b) {
+    b.addEventListener('click', function () { cfg.ramos = b.getAttribute('data-ramos'); marcar('ramos', cfg.ramos); ajustarControle(); novaRodada(); rotular(); });
+  });
+  todos('[data-controle]').forEach(function (b) {
+    b.addEventListener('click', function () { cfg.controle = b.getAttribute('data-controle'); ajustarControle(); novaRodada(); rotular(); });
+  });
+  todos('[data-calor]').forEach(function (b) {
+    b.addEventListener('click', function () { cfg.calor = b.getAttribute('data-calor') === 'sim'; marcar('calor', b.getAttribute('data-calor')); desenhar(); });
+  });
+  todos('[data-vel]').forEach(function (b) {
+    b.addEventListener('click', function () { cfg.vel = Number(b.getAttribute('data-vel')); marcar('vel', b.getAttribute('data-vel')); });
+  });
+
+  // para fora da tela (e volta sozinha quando a cena aparece de novo)
+  if (window.IntersectionObserver) {
+    new window.IntersectionObserver(function (es) { visivel = es[es.length - 1].isIntersecting; if (visivel && tocando) pedir(); }).observe($('cena'));
+  }
+  window.addEventListener('resize', function () { medirCanvas(); desenhar(); });
+
+  medirCanvas();
+  ajustarControle();
+  novaRodada();
+  rotular();
+})();
+</script>
+</body>
+</html>

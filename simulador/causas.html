@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tempo fantasma: o que trava o trânsito</title>
+<meta name="description" content="O que mais trava o trânsito, segundo estudos publicados, e onde entra o tempo fantasma. Cada número com a fonte e a marcação.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<link rel="stylesheet" href="comum.css">
+<style>
+/* Só desta página: gráficos lado a lado quando cabem, a cadeia de conta e a lista do que falta. O resto vem de comum.css. */
+.par-graficos { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 16px; margin: 20px 0; }
+.par-graficos .grafico { margin: 0; }
+.grafico-corpo { min-height: 44px; color: var(--tinta-suave); }
+.grafico .nota-grafico { display: block; margin-top: 6px; }
+.cadeia { max-width: 68ch; padding-left: 1.4em; }
+.cadeia li { margin-bottom: 10px; }
+.adesao { border-collapse: collapse; margin: 8px 0 16px; }
+.adesao th, .adesao td { padding: 8px 10px; border-bottom: 1px solid var(--linha); text-align: left; vertical-align: top; }
+.adesao td { font-variant-numeric: tabular-nums; }
+.nada-manda { max-width: 68ch; padding: 12px 14px; border-left: 4px solid var(--ambar); background: var(--cartao); border-radius: 0 8px 8px 0; }
+.falta { max-width: 72ch; padding-left: 1.2em; }
+.falta li { margin-bottom: 10px; }
+.falta .achado { font-weight: 600; }
+.cenas-que-vem strong { white-space: nowrap; }
+.tabela-causas { margin-top: 8px; }
+.tabela-causas summary { display: flex; align-items: center; min-height: 44px; cursor: pointer; font-weight: 600; }
+</style>
+<script src="menu.js"></script>
+<script src="junto.js"></script>
+</head>
+<body class="artigo">
+<header class="cabecalho">
+<a class="nome-site" href="artigo.html"><span class="icone-lugar" data-icone="semaforo" aria-hidden="true"></span>Tempo fantasma</a>
+<nav class="topo" aria-label="Páginas do projeto">
+  <a href="tudo.html#causas">Tudo junto</a>
+  <a href="artigo.html">O artigo</a>
+  <a href="numeros.html">Os números</a>
+  <a href="causas.html" aria-current="page">O que trava</a>
+  <a href="cruzamento.html">No semáforo</a>
+  <a href="pico.html">No pico</a>
+  <a href="duas-vias.html">No cruzamento</a>
+  <a href="ramos.html">Muitos ramos</a>
+  <a href="rotatoria.html">Na rotatória</a>
+  <a href="avenida.html">Na avenida</a>
+  <a href="fila-dupla.html">Fila dupla</a>
+  <a href="estrada.html">Na estrada</a>
+  <a href="gargalo.html">No gargalo</a>
+  <a href="corredor.html">No corredor</a>
+  <a href="sinal-ajusta.html">Semáforo que se ajusta</a>
+  <a href="cronometro.html">Cronômetro de campo</a>
+  <a href="camera.html">Câmera real</a>
+  <a href="index.html">Versão técnica</a>
+  <a href="mapa.html">Mapa</a>
+  <a href="fontes.html">Fontes</a>
+</nav>
+</header>
+<main class="pagina artigo-texto">
+  <h1>O que mais trava o trânsito, e onde entra o tempo fantasma</h1>
+  <ul class="em-tres-linhas" aria-label="Em três linhas">
+    <li><strong>O que é:</strong> os números de estudos publicados sobre as causas da lentidão, juntos num lugar só, cada um com a fonte e a marcação de quanto lemos dela.</li>
+    <li><strong>O que mostra:</strong> carro demais no gargalo é a maior parte do atraso; rever o semáforo e cobrar pelo uso mudam mais que qualquer aviso; o tempo fantasma é uma fatia pequena e real.</li>
+    <li><strong>O que ainda não sabemos:</strong> como o atraso se divide numa cidade brasileira. Ninguém mediu isso aqui, e boa parte dos números é antiga e de fora.</li>
+  </ul>
+  <p class="abertura">Nesta página nenhum número vem do simulador: são estudos publicados e contas feitas a partir deles. Cada número traz a <dfn data-termo="marcacao">marcação</dfn> de quanto lemos da fonte, e cada gráfico diz de onde veio. As referências completas estão em <a href="fontes.html">Fontes</a>.</p>
+
+<section id="o-todo" class="artigo-parte" aria-labelledby="t-o-todo">
+  <h2 id="t-o-todo">Carro demais no gargalo explica a maior parte do atraso</h2>
+  <p>Na rodovia I-880, na Califórnia, um modelo estatístico sobre medição de rua dividiu o atraso de cada dia útil: <span data-numero="pizzas.i880.fatias.0.valor">–</span>% foi demanda acima da capacidade e <span data-numero="pizzas.i880.fatias.1.valor">–</span>% foi o gargalo que se repete todo dia; os incidentes ficaram com <span data-numero="pizzas.i880.fatias.2.valor">–</span>%. <span class="marca">CONFIRMADO (texto)</span> A conta nacional da agência de rodovias dos EUA (FHWA) é mais grosseira e põe os gargalos em <span data-numero="pizzas.fhwa-eua.fatias.0.valor">–</span>% e o semáforo mal programado em <span data-numero="pizzas.fhwa-eua.fatias.4.valor">–</span>%. <span class="marca">SÓ TRECHO</span></p>
+  <div class="par-graficos">
+    <figure class="grafico">
+      <div class="grafico-corpo" data-causas="pizza-i880">O gráfico aparece com o script ligado.</div>
+      <figcaption><span class="selo-dado">Modelo sobre medição de rua</span> <span class="nota-grafico" data-nota-de="pizza-i880"></span></figcaption>
+    </figure>
+    <figure class="grafico">
+      <div class="grafico-corpo" data-causas="pizza-fhwa-eua">O gráfico aparece com o script ligado.</div>
+      <figcaption>Estimativa do órgão. <span class="nota-grafico" data-nota-de="pizza-fhwa-eua"></span></figcaption>
+    </figure>
+  </div>
+  <p>As duas pizzas têm bases diferentes e não são a mesma divisão: cada uma soma o seu próprio todo, escrito embaixo do título. Mesmo assim, as duas dizem a mesma coisa: o maior pedaço é carro demais para a via.</p>
+  <h3>Na rede federal de rodovias da Inglaterra, a mesma ordem de grandeza</h3>
+  <p>Obras e incidentes respondem por uma parte; o resto, cerca de <span data-numero="pizzas.inglaterra.fatias.2.valor">–</span>%, é o atraso que se repete todo dia. Esse resto é conta nossa, por subtração. <span class="marca">INFERÊNCIA</span></p>
+  <figure class="grafico">
+    <div class="grafico-corpo" data-causas="pizza-inglaterra">O gráfico aparece com o script ligado.</div>
+    <figcaption>Estimativa do órgão; não lemos o método. <span class="nota-grafico" data-nota-de="pizza-inglaterra"></span></figcaption>
+  </figure>
+  <h3>No Brasil não há essa divisão; há só retratos parciais</h3>
+  <p>O que existe são registros soltos: os carros que a CET de São Paulo removeu por pane num mês, com <span data-numero="pizzas.cet-panes.fatias.0.valor">–</span>% de problema mecânico <span class="marca">RELATO</span>, e a frota registrada, em que as motocicletas já são <span data-numero="pizzas.frota-brasil.fatias.1.valor">–</span>% dos veículos do país. <span class="marca">ESTIMATIVA</span></p>
+  <div class="par-graficos">
+    <figure class="grafico">
+      <div class="grafico-corpo" data-causas="pizza-cet-panes">O gráfico aparece com o script ligado.</div>
+      <figcaption>Registro da CET, citado por uma matéria de jornal (<span class="marca">RELATO</span>). <span class="selo-dado">Registro oficial</span> <span class="nota-grafico" data-nota-de="pizza-cet-panes"></span></figcaption>
+    </figure>
+    <figure class="grafico">
+      <div class="grafico-corpo" data-causas="pizza-frota-brasil">O gráfico aparece com o script ligado.</div>
+      <figcaption>Registro da Senatran: veículos registrados, não carros na rua. <span class="selo-dado">Registro oficial</span> <span class="nota-grafico" data-nota-de="pizza-frota-brasil"></span></figcaption>
+    </figure>
+    <figure class="grafico">
+      <div class="grafico-corpo" data-causas="pizza-frota-es">O gráfico aparece com o script ligado.</div>
+      <figcaption>Registro da Senatran: veículos registrados, não carros na rua. <span class="selo-dado">Registro oficial</span> <span class="nota-grafico" data-nota-de="pizza-frota-es"></span></figcaption>
+    </figure>
+  </div>
+  <p>Sem uma divisão medida aqui, não dá para dizer quanto do atraso de uma cidade brasileira é carro demais, semáforo ou incidente.</p>
+</section>
+
+<section id="cidade" class="artigo-parte" aria-labelledby="t-cidade">
+  <h2 id="t-cidade">No semáforo, o vermelho pesa mais que o arranque</h2>
+  <p>Fizemos a conta com a fórmula de atraso do manual americano de capacidade (HCM), em cruzamentos de duas e de quatro fases. Tirar todo o tempo que a fila perde para começar a andar reduziria a espera no semáforo de <span data-numero="fatiaDoFoco.elos.arranque-no-semaforo.de">–</span>% a <span data-numero="fatiaDoFoco.elos.arranque-no-semaforo.ate">–</span>%, do cruzamento folgado ao saturado. <span class="marca">ESTIMATIVA</span> Um aviso que fizesse o primeiro da fila reagir mais cedo, em todos os carros, recuperaria de <span data-numero="fatiaDoFoco.elos.aviso-no-semaforo.de">–</span>% a <span data-numero="fatiaDoFoco.elos.aviso-no-semaforo.ate">–</span>%. <span class="marca">ESTIMATIVA</span></p>
+  <p>O resto da espera é o próprio vermelho e a fila que se forma nele. É por isso que o <dfn data-termo="tempo-fantasma">tempo fantasma</dfn> existe e é real, mas não é o maior pedaço.</p>
+  <figure class="grafico">
+    <div class="grafico-corpo" data-causas="no-semaforo">O gráfico aparece com o script ligado.</div>
+    <figcaption>Conta do projeto com a fórmula do manual, não medição na rua e não simulação. Os tempos de ciclo da conta são escolha do projeto. <span class="nota-grafico" data-nota-de="no-semaforo"></span></figcaption>
+  </figure>
+</section>
+
+<section id="o-que-muda" class="artigo-parte" aria-labelledby="t-o-que-muda">
+  <h2 id="t-o-que-muda">Rever o semáforo devolve de <span data-numero="barras.tempo-de-viagem.itens.0.de" data-absoluto>–</span>% a <span data-numero="barras.tempo-de-viagem.itens.0.ate" data-absoluto>–</span>% do tempo de viagem; só o preço corta o volume</h2>
+  <p>Reprogramar e coordenar os semáforos encurtou a viagem de <span data-numero="barras.tempo-de-viagem.itens.0.de" data-absoluto>–</span>% a <span data-numero="barras.tempo-de-viagem.itens.0.ate" data-absoluto>–</span>% em estudos dos EUA e do Canadá. <span class="marca">SÓ TRECHO</span> Esses ganhos vêm de cidades com plano antigo: se o plano já é bom, o ganho cai para perto de zero, e ele some aos poucos sem uma rotina de revisão. Por isso o teto da faixa não é promessa. <span class="marca">INFERÊNCIA</span> Os sistemas que ajustam o verde sozinhos ficam na mesma faixa. Alargar a via não resolve com o tempo: o tráfego cresce quase na mesma proporção. <span class="marca">CONFIRMADO (resumo)</span> E o aviso "o sinal abriu" ainda não foi medido em rua nenhuma. <span class="marca">NÃO ENCONTRADO</span></p>
+  <figure class="grafico">
+    <div class="grafico-corpo" data-causas="tempo-de-viagem">O gráfico aparece com o script ligado.</div>
+    <figcaption>Custo em reais de cada medida: a preencher. <span class="selo-medido">Medido na rua</span> <span class="nota-grafico" data-nota-de="tempo-de-viagem"></span></figcaption>
+  </figure>
+  <h3>Cobrar para entrar no centro é o que mais tira carro da rua</h3>
+  <p>Nas cidades que cobram pelo uso do centro, o tráfego na zona cobrada caiu de <span data-numero="barras.cobranca.itens.3.de" data-absoluto>–</span>% em Londres a <span data-numero="barras.cobranca.itens.0.valor" data-absoluto>–</span>% em Singapura, quando a cobrança começou. <span class="marca">SÓ TRECHO</span> Em Nova York, no primeiro ano, caiu <span data-numero="barras.cobranca.itens.4.valor" data-absoluto>–</span>%. <span class="marca">CONFIRMADO (resumo)</span></p>
+  <figure class="grafico">
+    <div class="grafico-corpo" data-causas="cobranca">O gráfico aparece com o script ligado.</div>
+    <figcaption>Cada cidade mede de um jeito e num ano: não é série nem ranking. <span class="selo-medido">Medido na rua</span> <span class="nota-grafico" data-nota-de="cobranca"></span></figcaption>
+  </figure>
+  <h3>Avisar a fila parada à frente corta batidas</h3>
+  <p>Painéis que avisam a fila parada à frente cortaram as batidas em <span data-numero="barras.batidas.itens.2.valor" data-absoluto>–</span>% na I-94 e em <span data-numero="barras.batidas.itens.3.valor" data-absoluto>–</span>% na I-35, numa área de obras. <span class="marca">CONFIRMADO (resumo)</span> É o ganho mais firme da informação na rua, e ele é de segurança, não de relógio.</p>
+  <figure class="grafico">
+    <div class="grafico-corpo" data-causas="batidas">O gráfico aparece com o script ligado.</div>
+    <figcaption>Cada linha conta batidas de um jeito, em lugares e anos diferentes: não some as linhas nem leia como ranking. <span class="selo-medido">Medido na rua</span> <span class="nota-grafico" data-nota-de="batidas"></span></figcaption>
+  </figure>
+</section>
+
+<section id="outros-paises" class="artigo-parte" aria-labelledby="t-outros-paises">
+  <h2 id="t-outros-paises">Lá fora o semáforo é uma rede com revisão marcada; aqui não achamos essa rotina</h2>
+  <p>Em Singapura, <span data-numero="barras.semaforo-em-rede.itens.0.valor">–</span>% dos cruzamentos com semáforo estão ligados a uma central. <span class="marca">CONFIRMADO (resumo)</span> Em Bogotá, <span data-numero="barras.semaforo-em-rede.itens.1.valor">–</span>%; em Londres, cerca de <span data-numero="barras.semaforo-em-rede.itens.2.valor">–</span>%. <span class="marca">SÓ TRECHO</span> Em Vitória (ES), <span data-numero="barras.semaforo-em-rede.itens.4.valor">–</span>% estão em tempo real. <span class="marca">ESTIMATIVA</span></p>
+  <figure class="grafico">
+    <div class="grafico-corpo" data-causas="semaforo-em-rede">O gráfico aparece com o script ligado.</div>
+    <figcaption>Só entra quem diz quantos semáforos estão na central. <span class="selo-dado">Registro oficial</span> <span class="nota-grafico" data-nota-de="semaforo-em-rede"></span></figcaption>
+  </figure>
+  <h3>Quanto do parque tem o tempo revisto a cada ano</h3>
+  <div class="rolagem">
+    <table class="tabela-grafico">
+      <caption>Revisão dos tempos do semáforo, em % do parque por ano. Prática e recomendação não se comparam.</caption>
+      <thead><tr><th scope="col">Onde</th><th scope="col">% do parque por ano</th><th scope="col">O que é</th><th scope="col">Marcação</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Londres</th><td>cerca de <span data-numero="barras.revisao-de-tempos.itens.0.valor">–</span></td><td>prática medida</td><td><span class="marca">SÓ TRECHO</span></td></tr>
+        <tr><th scope="row">EUA</th><td><span data-numero="barras.revisao-de-tempos.itens.1.de">–</span> a <span data-numero="barras.revisao-de-tempos.itens.1.ate">–</span></td><td>recomendação da FHWA, não prática</td><td><span class="marca">CONFIRMADO (resumo)</span></td></tr>
+        <tr><th scope="row">Brasil</th><td>não achamos</td><td>nem regra nem prática publicada</td><td><span class="marca">NÃO ENCONTRADO</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="limites">A diferença maior não está no equipamento, e sim na rotina de medir, publicar e manter. Uma pesquisa da própria FHWA achou que poucas agências revisam no ritmo que ela recomenda.</p>
+</section>
+
+<section id="geometria" class="artigo-parte" aria-labelledby="t-geometria">
+  <h2 id="t-geometria">Mais ramos no cruzamento: menos verde útil e muito mais conflitos</h2>
+  <p>Um cruzamento de <span data-numero="barras.pontos-de-conflito.itens.1.ramos">–</span> ramos tem <span data-numero="barras.pontos-de-conflito.itens.1.valor">–</span> pontos onde as trajetórias se cruzam; um de <span data-numero="barras.pontos-de-conflito.itens.3.ramos">–</span> ramos tem <span data-numero="barras.pontos-de-conflito.itens.3.valor">–</span>. <span class="marca">ESTIMATIVA</span> A rotatória de uma faixa tem <span data-numero="barras.pontos-de-conflito.itens.4.valor">–</span>. <span class="marca">SÓ TRECHO</span></p>
+  <figure class="grafico">
+    <div class="grafico-corpo" data-causas="pontos-de-conflito">O gráfico aparece com o script ligado.</div>
+    <figcaption>Ponto de conflito não é medida de atraso nem de batida. <span class="nota-grafico" data-nota-de="pontos-de-conflito"></span></figcaption>
+  </figure>
+  <p>Cada fase a mais no semáforo gasta tempo com amarelo e vermelho geral. Num ciclo do mesmo tamanho, o verde útil cai de <span data-numero="barras.verde-util.itens.0.valor">–</span>% com <span data-numero="barras.verde-util.itens.0.estagios">–</span> fases para <span data-numero="barras.verde-util.itens.3.valor">–</span>% com <span data-numero="barras.verde-util.itens.3.estagios">–</span>. <span class="marca">ESTIMATIVA</span></p>
+  <figure class="grafico">
+    <div class="grafico-corpo" data-causas="verde-util">O gráfico aparece com o script ligado.</div>
+    <figcaption>Conta com a fórmula de Webster, não medição. <span class="nota-grafico" data-nota-de="verde-util"></span></figcaption>
+  </figure>
+  <p>Na rotatória, quanto mais carro roda no anel, menos entra. Pela curva do manual americano, uma entrada de uma faixa recebe <span data-numero="barras.rotatoria-capacidade.itens.0.valor">–</span> carros por hora com o anel vazio e <span data-numero="barras.rotatoria-capacidade.itens.4.valor">–</span> com <span data-numero="barras.rotatoria-capacidade.itens.4.fluxoNoAnel">–</span> no anel. <span class="marca">ESTIMATIVA</span></p>
+  <figure class="grafico">
+    <div class="grafico-corpo" data-causas="rotatoria-capacidade">O gráfico aparece com o script ligado.</div>
+    <figcaption>Duas fórmulas de manual, num exemplo de geometria. <span class="nota-grafico" data-nota-de="rotatoria-capacidade"></span></figcaption>
+  </figure>
+  <p class="cenas-que-vem">Duas cenas mostram isso andando, com carros desenhados por computador: <a href="ramos.html"><strong>Muitos ramos</strong></a> e <a href="rotatoria.html"><strong>Na rotatória</strong></a>.</p>
+</section>
+
+<section id="nosso-foco" class="artigo-parte" aria-labelledby="t-nosso-foco">
+  <h2 id="t-nosso-foco">O tempo fantasma é uma fatia pequena: perto de <span data-numero="fatiaDoFoco.perfis.metropole.arranqueNoTotal.centro">–</span>% do atraso numa metrópole</h2>
+  <p>A conta vai elo por elo, e cada elo tem a sua marcação. Não é pizza: cada elo vem de uma base diferente, e juntar os números num círculo seria inventar uma divisão que ninguém mediu.</p>
+  <ol class="cadeia">
+    <li>Numa região com vias expressas, como nos EUA, o semáforo é de <span data-numero="fatiaDoFoco.elos.semaforo-no-total-metropole.de">–</span>% a <span data-numero="fatiaDoFoco.elos.semaforo-no-total-metropole.ate">–</span>% de todo o atraso. O número é antigo e de lá. <span class="marca">SÓ TRECHO</span></li>
+    <li>O tempo perdido para começar a andar é de <span data-numero="fatiaDoFoco.elos.arranque-no-semaforo.de">–</span>% a <span data-numero="fatiaDoFoco.elos.arranque-no-semaforo.ate">–</span>% do atraso no semáforo. <span class="marca">ESTIMATIVA</span></li>
+    <li>Então o tempo fantasma é de <span data-numero="fatiaDoFoco.perfis.metropole.arranqueNoTotal.de">–</span>% a <span data-numero="fatiaDoFoco.perfis.metropole.arranqueNoTotal.ate">–</span>% do atraso total. <span class="marca">INFERÊNCIA</span></li>
+    <li>Numa cidade média sem vias expressas, o semáforo seria de <span data-numero="fatiaDoFoco.elos.semaforo-no-total-cidade-media.de">–</span>% a <span data-numero="fatiaDoFoco.elos.semaforo-no-total-cidade-media.ate">–</span>% do atraso total, mas ninguém mediu. <span class="marca">HIPÓTESE</span> Aí o tempo fantasma seria de <span data-numero="fatiaDoFoco.perfis.cidade-media.arranqueNoTotal.de">–</span>% a <span data-numero="fatiaDoFoco.perfis.cidade-media.arranqueNoTotal.ate">–</span>% do total. <span class="marca">INFERÊNCIA sobre HIPÓTESE</span></li>
+  </ol>
+  <h3>Quanto o aviso recupera do atraso total, conforme quantos carros têm o aviso</h3>
+  <div class="rolagem">
+    <table class="adesao">
+      <caption class="so-leitor">Parte do atraso total que o aviso recupera, por adesão, em dois perfis de cidade</caption>
+      <thead><tr><th scope="col">Carros com o aviso (%)</th><th scope="col">Região com vias expressas</th><th scope="col">Cidade média sem vias expressas</th><th scope="col">Marcação</th></tr></thead>
+      <tbody>
+        <tr><th scope="row"><span data-numero="fatiaDoFoco.perfis.metropole.porAdesao.0.adesao">–</span></th><td><span data-numero="fatiaDoFoco.perfis.metropole.porAdesao.0.de">–</span>% a <span data-numero="fatiaDoFoco.perfis.metropole.porAdesao.0.ate">–</span>%</td><td><span data-numero="fatiaDoFoco.perfis.cidade-media.porAdesao.0.de">–</span>% a <span data-numero="fatiaDoFoco.perfis.cidade-media.porAdesao.0.ate">–</span>%</td><td><span class="marca">INFERÊNCIA</span> · <span class="marca">INFERÊNCIA sobre HIPÓTESE</span></td></tr>
+        <tr><th scope="row"><span data-numero="fatiaDoFoco.perfis.metropole.porAdesao.1.adesao">–</span></th><td><span data-numero="fatiaDoFoco.perfis.metropole.porAdesao.1.de">–</span>% a <span data-numero="fatiaDoFoco.perfis.metropole.porAdesao.1.ate">–</span>%</td><td><span data-numero="fatiaDoFoco.perfis.cidade-media.porAdesao.1.de">–</span>% a <span data-numero="fatiaDoFoco.perfis.cidade-media.porAdesao.1.ate">–</span>%</td><td><span class="marca">INFERÊNCIA</span> · <span class="marca">INFERÊNCIA sobre HIPÓTESE</span></td></tr>
+        <tr><th scope="row"><span data-numero="fatiaDoFoco.perfis.metropole.porAdesao.2.adesao">–</span></th><td><span data-numero="fatiaDoFoco.perfis.metropole.porAdesao.2.de">–</span>% a <span data-numero="fatiaDoFoco.perfis.metropole.porAdesao.2.ate">–</span>%</td><td><span data-numero="fatiaDoFoco.perfis.cidade-media.porAdesao.2.de">–</span>% a <span data-numero="fatiaDoFoco.perfis.cidade-media.porAdesao.2.ate">–</span>%</td><td><span class="marca">INFERÊNCIA</span> · <span class="marca">INFERÊNCIA sobre HIPÓTESE</span></td></tr>
+        <tr><th scope="row"><span data-numero="fatiaDoFoco.perfis.metropole.porAdesao.3.adesao">–</span></th><td><span data-numero="fatiaDoFoco.perfis.metropole.porAdesao.3.de">–</span>% a <span data-numero="fatiaDoFoco.perfis.metropole.porAdesao.3.ate">–</span>%</td><td><span data-numero="fatiaDoFoco.perfis.cidade-media.porAdesao.3.de">–</span>% a <span data-numero="fatiaDoFoco.perfis.cidade-media.porAdesao.3.ate">–</span>%</td><td><span class="marca">INFERÊNCIA</span> · <span class="marca">INFERÊNCIA sobre HIPÓTESE</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>Com poucos carros avisados, o ganho cai quase na mesma proporção, porque o que conta é o primeiro da fila estar avisado. Na prática pode ser um pouco pior ou um pouco melhor; não há medição de rua para escolher.</p>
+  <p class="nada-manda"><strong>Nada manda avançar.</strong> O <dfn data-termo="aviso">aviso</dfn> só conta o que já aconteceu (o sinal abriu, o carro da frente andou), e quem decide é o motorista. Mexer no celular dirigindo é infração gravíssima: o aviso precisa funcionar sem nenhum toque.</p>
+</section>
+
+<section id="falta-no-brasil" class="artigo-parte" aria-labelledby="t-falta-no-brasil">
+  <h2 id="t-falta-no-brasil">O que falta no Brasil para medir o trânsito direito</h2>
+  <p>Cada item é uma lacuna: procuramos e não achamos. Quando o item cita um número de fora, ele vem com a própria marcação.</p>
+  <ul class="falta" data-falta>
+    <li>A lista aparece com o script ligado; ela também está no estudo do projeto.</li>
+  </ul>
+</section>
+</main>
+<footer class="rodape">
+  <p class="aviso" data-escopo>Nesta página os números vêm de estudos publicados e de contas feitas com eles, não do simulador. As cenas <a href="ramos.html">Muitos ramos</a> e <a href="rotatoria.html">Na rotatória</a> são simulação, com carros desenhados por computador, e trazem o aviso delas.</p>
+  <p><a href="fontes.html">Fontes</a> · <a href="numeros.html">Os números</a> · <a href="mapa.html">Mapa</a></p>
+</footer>
+<script src="nucleo.js"></script>
+<script src="icones.js"></script>
+<script src="glossario.js"></script>
+<script src="graficos.js"></script>
+<script src="modelo-cena.js"></script>
+<script src="causas-dados.js"></script>
+<script src="causas.js"></script>
+<script>if (window.ModeloCena) window.ModeloCena.montar(window, 'causas'); if (window.Causas) window.Causas.montar(window);</script>
+</body>
+</html>

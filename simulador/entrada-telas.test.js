@@ -73,15 +73,8 @@ test('cronômetro: diz que o ciclo foi guardado e mostra a lista vazia', () => {
   assert.match(crono, /Nenhum ciclo medido ainda/);
 });
 
-test('Início: não promete carro que dirige sozinho e não usa milhas', () => {
-  const inicio = ler('inicio.html');
-  assert.ok(!/define o destino/.test(inicio), 'o ACC só cuida da velocidade e da distância');
-  assert.match(inicio, /continua dirigindo/);
-  for (const m of inicio.matchAll(/\d+ mph/g)) {
-    assert.match(inicio.slice(m.index, m.index + 40), /km\/h/, m[0] + ' sem km/h ao lado');
-  }
-  assert.ok(!/docs\/ESTUDO\.md/.test(inicio), 'visitante não sabe abrir caminho de arquivo');
-});
+// O teste do texto do Início antigo (três degraus, ACC, milhas) mora em artigo.test.js desde a Tarefa 10:
+// o Início é só um atalho para o artigo, e o texto voltou no artigo.
 
 test('telas de entrada: todas mantêm o aviso de simulação', () => {
   const AVISO = require('./nucleo.js').AVISO;

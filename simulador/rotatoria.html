@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tempo fantasma: na rotatória, o vizinho colado trava o anel</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<link rel="stylesheet" href="comum.css">
+<style>
+  .cena-grade { display: grid; grid-template-columns: minmax(0, 1fr) minmax(210px, 280px); gap: 14px; margin-top: 16px; align-items: start; }
+  .cena-quadro { background: var(--cartao); border: 1px solid var(--linha); border-radius: 10px; overflow: hidden; }
+  .cena-quadro canvas { display: block; width: 100%; height: auto; aspect-ratio: 1 / 1; background: #23272B; }
+  .contadores { margin: 0; display: grid; gap: 8px; }
+  .contadores > div { background: var(--cartao); border: 1px solid var(--linha); border-radius: 8px; padding: 8px 12px; }
+  .contadores dt { font-size: .85rem; color: var(--tinta-suave); }
+  .contadores dd { margin: 2px 0 0; font-size: 1.3rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .contadores dd small { display: block; font-size: .78rem; font-weight: 400; color: var(--tinta-suave); }
+  .contadores .alerta dd { color: light-dark(#B3261E, #FF7A72); }
+  .aviso-cena { margin: 8px 0 0; font-size: .8rem; color: var(--tinta-suave); }
+  .fonte-cartao { font-size: .85rem; color: var(--tinta-suave); }
+  .lugar { font-size: .92rem; color: var(--tinta-suave); }
+  /* tela estreita: os contadores vão para baixo do desenho, dois por linha, sem cobrir nada */
+  @media (max-width: 820px) {
+    .cena-grade { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+    .contadores { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .contadores dd { font-size: 1.05rem; }
+  }
+  /* notebook: o desenho encolhe com a altura da janela, para caber inteiro abaixo dos botões */
+  @media (min-width: 821px) and (min-height: 600px) {
+    .cena-quadro canvas { width: min(100%, calc(100vh - 190px)); margin: 0 auto; }
+  }
+</style>
+<script src="menu.js"></script>
+<script src="junto.js"></script>
+</head>
+<body>
+<header class="cabecalho">
+<a class="nome-site" href="artigo.html"><span class="icone-lugar" data-icone="semaforo" aria-hidden="true"></span>Tempo fantasma</a>
+<nav class="topo" aria-label="Páginas do projeto">
+  <a href="tudo.html#rotatoria">Tudo junto</a>
+  <a href="artigo.html">O artigo</a>
+  <a href="numeros.html">Os números</a>
+  <a href="causas.html">O que trava</a>
+  <a href="cruzamento.html">No semáforo</a>
+  <a href="pico.html">No pico</a>
+  <a href="duas-vias.html">No cruzamento</a>
+  <a href="ramos.html">Muitos ramos</a>
+  <a href="rotatoria.html" aria-current="page">Na rotatória</a>
+  <a href="avenida.html">Na avenida</a>
+  <a href="fila-dupla.html">Fila dupla</a>
+  <a href="estrada.html">Na estrada</a>
+  <a href="gargalo.html">No gargalo</a>
+  <a href="corredor.html">No corredor</a>
+  <a href="sinal-ajusta.html">Semáforo que se ajusta</a>
+  <a href="cronometro.html">Cronômetro de campo</a>
+  <a href="camera.html">Câmera real</a>
+  <a href="index.html">Versão técnica</a>
+  <a href="mapa.html">Mapa</a>
+  <a href="fontes.html">Fontes</a>
+</nav>
+</header>
+<main class="pagina">
+  <h1>Na rotatória, o vizinho colado trava o anel, e no modelo a falta de seta desperdiça brecha</h1>
+  <ul class="em-tres-linhas" aria-label="Em três linhas">
+    <li><strong>O que é:</strong> uma rotatória de uma faixa desenhada por computador, vista de cima, com semáforos e um PARE logo depois das saídas, inspirada num trevo de Cachoeiro de Itapemirim (ES), sem copiar o desenho.</li>
+    <li><strong>O que mostra:</strong> que a fila do vizinho volta para dentro do anel e para todas as entradas juntas, e que quem sai sem seta faz quem espera perder a brecha.</li>
+    <li><strong>O que ainda não sabemos:</strong> quanto isso vale numa rotatória de verdade: não há contagem do trevo, e o efeito da falta de seta na entrada é hipótese do modelo, sem medição de campo.</li>
+  </ul>
+  <p class="abertura">Quem espera para entrar na rotatória olha o carro que vem pelo anel e tenta adivinhar: ele vai sair antes de mim ou vai passar na minha frente? Sem seta, não dá para saber, e a brecha boa passa. Quando um semáforo fica logo depois da saída, a fila dele sobe para o anel e ninguém mais anda. Escolha os vizinhos, a seta e veja o anel.</p>
+  <p class="lugar">A forma geral é inspirada num trevo de Cachoeiro de Itapemirim (ES), sem copiar o desenho: o número de ramos, as distâncias e o fluxo são escolhas do projeto (ESCOLHA DO PROJETO), porque não achamos contagem nem planta do lugar (NÃO ENCONTRADO).</p>
+
+  <div class="controles" id="comandos">
+    <div class="grupo">
+      <button class="principal" id="btComecar" type="button">Começar</button>
+      <button id="btRecomecar" type="button">Recomeçar</button>
+      <button id="btOutros" type="button">Outros motoristas</button>
+    </div>
+  </div>
+
+  <div class="cena-grade">
+    <div class="cena-quadro">
+      <canvas id="cena" width="560" height="560" tabindex="0" role="img" aria-label="Vista de cima da rotatória. Os carros giram no sentido anti-horário; as filas esperam nas entradas e os vizinhos ficam nas saídas."></canvas>
+    </div>
+    <div>
+      <dl class="contadores" aria-live="off">
+        <div data-contador id="caixaAnel"><dt>Minutos de anel parado</dt><dd><span id="cAnel">–</span><small id="cAnelNota">o anel está andando</small></dd></div>
+        <div data-contador><dt>Brecha desperdiçada</dt><dd><span id="cBrechas">0</span><small>vezes que quem esperava deixou passar uma brecha boa</small></dd></div>
+        <div data-contador><dt>Segundos perdidos por falta de seta</dt><dd><span id="cSemSeta">0 s</span><small>somados nas entradas</small></dd></div>
+        <div data-contador><dt>Entrada que passa fome</dt><dd><span id="cFome">nenhuma</span><small id="cFomeNota">fila média por entrada</small></dd></div>
+        <div data-contador><dt>Relógio da cena</dt><dd><span id="cTempo">0:00</span><small id="cViagem">tempo médio de viagem: ainda sem carro</small></dd></div>
+      </dl>
+      <p class="aviso-cena" data-aviso>Simulação: carros desenhados por computador. Mostra o efeito do modelo, não mede o trânsito real.</p>
+    </div>
+  </div>
+  <p id="estadoVivo" class="so-leitor" aria-live="polite"></p>
+  <ul class="legenda" aria-label="Legenda">
+    <li><svg width="30" height="16" viewBox="0 0 30 16" aria-hidden="true"><rect x="1" y="2" width="28" height="12" rx="3" fill="#B9BDC2"/><circle cx="24" cy="12" r="2.6" fill="#F2B705"/></svg>Carro com a seta ligada (o carro sem seta é igual aos outros: é isso que confunde quem espera)</li>
+    <li><svg width="30" height="16" viewBox="0 0 30 16" aria-hidden="true"><circle cx="15" cy="8" r="6.5" fill="none" stroke="#FF6FB5" stroke-width="2" stroke-dasharray="3 2"/></svg>Brecha desperdiçada: o carro saiu sem seta e quem esperava perdeu a vez</li>
+    <li><svg width="30" height="16" viewBox="0 0 30 16" aria-hidden="true"><rect x="2" y="2" width="26" height="12" rx="3" fill="none" stroke="#F2B705" stroke-width="2.5"/></svg>Entrada que passa fome: a fila maior, que quase nunca acha brecha</li>
+    <li><svg width="30" height="16" viewBox="0 0 30 16" aria-hidden="true"><circle cx="15" cy="8" r="6.5" fill="none" stroke="#FF4D4D" stroke-width="2.5"/></svg>Anel vermelho: anel parado pela fila do vizinho</li>
+    <li><svg width="30" height="16" viewBox="0 0 30 16" aria-hidden="true"><path d="M15 2l5 2.5v7L15 14l-5-2.5v-7z" fill="#FF4D4D"/></svg>PARE do vizinho</li>
+  </ul>
+
+  <div class="controles">
+    <div class="grupo" role="group" aria-label="Vizinhos nas saídas">
+      <span><span class="icone-lugar" data-icone="semaforo" aria-hidden="true"></span>Vizinhos:</span>
+      <button type="button" data-vizinhos="nenhum" aria-pressed="false">Nenhum</button>
+      <button type="button" data-vizinhos="colados" aria-pressed="true">Colados</button>
+      <button type="button" data-vizinhos="longe" aria-pressed="false">Longe</button>
+    </div>
+    <div class="grupo" role="group" aria-label="Dosador na entrada forte">
+      <span><span class="icone-lugar" data-icone="relogio" aria-hidden="true"></span>Dosador:</span>
+      <button type="button" data-dosador="nao" aria-pressed="true">Sem</button>
+      <button type="button" data-dosador="sim" aria-pressed="false">Com</button>
+    </div>
+    <div class="grupo" role="group" aria-label="Conversões nos vizinhos com semáforo">
+      <span><span class="icone-lugar" data-icone="carro" aria-hidden="true"></span>Nos vizinhos:</span>
+      <button type="button" data-direita="nao" aria-pressed="true">Todas as conversões</button>
+      <button type="button" data-direita="sim" aria-pressed="false">Só à direita</button>
+    </div>
+    <div class="grupo" role="group" aria-label="Seta esquecida ligada">
+      <span><span class="icone-lugar" data-icone="alerta" aria-hidden="true"></span>Seta esquecida:</span>
+      <button type="button" data-esquecida="nao" aria-pressed="true">Ninguém</button>
+      <button type="button" data-esquecida="sim" aria-pressed="false">Um em cada dez</button>
+    </div>
+    <div class="grupo" role="group" aria-label="Velocidade da animação">
+      <span><span class="icone-lugar" data-icone="simulado" aria-hidden="true"></span>Velocidade:</span>
+      <button type="button" data-vel="1" aria-pressed="false">1x</button>
+      <button type="button" data-vel="4" aria-pressed="true">4x</button>
+      <button type="button" data-vel="10" aria-pressed="false">10x</button>
+    </div>
+  </div>
+  <details open>
+    <summary>Quem sai sem seta</summary>
+    <div class="ajustes">
+      <div>
+        <label for="semSeta">Saem do anel sem seta: <output id="oSemSeta" for="semSeta">0%</output></label>
+        <input type="range" id="semSeta" min="0" max="3" step="1" value="0" data-valores="0|0.25|0.5|0.575" aria-valuetext="0%">
+        <small>As marcas: 0%; 25%, as conversões sem seta num estudo dos EUA (RELATO); 50%; e 57,5%, as trocas de faixa sem seta contadas numa rodovia de São Paulo (AFIRMAÇÃO DE FORNECEDOR). Ninguém mediu isso numa rotatória (NÃO ENCONTRADO). Quem espera trata o carro sem seta como se ele fosse passar na frente: é HIPÓTESE do modelo.</small>
+      </div>
+    </div>
+  </details>
+  <p class="limites">Colados: semáforo a <span data-parametro="vizinhos.colados.leste">–</span> m da saída leste, PARE a <span data-parametro="vizinhos.colados.norte">–</span> m da norte e semáforo a <span data-parametro="vizinhos.colados.oeste">–</span> m da oeste. Longe: os três a <span data-parametro="vizinhos.longe">–</span> m. As distâncias são ESCOLHA DO PROJETO, dentro da faixa testada numa simulação publicada (Klobučar e outros; SIMULAÇÃO). O dosador é um semáforo na entrada oeste que fecha quando a fila do semáforo leste chega perto do anel. Seta esquecida: um em cada dez carros roda com a seta ligada sem sair (ESCOLHA DO PROJETO, só para ver o efeito; a frequência real é NÃO ENCONTRADO).</p>
+
+  <section class="resultado-cena" aria-labelledby="t-resultado">
+    <h2 id="t-resultado">O resultado da cena, em muitos sorteios</h2>
+    <div class="resultado-grade">
+      <section class="cartao-resultado" aria-labelledby="t-cartao">
+        <h3 id="t-cartao">O que esta cena mostra</h3>
+        <span class="selo-simulado"><span class="icone-lugar" data-icone="simulado" aria-hidden="true"></span>Simulado</span>
+        <p class="numero"><span data-numero="cenas.rotatoria.cenarios.colados.viagem.media" data-fonte="cruzamentos" data-campo="viagem.media">–</span><small>segundos de viagem por carro, em média</small></p>
+        <p>Cenário: <strong><span data-nome-cenario>o escolhido na cena</span></strong>. Faixa de 95% dos sorteios: de <span data-numero="cenas.rotatoria.cenarios.colados.viagem.de" data-fonte="cruzamentos" data-campo="viagem.de">–</span> a <span data-numero="cenas.rotatoria.cenarios.colados.viagem.ate" data-fonte="cruzamentos" data-campo="viagem.ate">–</span> s. <span data-so-com-base>Contra <span data-nome-base>a base</span>, com os mesmos sorteios: <span data-numero="cenas.rotatoria.cenarios.colados.viagem.contraBase.dif" data-fonte="cruzamentos" data-campo="viagem.contraBase.dif" data-sinal>–</span> s por carro (de <span data-numero="cenas.rotatoria.cenarios.colados.viagem.contraBase.de" data-fonte="cruzamentos" data-campo="viagem.contraBase.de" data-sinal>–</span> a <span data-numero="cenas.rotatoria.cenarios.colados.viagem.contraBase.ate" data-fonte="cruzamentos" data-campo="viagem.contraBase.ate" data-sinal>–</span>).</span> Anel parado: <span data-numero="cenas.rotatoria.cenarios.colados.anelParado.media" data-fonte="cruzamentos" data-campo="anelParado.media">–</span> min em <span data-numero="cenas.rotatoria.mede" data-fonte="cruzamentos">–</span> s medidos. Falta de seta: <span data-numero="cenas.rotatoria.cenarios.colados.brechasDesperdicadas.media" data-fonte="cruzamentos" data-campo="brechasDesperdicadas.media">–</span> brechas desperdiçadas e <span data-numero="cenas.rotatoria.cenarios.colados.perdidoSemSeta.media" data-fonte="cruzamentos" data-campo="perdidoSemSeta.media">–</span> s perdidos. Média de <span data-numero="sorteios" data-fonte="cruzamentos">–</span> sorteios com motoristas diferentes; a cena ao vivo, acima, usa outros sorteios e pode dar um pouco diferente.</p>
+        <p class="limites" id="notaCenario" hidden>Esta combinação não está entre os cenários gerados: o cartão mostra o mais perto dela.</p>
+        <p class="limites">A seta esquecida só aparece na cena ao vivo: não há cenário gerado com ela.</p>
+        <p class="marcacao">ESTIMATIVA (simulação deste modelo, não medição) · SIMULAÇÃO</p>
+        <p class="fonte-cartao">Fonte: cruzamentos-resultados.js, gerado por experimentos-cruzamentos.js.</p>
+        <p class="aviso-cartao" data-aviso>Simulação: carros desenhados por computador. Mostra o efeito do modelo, não mede o trânsito real.</p>
+      </section>
+      <figure class="grafico">
+        <div class="grafico-corpo" data-grafico data-fonte="cruzamentos" data-cena="rotatoria" data-medida="viagem" data-unidade="s"
+          data-titulo="Tempo médio de viagem em cada rotatória (média dos sorteios)"
+          data-itens="nenhum|longe|colados|coladosDosador|coladosSoDireita|coladosSemSeta25|coladosSemSeta50|coladosSemSeta575|coladosLocal">O gráfico com todos os cenários aparece com o script ligado. Os mesmos números estão no cartão ao lado, um cenário de cada vez.</div>
+        <figcaption class="limites">Menos é melhor. Cada barra é a média dos sorteios de um cenário, com o mesmo fluxo em todos; a faixa de cada um aparece no cartão quando você escolhe o cenário na cena. O tempo de viagem vai da chegada à fila da entrada até a saída do desenho.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section class="secao" aria-labelledby="t-ver">
+    <div>
+      <h2 id="t-ver">O que a simulação mostra</h2>
+      <ol class="passos">
+        <li>Sem vizinhos, a viagem leva <span data-numero="cenas.rotatoria.cenarios.nenhum.viagem.media" data-fonte="cruzamentos">–</span> s. Com os vizinhos colados, <span data-numero="cenas.rotatoria.cenarios.colados.viagem.media" data-fonte="cruzamentos">–</span> s, e o anel fica parado <span data-numero="cenas.rotatoria.cenarios.colados.anelParado.media" data-fonte="cruzamentos">–</span> min: a fila do vizinho sobe para o anel e todas as entradas param juntas.</li>
+        <li>Com os vizinhos longe, o anel quase não para (<span data-numero="cenas.rotatoria.cenarios.longe.anelParado.media" data-fonte="cruzamentos">–</span> min), mas a viagem ainda leva <span data-numero="cenas.rotatoria.cenarios.longe.viagem.media" data-fonte="cruzamentos">–</span> s, porque o semáforo do vizinho continua no caminho.</li>
+        <li>Quando metade sai sem seta, quem espera deixa passar <span data-numero="cenas.rotatoria.cenarios.coladosSemSeta50.brechasDesperdicadas.media" data-fonte="cruzamentos">–</span> brechas boas e perde <span data-numero="cenas.rotatoria.cenarios.coladosSemSeta50.perdidoSemSeta.media" data-fonte="cruzamentos">–</span> s somados. No tempo de viagem, o efeito é pequeno perto do anel parado: o vizinho colado pesa mais.</li>
+        <li>O dosador deixa o anel parado menos tempo (<span data-numero="cenas.rotatoria.cenarios.coladosDosador.anelParado.media" data-fonte="cruzamentos">–</span> min), mas quem espera na entrada oeste paga a conta. Só à direita quase acaba com o anel parado (<span data-numero="cenas.rotatoria.cenarios.coladosSoDireita.anelParado.media" data-fonte="cruzamentos">–</span> min), e a viagem fica mais longa por causa do retorno adiante.</li>
+      </ol>
+    </div>
+    <div>
+      <h2 id="t-limites">O que este modelo não tem</h2>
+      <p class="limites">Uma faixa no anel e uma por entrada; sem pedestres, motos ou ônibus; os semáforos dos vizinhos têm plano fixo. A brecha de quem entra foi ajustada para a capacidade seguir a curva do manual americano (HCM 6): a brecha e o seguimento medidos em Wisconsin são CONFIRMADO (texto), e usá-los como ajuste é ESCOLHA DO PROJETO. Para isso o anel anda a <span data-parametro="anel.velocidade" data-escala="3.6">–</span> km/h e quem roda nele mantém <span data-parametro="anel.T">–</span> s do carro da frente, valores ajustados sem fonte medida (ESCOLHA DO PROJETO). O fluxo e as distâncias são escolhas do projeto (ESCOLHA DO PROJETO). O efeito da falta de seta é HIPÓTESE do modelo: nenhum estudo mediu isso numa rotatória (NÃO ENCONTRADO). O número absoluto depende dessas escolhas; a comparação entre cenários pesa mais. De onde vem cada parâmetro: <a href="fontes.html">Fontes</a>.</p>
+      <h2 id="t-projeto">E o carro conectado?</h2>
+      <p class="limites">Num carro conectado, contar a quem espera que “o carro à frente sinalizou saída” é só informação: é o mesmo que a seta já diz, chegando por outro caminho. Quem espera continua olhando o anel e decide sozinho; nada manda entrar. A seta ligada continua sendo a ajuda mais barata, e ela já existe em todo carro.</p>
+      <p class="limites">Outras cenas: <a href="ramos.html">Muitos ramos</a> e <a href="causas.html">O que trava</a>.</p>
+    </div>
+  </section>
+</main>
+<footer class="rodape">
+  <p class="aviso" data-aviso>Simulação: carros desenhados por computador. Mostra o efeito do modelo, não mede o trânsito real.</p>
+  <p><a href="fontes.html">Fontes</a> · <a href="causas.html">O que trava</a> · <a href="index.html">Versão técnica</a></p>
+</footer>
+
+<script src="nucleo.js"></script>
+<script src="rotatoria.js"></script>
+<script src="icones.js"></script>
+<script src="graficos.js"></script>
+<script src="glossario.js"></script>
+<script src="cruzamentos-resultados.js"></script>
+<script src="modelo-cena.js"></script>
+<script>if (window.ModeloCena) window.ModeloCena.montar(window, 'rotatoria');</script>
+<script>
+(function () {
+  'use strict';
+  var Ro = window.Rotatoria, CR = window.CruzamentosResultados, TF = window.TempoFantasma;
+  if (!Ro || !TF) return;
+  function $(id) { return document.getElementById(id); }
+  function todos(sel) { return Array.prototype.slice.call(document.querySelectorAll(sel)); }
+  function num(x, casas) { return window.ModeloCena ? window.ModeloCena.formatar(x, casas) : x.toFixed(casas).replace('.', ','); }
+  var reduz = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+
+  var deslizador = $('semSeta');
+  var SEM_SETA = String(deslizador.getAttribute('data-valores')).split('|').map(Number);
+  var ESQUECIDA = 0.1; // seta esquecida ligada: um em cada dez (ESCOLHA DO PROJETO; frequência real NÃO ENCONTRADO)
+  var SUFIXO_SEM_SETA = { '0.25': '25', '0.5': '50', '0.575': '575' }; // os cenários gerados com falta de seta
+  var cfg = { vizinhos: 'colados', dosador: false, soDireita: false, semSeta: 0, esquecida: false, vel: 4, semente: 1 };
+
+  // Cenário gerado (cruzamentos-resultados.js) mais perto da escolha da cena; exato: a escolha é um cenário gerado.
+  function cenarioDe(c) {
+    var extras = (c.semSeta > 0 ? 1 : 0) + (c.dosador ? 1 : 0) + (c.soDireita ? 1 : 0);
+    if (c.vizinhos !== 'colados') return { chave: c.vizinhos, exato: extras === 0 };
+    var k = 'colados';
+    if (c.semSeta > 0) k = 'coladosSemSeta' + SUFIXO_SEM_SETA[String(c.semSeta)];
+    else if (c.dosador) k = 'coladosDosador';
+    else if (c.soDireita) k = 'coladosSoDireita';
+    return { chave: k, exato: extras <= 1 };
+  }
+
+  todos('[data-parametro]').forEach(function (el) {
+    var x = window.ModeloCena ? window.ModeloCena.ler(Ro.PADRAO, el.getAttribute('data-parametro')) : undefined;
+    if (typeof x === 'number' && el.hasAttribute('data-escala')) x = Math.round(x * Number(el.getAttribute('data-escala')) * 10) / 10; // m/s em km/h
+    if (typeof x === 'number' && isFinite(x)) el.textContent = num(x, Math.round(x) === x ? 0 : 1);
+  });
+
+  // ------------------------------------------------------------ modelo ao vivo
+  var modelo = null, t = 0, resto = 0, fila = [0, 0, 0, 0], fome = -1, destaque = null, brechasAntes = 0, DT = Ro.PADRAO.dt;
+  function novaRodada() {
+    modelo = Ro.criar({
+      vizinhos: cfg.vizinhos, dosador: cfg.dosador, soDireita: cfg.soDireita, semSeta: SEM_SETA[cfg.semSeta],
+      setaEsquecida: cfg.esquecida ? ESQUECIDA : 0, semente: cfg.semente, aquece: 0 // ao vivo, conta desde o começo
+    });
+    t = 0; resto = 0; fila = [0, 0, 0, 0]; fome = -1; destaque = null; brechasAntes = 0;
+    atualizarCartao();
+    desenhar();
+    contar();
+  }
+  function avancar(segundos) {
+    resto += segundos;
+    while (resto >= DT - 1e-9) {
+      modelo.passo(DT); t += DT; resto -= DT;
+      var e = modelo.estado();
+      // fila média de cada entrada nos últimos 30 s, mais ou menos: a maior, com dois carros ou mais, passa fome
+      for (var i = 0; i < 4; i++) fila[i] += (e.filas[i] - fila[i]) * (DT / 30);
+      var maior = 0;
+      for (i = 1; i < 4; i++) if (fila[i] > fila[maior]) maior = i;
+      fome = fila[maior] >= 2 ? maior : -1;
+      var m = modelo.medir();
+      if (m.brechasDesperdicadas > brechasAntes) {
+        // o carro sem seta que vai sair logo antes de uma entrada com fila: quem esperava ali perdeu a brecha
+        var alvo = null;
+        e.carros.forEach(function (c) {
+          if (c.onde !== 'anel' || !c.semSeta || !e.filas[c.destino]) return;
+          if (!alvo || c.resta < alvo.resta) alvo = c;
+        });
+        if (alvo) destaque = { carro: alvo.id, entrada: alvo.destino, ate: t + 2 };
+        brechasAntes = m.brechasDesperdicadas;
+      }
+      if (destaque && t > destaque.ate) destaque = null;
+    }
+  }
+
+  // ------------------------------------------------------------ desenho
+  var COR = { fundo: '#23272B', via: '#3A3F44', ilha: '#2E3B33', faixa: '#6B7177', linha: '#E8EAEC', carro: '#B9BDC2',
+    seta: '#F2B705', fome: '#F2B705', perdida: '#FF6FB5', verde: '#34D27B', amarelo: '#F2B705', vermelho: '#FF4D4D', direita: '#338ced', texto: '#E8EAEC' };
+  var ALCANCE = { nenhum: 48, colados: 106, longe: 126 }; // metros do centro até a borda do desenho (só de tela): o vizinho mais longe fica à vista
+  function medirCanvas() {
+    var dpr = Math.min(2, window.devicePixelRatio || 1);
+    var c = $('cena'), w = Math.round((c.clientWidth || 560) * dpr);
+    if (w && c.width !== w) { c.width = w; c.height = w; }
+  }
+  function linha(ctx, a, b) { ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke(); }
+  function poligono(ctx, cx, cy, r, lados, giro) {
+    ctx.beginPath();
+    for (var i = 0; i <= lados; i++) { var a = giro + (i * 2 * Math.PI) / lados; ctx[i ? 'lineTo' : 'moveTo'](cx + r * Math.cos(a), cy + r * Math.sin(a)); }
+    ctx.closePath();
+  }
+  function desenhar() {
+    var cv = $('cena'), ctx = cv.getContext && cv.getContext('2d');
+    if (!ctx || !modelo) return;
+    var e = modelo.estado(), g = e.geometria, Gp = Ro.PADRAO.geometria, L = Ro.PADRAO.comprimento;
+    var A = ALCANCE[cfg.vizinhos], W = cv.width, H = cv.height, k = Math.min(W, H) / 2 / A, cx = W / 2, cy = H / 2;
+    function P(x, y) { return [cx + x * k, cy - y * k]; } // y do modelo para cima; na tela, para baixo
+    var rExt = Gp.diametroInscrito / 2, rInt = rExt - Gp.larguraAnel, faixa = 3.5;
+    function noAnel(s) { var f = s / g.raio; return [g.raio * Math.cos(f), g.raio * Math.sin(f)]; }
+    // ponto da faixa de entrada (i) ou de saída, a d metros do anel, para fora
+    function naFaixa(sAnel, i, d) { var p = noAnel(sAnel), u = [Math.cos(g.angulos[i]), Math.sin(g.angulos[i])]; return [p[0] + d * u[0], p[1] + d * u[1]]; }
+    var d0 = Math.sqrt(rExt * rExt - Math.pow(g.raio * Math.sin((Gp.meiaAberturaGraus * Math.PI) / 180), 2)) - g.raio * Math.cos((Gp.meiaAberturaGraus * Math.PI) / 180);
+
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.fillStyle = COR.fundo; ctx.fillRect(0, 0, W, H);
+    ctx.lineCap = 'butt';
+    // ramos: a faixa de entrada e a de saída de cada um
+    for (var i = 0; i < 4; i++) {
+      ctx.strokeStyle = COR.via; ctx.lineWidth = faixa * k;
+      linha(ctx, P.apply(null, naFaixa(g.sEntrada[i], i, 0)), P.apply(null, naFaixa(g.sEntrada[i], i, A * 1.5)));
+      linha(ctx, P.apply(null, naFaixa(g.sSaida[i], i, 0)), P.apply(null, naFaixa(g.sSaida[i], i, A * 1.5)));
+    }
+    // vizinhos: a rua que cruza a saída, a linha de parada e o sinal
+    e.vizinhos.forEach(function (v, j) {
+      if (!v.tipo) return;
+      var u = [Math.cos(g.angulos[j]), Math.sin(g.angulos[j])], n = [-u[1], u[0]];
+      var c = naFaixa(g.sSaida[j], j, v.distancia + 5);
+      ctx.strokeStyle = COR.via; ctx.lineWidth = 7 * k;
+      linha(ctx, P(c[0] - A * n[0], c[1] - A * n[1]), P(c[0] + A * n[0], c[1] + A * n[1]));
+      var a = naFaixa(g.sSaida[j], j, v.distancia), m1 = P(a[0] - 1.75 * n[0], a[1] - 1.75 * n[1]), m2 = P(a[0] + 1.75 * n[0], a[1] + 1.75 * n[1]);
+      ctx.strokeStyle = COR.linha; ctx.lineWidth = Math.max(2, 0.4 * k); linha(ctx, m1, m2);
+      var q = P(a[0] - 3.4 * n[0], a[1] - 3.4 * n[1]), r = Math.max(3.5, 1.2 * k);
+      if (v.tipo === 'semaforo') {
+        ctx.fillStyle = '#111'; ctx.beginPath(); ctx.arc(q[0], q[1], r + 1.5, 0, 2 * Math.PI); ctx.fill();
+        ctx.fillStyle = COR[v.sinal] || COR.vermelho; ctx.beginPath(); ctx.arc(q[0], q[1], r, 0, 2 * Math.PI); ctx.fill();
+      } else if (v.tipo === 'pare') {
+        poligono(ctx, q[0], q[1], r + 1, 8, Math.PI / 8); ctx.fillStyle = COR.vermelho; ctx.fill();
+      } else {
+        ctx.fillStyle = COR.direita; ctx.fillRect(q[0] - r, q[1] - r, 2 * r, 2 * r); // só à direita
+      }
+    });
+    // anel e ilha
+    ctx.fillStyle = COR.via; ctx.beginPath(); ctx.arc(cx, cy, rExt * k, 0, 2 * Math.PI); ctx.fill();
+    ctx.fillStyle = COR.ilha; ctx.beginPath(); ctx.arc(cx, cy, rInt * k, 0, 2 * Math.PI); ctx.fill();
+    if (e.anelParado) { ctx.strokeStyle = COR.vermelho; ctx.lineWidth = Math.max(3, 0.6 * k); ctx.beginPath(); ctx.arc(cx, cy, rExt * k, 0, 2 * Math.PI); ctx.stroke(); }
+    // linha de "dê a preferência" em cada entrada (tracejada); rosa na entrada que acabou de perder a brecha
+    for (i = 0; i < 4; i++) {
+      var u = [Math.cos(g.angulos[i]), Math.sin(g.angulos[i])], n = [-u[1], u[0]], b = naFaixa(g.sEntrada[i], i, d0 + 0.3);
+      ctx.setLineDash([0.8 * k, 0.6 * k]);
+      ctx.strokeStyle = destaque && destaque.entrada === i ? COR.perdida : COR.linha; ctx.lineWidth = Math.max(2, 0.35 * k);
+      linha(ctx, P(b[0] - 1.75 * n[0], b[1] - 1.75 * n[1]), P(b[0] + 1.75 * n[0], b[1] + 1.75 * n[1]));
+      ctx.setLineDash([]);
+      if (e.dosador && i === 2) {
+        var q = P(b[0] + 3.4 * n[0] + 1.5 * u[0], b[1] + 3.4 * n[1] + 1.5 * u[1]);
+        ctx.fillStyle = '#111'; ctx.beginPath(); ctx.arc(q[0], q[1], Math.max(4.5, 1.2 * k), 0, 2 * Math.PI); ctx.fill();
+        ctx.fillStyle = COR[e.dosador] || COR.vermelho; ctx.beginPath(); ctx.arc(q[0], q[1], Math.max(3, 0.9 * k), 0, 2 * Math.PI); ctx.fill();
+      }
+    }
+    function carro(x, y, ang, setaLigada) {
+      var p = P(x, y), larg = 1.9;
+      ctx.save(); ctx.translate(p[0], p[1]); ctx.rotate(-ang);
+      ctx.fillStyle = COR.carro; ctx.fillRect(-L * k, -larg / 2 * k, L * k, larg * k);
+      if (setaLigada && Math.floor(t * 2) % 2 === 0) { // pisca à direita, na frente
+        // tamanho mínimo em px de tela, com contorno escuro: na tela de 375 px, com os vizinhos colados, o carro tem uns 3 px
+        ctx.fillStyle = COR.seta; ctx.beginPath(); ctx.arc(-0.5 * k, larg / 2 * k, Math.max(3, 0.45 * k), 0, 2 * Math.PI); ctx.fill();
+        ctx.strokeStyle = '#111'; ctx.lineWidth = 1; ctx.stroke();
+      }
+      ctx.restore();
+    }
+    // filas nas entradas: a fila é contada pelo modelo; aqui cada carro vira um retângulo, a partir da linha
+    var passo = L + 1.5, cabe = Math.floor((A - d0 - 2) / passo);
+    ctx.font = '600 ' + Math.max(11, Math.round(0.03 * W)) + 'px system-ui, sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    for (i = 0; i < 4; i++) {
+      var nFila = e.filas[i], mostra = Math.min(nFila, cabe), ang = g.angulos[i] + Math.PI;
+      for (var q2 = 0; q2 < mostra; q2++) { var f = naFaixa(g.sEntrada[i], i, d0 + 0.8 + q2 * passo); carro(f[0], f[1], ang, false); }
+      if (i === fome && nFila > 0) {
+        var ini = P.apply(null, naFaixa(g.sEntrada[i], i, d0 + 0.3)), fim = P.apply(null, naFaixa(g.sEntrada[i], i, d0 + 0.8 + Math.max(1, mostra) * passo));
+        ctx.strokeStyle = COR.fome; ctx.lineWidth = (faixa + 1.5) * k; ctx.globalAlpha = 0.35; linha(ctx, ini, fim); ctx.globalAlpha = 1;
+      }
+      if (nFila > mostra) {
+        var pt = P.apply(null, naFaixa(g.sEntrada[i], i, A * 0.93)), txt = '+' + (nFila - mostra), w = ctx.measureText(txt).width + 10;
+        ctx.fillStyle = 'rgba(17,17,17,.8)'; ctx.fillRect(pt[0] - w / 2, pt[1] - 10, w, 20);
+        ctx.fillStyle = COR.texto; ctx.fillText(txt, pt[0], pt[1]);
+      }
+    }
+    // carros no anel e nas saídas
+    e.carros.forEach(function (c) {
+      if (Math.abs(c.x) > A * 1.05 || Math.abs(c.y) > A * 1.05) return;
+      carro(c.x, c.y, c.angulo, c.onde === 'anel' && c.setaLigada);
+      if (destaque && c.id === destaque.carro) {
+        var p = P(c.x, c.y);
+        ctx.strokeStyle = COR.perdida; ctx.lineWidth = 2; ctx.setLineDash([4, 3]);
+        ctx.beginPath(); ctx.arc(p[0], p[1], Math.max(10, 4 * k), 0, 2 * Math.PI); ctx.stroke(); ctx.setLineDash([]);
+      }
+    });
+  }
+
+  // ------------------------------------------------------------ contadores (fora do desenho)
+  function relogio(s) { var m = Math.floor(s / 60), r = Math.floor(s % 60); return m + ':' + (r < 10 ? '0' : '') + r; }
+  function contar() {
+    if (!modelo) return;
+    var m = modelo.medir(), e = modelo.estado(), nomes = e.geometria.nomes;
+    $('cAnel').textContent = num(m.tempoAnelParado / 60, 2) + ' min';
+    $('cAnelNota').textContent = e.anelParado ? 'o anel está parado agora' : 'o anel está andando';
+    $('caixaAnel').className = e.anelParado ? 'alerta' : '';
+    $('cBrechas').textContent = String(m.brechasDesperdicadas);
+    $('cSemSeta').textContent = num(m.segundosPerdidosSemSeta, 0) + ' s';
+    $('cFome').textContent = fome >= 0 ? 'a ' + nomes[fome] : 'nenhuma';
+    $('cFomeNota').textContent = 'fila média: ' + fila.map(function (x, i) { return nomes[i] + ' ' + num(x, 1); }).join(', ');
+    $('cTempo').textContent = relogio(t);
+    $('cViagem').textContent = m.concluidos ? 'tempo médio de viagem: ' + num(m.tempoMedioViagem, 1) + ' s' : 'tempo médio de viagem: ainda sem carro';
+  }
+
+  // ------------------------------------------------------------ cartão: números do cenário escolhido
+  function atualizarCartao() {
+    if (!CR || !CR.cenas || !CR.cenas.rotatoria) return;
+    var cena = CR.cenas.rotatoria, esc = cenarioDe({ vizinhos: cfg.vizinhos, dosador: cfg.dosador, soDireita: cfg.soDireita, semSeta: SEM_SETA[cfg.semSeta] });
+    var k = esc.chave, c = cena.cenarios[k];
+    todos('[data-campo]').forEach(function (el) {
+      el.setAttribute('data-numero', 'cenas.rotatoria.cenarios.' + k + '.' + el.getAttribute('data-campo'));
+      el.textContent = '–';
+    });
+    if (window.ModeloCena) window.ModeloCena.preencherNumeros(document, { cruzamentos: CR });
+    todos('[data-nome-cenario]').forEach(function (el) { el.textContent = c.nome; });
+    todos('[data-nome-base]').forEach(function (el) { el.textContent = cena.cenarios[cena.base].nome.toLowerCase(); });
+    todos('[data-so-com-base]').forEach(function (el) { el.hidden = !(c.viagem && c.viagem.contraBase); });
+    $('notaCenario').hidden = esc.exato;
+  }
+
+  // ------------------------------------------------------------ animação: só pede quadro enquanto anda e à vista
+  var tocando = false, pedido = null, ultimo = null, visivel = true;
+  function pedir() { if (!pedido) pedido = window.requestAnimationFrame(laco); }
+  function laco(agora) {
+    pedido = null;
+    if (!tocando || !visivel) { ultimo = null; return; }
+    if (ultimo !== null) avancar(cfg.vel * Math.min(0.1, (agora - ultimo) / 1000)); // volta de pausa sem pular a cena
+    ultimo = agora;
+    desenhar(); contar();
+    pedir();
+  }
+  var btComecar = $('btComecar');
+  function rotular() { btComecar.textContent = reduz ? 'Avançar um minuto' : tocando ? 'Pausar' : t > 0 ? 'Continuar' : 'Começar'; }
+  btComecar.addEventListener('click', function () {
+    if (reduz) { avancar(60); desenhar(); contar(); $('estadoVivo').textContent = 'Relógio da cena: ' + relogio(t); return; } // sem animação: um salto de um minuto
+    tocando = !tocando; ultimo = null; rotular();
+    if (tocando) {
+      pedir();
+      var c = $('cena').getBoundingClientRect();
+      if (c.bottom > (window.innerHeight || 0) && $('comandos').scrollIntoView) $('comandos').scrollIntoView({ block: 'start', behavior: 'auto' });
+    }
+  });
+  $('btRecomecar').addEventListener('click', function () { novaRodada(); rotular(); });
+  $('btOutros').addEventListener('click', function () { cfg.semente = 1 + Math.floor(Math.random() * 100000); novaRodada(); rotular(); });
+
+  function marcar(attr, valor) { todos('[data-' + attr + ']').forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-' + attr) === valor)); }); }
+  function chave(attr, aplicar) {
+    todos('[data-' + attr + ']').forEach(function (b) {
+      b.addEventListener('click', function () { var v = b.getAttribute('data-' + attr); aplicar(v); marcar(attr, v); novaRodada(); rotular(); });
+    });
+  }
+  chave('vizinhos', function (v) { cfg.vizinhos = v; medirCanvas(); });
+  chave('dosador', function (v) { cfg.dosador = v === 'sim'; });
+  chave('direita', function (v) { cfg.soDireita = v === 'sim'; });
+  chave('esquecida', function (v) { cfg.esquecida = v === 'sim'; });
+  todos('[data-vel]').forEach(function (b) {
+    b.addEventListener('click', function () { cfg.vel = Number(b.getAttribute('data-vel')); marcar('vel', b.getAttribute('data-vel')); });
+  });
+  function rotuloSeta(x) { return num(100 * x, Math.round(100 * x) === 100 * x ? 0 : 1) + '%'; }
+  deslizador.addEventListener('input', function () {
+    var i = Math.max(0, Math.min(SEM_SETA.length - 1, Math.round(Number(deslizador.value) || 0)));
+    cfg.semSeta = i;
+    $('oSemSeta').textContent = rotuloSeta(SEM_SETA[i]);
+    deslizador.setAttribute('aria-valuetext', rotuloSeta(SEM_SETA[i]));
+    novaRodada(); rotular();
+  });
+
+  // para fora da tela (e volta sozinha quando a cena aparece de novo)
+  if (window.IntersectionObserver) {
+    new window.IntersectionObserver(function (es) { visivel = es[es.length - 1].isIntersecting; if (visivel && tocando) pedir(); }).observe($('cena'));
+  }
+  window.addEventListener('resize', function () { medirCanvas(); desenhar(); });
+
+  medirCanvas();
+  $('oSemSeta').textContent = rotuloSeta(SEM_SETA[cfg.semSeta]);
+  novaRodada();
+  rotular();
+})();
+</script>
+</body>
+</html>

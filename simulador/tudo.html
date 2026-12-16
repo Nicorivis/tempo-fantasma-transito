@@ -65,6 +65,7 @@
     .telas.lado iframe[data-rota="cronometro"] { grid-column: 2; border-left: 1px solid var(--linha); }
   }
 </style>
+<script src="menu.js"></script>
 <script src="junto.js"></script>
 </head>
 <body>
@@ -74,17 +75,24 @@
   <a href="#semaforo" data-pagina="cruzamento.html"><span class="icone"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="4"/><path d="M12 7h.01M12 12h.01M12 17h.01"/></svg></span>Semáforo</a>
   <a href="#cronometro" data-pagina="cronometro.html"><span class="icone"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="14" r="8"/><path d="M12 14V9M9 2h6M12 2v4"/></svg></span>Medir</a>
   <a href="#pico" data-pagina="pico.html"><span class="icone"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V11M10 20V4M16 20v-7M22 20H2"/></svg></span>No pico</a>
-  <a href="#inicio" data-pagina="inicio.html"><span class="icone"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg></span>Entenda</a>
   <button type="button" id="mais" aria-expanded="false" aria-controls="resto"><span class="icone"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></span>Mais</button>
   <div class="resto" id="resto" hidden>
+    <a href="artigo.html" target="_top">O artigo</a>
     <a href="#cruzamento" data-pagina="duas-vias.html">No cruzamento</a>
+    <a href="#ramos" data-pagina="ramos.html">Muitos ramos</a>
+    <a href="#rotatoria" data-pagina="rotatoria.html">Na rotatória</a>
     <a href="#avenida" data-pagina="avenida.html">Na avenida</a>
+    <a href="#fila-dupla" data-pagina="fila-dupla.html">Fila dupla</a>
     <a href="#estrada" data-pagina="estrada.html">Na estrada</a>
+    <a href="#gargalo" data-pagina="gargalo.html">No gargalo</a>
     <a href="#corredor" data-pagina="corredor.html">No corredor</a>
+    <a href="#sinal-ajusta" data-pagina="sinal-ajusta.html">Semáforo que se ajusta</a>
     <a href="#camera" data-pagina="camera.html">Câmera real</a>
     <a href="#numeros" data-pagina="numeros.html">Os números</a>
+    <a href="#causas" data-pagina="causas.html">O que trava</a>
     <a href="#tecnica" data-pagina="index.html">Versão técnica</a>
     <a href="#mapa" data-pagina="mapa.html">Mapa</a>
+    <a href="fontes.html" target="_top">Fontes</a>
   </div>
   <button type="button" id="lado" hidden>Cronômetro ao lado</button>
   <p class="nota">Simulação: carros desenhados por computador. Mostra o efeito do modelo, não mede o trânsito real.</p>
@@ -129,7 +137,7 @@
     quadro(rota);
     if (dupla) quadro('cronometro');
     Object.keys(quadros).forEach(function (r) { quadros[r].hidden = !(r === rota || (dupla && r === 'cronometro')); avisar(r); });
-    document.getElementById('faixa').hidden = /^(cronometro|camera|inicio|mapa)$/.test(rota); // câmera e início também mostram dado real
+    document.getElementById('faixa').hidden = /^(cronometro|camera|mapa)$/.test(rota); // câmera e cronômetro mostram dado real; o mapa só leva a outras páginas
     telas.classList.toggle('lado', dupla);
     links.forEach(function (a) {
       if (a.hash === '#' + rota) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');

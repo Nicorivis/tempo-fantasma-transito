@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tempo fantasma: semáforo que se ajusta, aviso do verde ou os dois?</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<link rel="stylesheet" href="comum.css">
+<style>
+  .cena-quadro { margin-top: 16px; background: var(--cartao); border: 1px solid var(--linha); border-radius: 10px; overflow: hidden; }
+  .cena-quadro canvas { display: block; width: 100%; height: 300px; background: #23272B; }
+  .fita-legenda { margin: 0; padding: 8px 12px 10px; font-size: .85rem; color: var(--tinta-suave); }
+  /* os contadores ficam embaixo do desenho, nunca por cima dele */
+  .contadores { margin: 10px 0 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+  .contadores > div { background: var(--cartao); border: 1px solid var(--linha); border-radius: 8px; padding: 8px 12px; }
+  .contadores dt { font-size: .85rem; color: var(--tinta-suave); }
+  .contadores dd { margin: 2px 0 0; font-size: 1.3rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .contadores dd small { display: block; font-size: .78rem; font-weight: 400; color: var(--tinta-suave); }
+  .aviso-cena { margin: 8px 0 0; font-size: .8rem; color: var(--tinta-suave); }
+  .fonte-cartao { font-size: .85rem; color: var(--tinta-suave); }
+  .hipoteses { margin: 0; padding-left: 20px; max-width: 60ch; }
+  .hipoteses li { margin: 0 0 10px; }
+  @media (max-width: 820px) {
+    .contadores { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .contadores dd { font-size: 1.05rem; }
+  }
+</style>
+<script src="menu.js"></script>
+<script src="junto.js"></script>
+</head>
+<body>
+<header class="cabecalho">
+<a class="nome-site" href="artigo.html"><span class="icone-lugar" data-icone="semaforo" aria-hidden="true"></span>Tempo fantasma</a>
+<nav class="topo" aria-label="Páginas do projeto">
+  <a href="tudo.html#sinal-ajusta">Tudo junto</a>
+  <a href="artigo.html">O artigo</a>
+  <a href="numeros.html">Os números</a>
+  <a href="causas.html">O que trava</a>
+  <a href="cruzamento.html">No semáforo</a>
+  <a href="pico.html">No pico</a>
+  <a href="duas-vias.html">No cruzamento</a>
+  <a href="ramos.html">Muitos ramos</a>
+  <a href="rotatoria.html">Na rotatória</a>
+  <a href="avenida.html">Na avenida</a>
+  <a href="fila-dupla.html">Fila dupla</a>
+  <a href="estrada.html">Na estrada</a>
+  <a href="gargalo.html">No gargalo</a>
+  <a href="corredor.html">No corredor</a>
+  <a href="sinal-ajusta.html" aria-current="page">Semáforo que se ajusta</a>
+  <a href="cronometro.html">Cronômetro de campo</a>
+  <a href="camera.html">Câmera real</a>
+  <a href="index.html">Versão técnica</a>
+  <a href="mapa.html">Mapa</a>
+  <a href="fontes.html">Fontes</a>
+</nav>
+</header>
+<main class="pagina">
+  <h1>Semáforo que se ajusta ou aviso do verde? Um não exclui o outro</h1>
+  <ul class="em-tres-linhas" aria-label="Em três linhas">
+    <li><strong>O <dfn data-termo="aviso">aviso</dfn> do verde encurta a largada:</strong> quem está parado fica sabendo que o sinal já abriu, e a fila sai mais junta.</li>
+    <li><strong>O semáforo que se ajusta (atuado) corta o verde para rua vazia:</strong> o verde dura enquanto chegam carros e passa para a outra rua quando ela tem quem espere.</li>
+    <li><strong>Um não exclui o outro:</strong> eles mexem em pedaços diferentes do atraso. A cena mostra quanto cada um tira, sozinho e junto, numa avenida desenhada por computador.</li>
+  </ul>
+  <p class="abertura">Uma avenida com duas faixas por sentido e três cruzamentos. Em cada um, a rua que cruza tem uma fila dos dois lados. Escolha o controle do semáforo, a ajuda ao motorista e quanta gente chega pela rua que cruza, e veja as duas filas: a da avenida e a da rua que cruza.</p>
+
+  <div class="controles" id="comandos">
+    <div class="grupo">
+      <button class="principal" id="btComecar" type="button">Começar</button>
+      <button id="btRecomecar" type="button">Recomeçar</button>
+      <button id="btOutros" type="button">Outros motoristas</button>
+    </div>
+  </div>
+
+  <div class="cena-quadro">
+    <canvas id="cena" width="900" height="300" tabindex="0" role="img" aria-label="Vista de cima de uma avenida com três cruzamentos. Embaixo, o sentido que anda para a direita; em cima, o que anda para a esquerda, cada um com duas faixas. Em cada cruzamento, a rua que cruza tem uma fila de carros esperando dos dois lados, e as luzes mostram a cor de cada rua."></canvas>
+    <p class="fita-legenda">Embaixo, o sentido que anda para a direita; em cima, o outro, para a esquerda. Na rua que cruza, a fila de cada lado aparece como carros empilhados; passando do que cabe, só o número.</p>
+  </div>
+  <dl class="contadores" aria-live="off">
+    <div data-contador><dt>Parados na avenida</dt><dd><span id="cParados">0 carros</span><small>agora, nos dois sentidos</small></dd></div>
+    <div data-contador><dt>Esperando na rua que cruza</dt><dd><span id="cFila">0 carros</span><small>agora, somando os três cruzamentos</small></dd></div>
+    <div data-contador><dt>Verdes da rua que cruza</dt><dd><span id="cVerdes">0</span><small>desde o começo da cena, somando os três cruzamentos</small></dd></div>
+    <div data-contador><dt>Relógio da cena</dt><dd id="cTempo">0:00</dd></div>
+  </dl>
+  <p class="aviso-cena" data-aviso>Simulação: carros desenhados por computador. Mostra o efeito do modelo, não mede o trânsito real.</p>
+  <p id="estadoVivo" class="so-leitor" aria-live="polite"></p>
+  <ul class="legenda" aria-label="Legenda">
+    <li><svg width="30" height="16" viewBox="0 0 30 16" aria-hidden="true"><rect x="3" y="4" width="24" height="8" rx="2" fill="#B9BDC2"/></svg>Carro, hoje</li>
+    <li><svg width="30" height="16" viewBox="0 0 30 16" aria-hidden="true"><rect x="3" y="4" width="24" height="8" rx="2" fill="#9B7BFF"/></svg>Recebe o aviso do verde</li>
+    <li><svg width="30" height="16" viewBox="0 0 30 16" aria-hidden="true"><rect x="3" y="4" width="24" height="8" rx="2" fill="#2BC0D6"/></svg>Carro conectado</li>
+    <li><svg width="30" height="16" viewBox="0 0 30 16" aria-hidden="true"><rect x="1" y="3" width="28" height="10" rx="2" fill="#5B9BE6"/></svg>Ônibus</li>
+    <li><svg width="30" height="16" viewBox="0 0 30 16" aria-hidden="true"><rect x="11" y="1" width="8" height="4" rx="1" fill="#B9BDC2"/><rect x="11" y="6" width="8" height="4" rx="1" fill="#B9BDC2"/><rect x="11" y="11" width="8" height="4" rx="1" fill="#B9BDC2"/></svg>Fila da rua que cruza</li>
+    <li><svg width="30" height="16" viewBox="0 0 30 16" aria-hidden="true"><circle cx="15" cy="8" r="7" fill="#111"/><circle cx="15" cy="8" r="5" fill="#FF4D4D"/></svg>Luz da avenida, na calçada (bolinha: vermelho, amarelo ou verde)</li>
+    <li><svg width="30" height="16" viewBox="0 0 30 16" aria-hidden="true"><rect x="11" y="0" width="8" height="16" rx="2" fill="#111"/><rect x="12.5" y="1.5" width="5" height="13" rx="1.5" fill="#34D27B"/></svg>Luz da rua que cruza, junto da linha dela (barra em pé)</li>
+    <li data-aviso>Simulação: carros desenhados por computador. Mostra o efeito do modelo, não mede o trânsito real.</li>
+  </ul>
+
+  <div class="controles">
+    <div class="grupo" role="group" aria-label="Controle do semáforo">
+      <span><span class="icone-lugar" data-icone="semaforo" aria-hidden="true"></span>Controle do semáforo:</span>
+      <button type="button" data-controle="fixo" aria-pressed="false">Tempo fixo</button>
+      <button type="button" data-controle="coordenado" aria-pressed="false">Que se ajusta, coordenado</button>
+      <button type="button" data-controle="atuado" aria-pressed="true">Que se ajusta, isolado</button>
+    </div>
+    <div class="grupo" role="group" aria-label="Ajuda ao motorista">
+      <span><span class="icone-lugar" data-icone="conectado" aria-hidden="true"></span>Ajuda ao motorista:</span>
+      <button type="button" data-ajuda="hoje" aria-pressed="false">Hoje, sem aviso</button>
+      <button type="button" data-ajuda="aviso" aria-pressed="true">Aviso do verde</button>
+      <button type="button" data-ajuda="proposto" aria-pressed="false">Aviso e conectados</button>
+    </div>
+    <div class="grupo" role="group" aria-label="Rua que cruza">
+      <span><span class="icone-lugar" data-icone="carro" aria-hidden="true"></span>Rua que cruza:</span>
+      <button type="button" data-demanda="pouca" aria-pressed="true">Pouca gente</button>
+      <button type="button" data-demanda="muita" aria-pressed="false">Muita gente</button>
+    </div>
+    <div class="grupo" role="group" aria-label="Velocidade da animação">
+      <span><span class="icone-lugar" data-icone="relogio" aria-hidden="true"></span>Velocidade:</span>
+      <button type="button" data-vel="1" aria-pressed="false">1x</button>
+      <button type="button" data-vel="4" aria-pressed="true">4x</button>
+      <button type="button" data-vel="10" aria-pressed="false">10x</button>
+    </div>
+  </div>
+  <p class="limites">Pouca e muita gente: <span data-numero="cenas.sinalAjusta.condicoes.pouca.porHora" data-fonte="sinal-ajusta">–</span> e <span data-numero="cenas.sinalAjusta.condicoes.muita.porHora" data-fonte="sinal-ajusta">–</span> veículos por hora em cada cruzamento, somando os dois lados da rua que cruza (ESCOLHA DO PROJETO). O semáforo que se ajusta (atuado) usa um laço virtual a <span data-parametro="laco">–</span> m da linha, em cada faixa da avenida. O verde da avenida dura de <span data-parametro="avenida.minimo">–</span> a <span data-parametro="avenida.maximo">–</span> s; o da rua que cruza, de <span data-parametro="transversal.minimo">–</span> a <span data-parametro="transversal.maximo">–</span> s; e a fase acaba quando passam <span data-parametro="passagem">–</span> s sem carro chegando ao laço, se a outra rua tem quem espere (ESCOLHA DO PROJETO; a faixa do manual da FHWA não foi conferida). O coordenado mantém o ciclo e a onda verde do tempo fixo; o isolado ignora os dois. Em “Aviso e conectados”, todos recebem o aviso do verde e um em cada quatro carros é conectado (ESCOLHA DO PROJETO).</p>
+
+  <section class="resultado-cena" aria-labelledby="t-resultado">
+    <h2 id="t-resultado">O resultado da cena, em muitos sorteios</h2>
+    <div class="resultado-grade">
+      <section class="cartao-resultado" aria-labelledby="t-cartao">
+        <h3 id="t-cartao">O que esta cena mostra</h3>
+        <span class="selo-simulado"><span class="icone-lugar" data-icone="simulado" aria-hidden="true"></span>Simulado</span>
+        <p class="numero"><span data-numero="cenas.sinalAjusta.condicoes.pouca.cenarios.atuadoAviso.atrasoTotal.media" data-fonte="sinal-ajusta" data-campo="atrasoTotal.media">–</span><small>veíc·h de atraso por hora, somando a avenida e a rua que cruza</small></p>
+        <p>Cenário: <strong><span data-nome-cenario>o escolhido na cena</span></strong>, com <span data-nome-demanda>a demanda escolhida na rua que cruza</span> (<span data-numero="cenas.sinalAjusta.condicoes.pouca.porHora" data-fonte="sinal-ajusta" data-campo-demanda="porHora">–</span> veículos por hora em cada cruzamento). Faixa de 95% dos sorteios: de <span data-numero="cenas.sinalAjusta.condicoes.pouca.cenarios.atuadoAviso.atrasoTotal.faixa95.0" data-fonte="sinal-ajusta" data-campo="atrasoTotal.faixa95.0">–</span> a <span data-numero="cenas.sinalAjusta.condicoes.pouca.cenarios.atuadoAviso.atrasoTotal.faixa95.1" data-fonte="sinal-ajusta" data-campo="atrasoTotal.faixa95.1">–</span> veíc·h por hora. <span data-so-com-base>Contra o tempo fixo sem aviso (hoje), com os mesmos sorteios: <span data-numero="cenas.sinalAjusta.condicoes.pouca.cenarios.atuadoAviso.atrasoTotal.contraBase.dif" data-fonte="sinal-ajusta" data-campo="atrasoTotal.contraBase.dif" data-sinal>–</span> veíc·h por hora (de <span data-numero="cenas.sinalAjusta.condicoes.pouca.cenarios.atuadoAviso.atrasoTotal.contraBase.de" data-fonte="sinal-ajusta" data-campo="atrasoTotal.contraBase.de" data-sinal>–</span> a <span data-numero="cenas.sinalAjusta.condicoes.pouca.cenarios.atuadoAviso.atrasoTotal.contraBase.ate" data-fonte="sinal-ajusta" data-campo="atrasoTotal.contraBase.ate" data-sinal>–</span>); na avenida, <span data-numero="cenas.sinalAjusta.condicoes.pouca.cenarios.atuadoAviso.atrasoAvenida.contraBase.dif" data-fonte="sinal-ajusta" data-campo="atrasoAvenida.contraBase.dif" data-sinal>–</span> s por viagem; para quem atravessa pela rua que cruza, <span data-numero="cenas.sinalAjusta.condicoes.pouca.cenarios.atuadoAviso.esperaTransversal.contraBase.dif" data-fonte="sinal-ajusta" data-campo="esperaTransversal.contraBase.dif" data-sinal>–</span> s por carro.</span> Na avenida, o atraso é de <span data-numero="cenas.sinalAjusta.condicoes.pouca.cenarios.atuadoAviso.atrasoAvenida.media" data-fonte="sinal-ajusta" data-campo="atrasoAvenida.media">–</span> s por viagem, com <span data-numero="cenas.sinalAjusta.condicoes.pouca.cenarios.atuadoAviso.paradas.media" data-fonte="sinal-ajusta" data-campo="paradas.media">–</span> paradas por viagem; quem atravessa pela rua que cruza espera <span data-numero="cenas.sinalAjusta.condicoes.pouca.cenarios.atuadoAviso.esperaTransversal.media" data-fonte="sinal-ajusta" data-campo="esperaTransversal.media">–</span> s. <span data-so-atuados>O ciclo médio do semáforo fica em <span data-numero="cenas.sinalAjusta.condicoes.pouca.cenarios.atuadoAviso.cicloMedio.media" data-fonte="sinal-ajusta" data-campo="cicloMedio.media">–</span> s.</span> Média de <span data-numero="sorteios" data-fonte="sinal-ajusta">–</span> sorteios com motoristas diferentes; a cena ao vivo, acima, usa outros sorteios e uma rodada mais curta, e pode dar um pouco diferente.</p>
+        <p class="marcacao">ESTIMATIVA (simulação deste modelo, não medição) · SIMULAÇÃO</p>
+        <p class="fonte-cartao">Fonte: sinal-ajusta-resultados.js, gerado por experimentos-sinal-ajusta.js.</p>
+        <p class="aviso-cartao" data-aviso>Simulação: carros desenhados por computador. Mostra o efeito do modelo, não mede o trânsito real.</p>
+      </section>
+      <figure class="grafico">
+        <div class="grafico-corpo" data-grafico data-fonte="sinal-ajusta" data-cena="sinalAjusta" data-medida="atrasoTotal" data-condicao="pouca"
+          data-titulo="Atraso das duas ruas juntas (média dos sorteios), com pouca demanda na rua que cruza"
+          data-itens="fixoHoje|fixoAviso|fixoProposto|coordenadoHoje|coordenadoAviso|coordenadoProposto|atuadoHoje|atuadoAviso|atuadoProposto">O gráfico dos cenários aparece com o script ligado. Os mesmos números estão no cartão ao lado, um cenário de cada vez.</div>
+        <figcaption class="limites">Menos é melhor. Cada barra é a média dos sorteios de um cenário, na demanda escolhida em “Rua que cruza”. As barras vêm de três em três, por controle: sem aviso (hoje), com o aviso do verde e com o aviso e os conectados. A tabela embaixo do gráfico traz os mesmos números.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section class="secao" aria-labelledby="t-ver">
+    <div>
+      <h2 id="t-ver">O que a simulação mostra</h2>
+      <ol class="passos">
+        <li>O aviso encurta a largada. No tempo fixo, com pouca demanda na rua que cruza, o aviso do verde em todos os carros leva o atraso das duas ruas de <span data-numero="cenas.sinalAjusta.condicoes.pouca.cenarios.fixoHoje.atrasoTotal.media" data-fonte="sinal-ajusta">–</span> para <span data-numero="cenas.sinalAjusta.condicoes.pouca.cenarios.fixoAviso.atrasoTotal.media" data-fonte="sinal-ajusta">–</span> veíc·h por hora: <span data-numero="cenas.sinalAjusta.condicoes.pouca.cenarios.fixoAviso.atrasoTotal.contraBase.dif" data-fonte="sinal-ajusta" data-sinal>–</span>, com os mesmos sorteios (ESTIMATIVA, simulação deste modelo). Ele só mexe na saída de quem já está parado, e o teto para motoristas é pequeno (INFERÊNCIA).</li>
+        <li>O semáforo que se ajusta corta o verde para rua vazia. Sem aviso, o isolado muda o atraso das duas ruas em <span data-numero="cenas.sinalAjusta.condicoes.pouca.cenarios.atuadoHoje.atrasoTotal.contraBase.dif" data-fonte="sinal-ajusta" data-sinal>–</span> veíc·h por hora, e o coordenado em <span data-numero="cenas.sinalAjusta.condicoes.pouca.cenarios.coordenadoHoje.atrasoTotal.contraBase.dif" data-fonte="sinal-ajusta" data-sinal>–</span> (ESTIMATIVA, simulação deste modelo). O tempo fixo deste modelo dá à rua que cruza a mesma janela com pouca ou com muita gente (ESCOLHA DO PROJETO); o ganho é grande aqui por causa disso (INFERÊNCIA). Contra um plano fixo bem ajustado, o ganho seria menor (INFERÊNCIA, nota dos agentes sobre o semáforo adaptativo).</li>
+        <li>O coordenado guarda a onda verde da avenida, mas quem atravessa espera mais: com pouca demanda, a espera na rua que cruza muda <span data-numero="cenas.sinalAjusta.condicoes.pouca.cenarios.coordenadoHoje.esperaTransversal.contraBase.dif" data-fonte="sinal-ajusta" data-sinal>–</span> s por carro contra o tempo fixo; no isolado, <span data-numero="cenas.sinalAjusta.condicoes.pouca.cenarios.atuadoHoje.esperaTransversal.contraBase.dif" data-fonte="sinal-ajusta" data-sinal>–</span> s (ESTIMATIVA, simulação deste modelo).</li>
+        <li>Um não exclui o outro. Com o semáforo que se ajusta isolado e pouca demanda, o aviso para todos ainda leva o atraso das duas ruas de <span data-numero="cenas.sinalAjusta.condicoes.pouca.cenarios.atuadoHoje.atrasoTotal.media" data-fonte="sinal-ajusta">–</span> para <span data-numero="cenas.sinalAjusta.condicoes.pouca.cenarios.atuadoAviso.atrasoTotal.media" data-fonte="sinal-ajusta">–</span> veíc·h por hora (ESTIMATIVA, simulação deste modelo). Com o atuado, o ganho do aviso é menor: sobra menos fila parada esperando o verde (INFERÊNCIA).</li>
+        <li>Com muita demanda na rua que cruza, o atraso das duas ruas fica em <span data-numero="cenas.sinalAjusta.condicoes.muita.cenarios.fixoHoje.atrasoTotal.media" data-fonte="sinal-ajusta">–</span> veíc·h por hora no tempo fixo, <span data-numero="cenas.sinalAjusta.condicoes.muita.cenarios.coordenadoHoje.atrasoTotal.media" data-fonte="sinal-ajusta">–</span> no coordenado e <span data-numero="cenas.sinalAjusta.condicoes.muita.cenarios.atuadoHoje.atrasoTotal.media" data-fonte="sinal-ajusta">–</span> no isolado, todos sem aviso (ESTIMATIVA, simulação deste modelo).</li>
+      </ol>
+      <h2 id="t-hipoteses">As hipóteses, escritas antes de rodar</h2>
+      <p class="limites">As três hipóteses foram registradas no desenho antes de rodar (HIPÓTESE). A regra de cada veredito foi escrita no gerador antes da rodada completa, depois de uma rodada curta de teste, e entrou no histórico do projeto junto com os números; por isso o histórico não prova a ordem (ESCOLHA DO PROJETO). O veredito vem do intervalo de 95% das diferenças sorteio a sorteio (ESTIMATIVA, simulação deste modelo). Hipótese que não se confirma também é resultado. A conta inteira está em docs/RESULTADOS-SINAL-AJUSTA.md.</p>
+      <ul class="hipoteses">
+        <li><strong>H1:</strong> com pouca demanda na transversal, os dois atuados tiram mais atraso das duas ruas que o aviso para todos. Veredito: <strong data-veredito="H1">–</strong>.</li>
+        <li><strong>H2:</strong> com muita demanda na transversal, o atuado isolado perde a onda verde e pode ficar pior que o fixo na avenida; o coordenado não. Veredito: <strong data-veredito="H2">–</strong>. <span data-por-que="H2" hidden>Não se confirmou porque, neste modelo, o tempo fixo de base dá à avenida <span data-padrao="semaforo.verde">–</span> s de verde em <span data-padrao="semaforo.ciclo">–</span> s, qualquer que seja a demanda da rua que cruza (ESCOLHA DO PROJETO), e <span data-numero="cenas.sinalAjusta.condicoes.muita.porHora" data-fonte="sinal-ajusta">–</span> veículos por hora não saturam a rua que cruza (INFERÊNCIA). Contra um plano fixo reajustado para essa demanda, o isolado poderia perder (INFERÊNCIA). Ele só perde para o coordenado: na avenida, <span data-numero="cenas.sinalAjusta.condicoes.muita.cenarios.atuadoHoje.atrasoAvenida.media" data-fonte="sinal-ajusta">–</span> s de atraso por viagem, contra <span data-numero="cenas.sinalAjusta.condicoes.muita.cenarios.coordenadoHoje.atrasoAvenida.media" data-fonte="sinal-ajusta">–</span> s do coordenado, os dois sem aviso (ESTIMATIVA, simulação deste modelo). A conta está em docs/RESULTADOS-SINAL-AJUSTA.md.</span></li>
+        <li><strong>H3:</strong> o aviso soma por cima de qualquer controle. No atuado, ele encurta o ciclo médio (fila mais junta acha a brecha antes). Veredito: <strong data-veredito="H3">–</strong>.</li>
+      </ul>
+      <p class="aviso-cena" data-aviso>Simulação: carros desenhados por computador. Mostra o efeito do modelo, não mede o trânsito real.</p>
+    </div>
+    <div>
+      <h2 id="t-limites">O que este modelo não tem</h2>
+      <p class="limites"><strong>O que este modelo não tem:</strong> adaptativo de rede, que muda o plano de vários semáforos juntos (aqui cada cruzamento decide sozinho, e o coordenado só dentro da janela do plano); conversão à esquerda; pedestres; falha de detector. Aqui o laço nunca falha. Na rua, a FHWA conta que o ACS Lite dependia de boa detecção e que, quando a comunicação falhava, o adaptativo muitas vezes piorava o trânsito (CONFIRMADO (texto); material do próprio programa, não independente; nota 02 dos agentes). A rua que cruza é uma fila sem quadra, que não devolve fila para a avenida: o atraso das duas ruas subestima o pior caso (INFERÊNCIA). Não há medição de rua com semáforo que se ajusta neste projeto (NÃO ENCONTRADO). De onde vem cada parâmetro: <a href="fontes.html">Fontes</a>.</p>
+      <h2 id="t-rua">E na rua?</h2>
+      <p class="limites">As avaliações independentes de sistemas que se ajustam ao trânsito dão cerca de 10% a 20% menos atraso contra plano fixo, e em alguns casos o trânsito ficou pior (INFERÊNCIA sobre fontes CONFIRMADO (texto) e SÓ TRECHO; nota 02 dos agentes, seção 3). Quem vende ou opera o sistema relata de 25% a 66% num corredor, sem método publicado (AFIRMAÇÃO DE FORNECEDOR, ou do órgão que opera; SÓ TRECHO): não é teste independente. O ganho grande aparece contra plano velho; contra plano fixo bem ajustado, é pequeno (INFERÊNCIA, mesma nota). O ganho do modelo, acima, passa do das avaliações independentes porque o tempo fixo daqui não muda com a demanda da rua que cruza (INFERÊNCIA).</p>
+      <h2 id="t-projeto">E o aviso do projeto?</h2>
+      <p class="limites">O aviso só conta o que já aconteceu: o sinal abriu. Ele não prevê o verde nem faz contagem regressiva, e o motorista decide. Com o semáforo que se ajusta, o tempo muda a cada ciclo e prever o verde fica mais difícil (INFERÊNCIA); por isso, aqui, o aviso usa a hora em que o verde abriu de fato (ESCOLHA DO PROJETO). Nada aqui pede para mexer no celular dirigindo.</p>
+      <p class="limites">Essa hora vem do controlador do semáforo. O custo de ligar um controlador que se ajusta à nuvem fica “a preencher”: não há preço conferido (ESCOLHA DO PROJETO).</p>
+      <p class="limites">O laço virtual conta carros num trecho fixo antes da linha: não lê placa, não filma rosto e não guarda quem passou nem a rota de ninguém.</p>
+      <p class="limites">Outras cenas: <a href="corredor.html">No corredor</a> e <a href="avenida.html">Na avenida</a>.</p>
+    </div>
+  </section>
+</main>
+<footer class="rodape">
+  <p class="aviso" data-aviso>Simulação: carros desenhados por computador. Mostra o efeito do modelo, não mede o trânsito real.</p>
+  <p><a href="fontes.html">Fontes</a> · <a href="corredor.html">No corredor</a> · <a href="index.html">Versão técnica</a></p>
+</footer>
+
+<script src="nucleo.js"></script>
+<script src="corredor.js"></script>
+<script src="avenida.js"></script>
+<script src="icones.js"></script>
+<script src="graficos.js"></script>
+<script src="glossario.js"></script>
+<script src="sinal-ajusta-resultados.js"></script>
+<script src="modelo-cena.js"></script>
+<script>if (window.ModeloCena) window.ModeloCena.montar(window, 'sinal-ajusta');</script>
+<script>
+(function () {
+  'use strict';
+  var AV = window.AvenidaFantasma, SR = window.SinalAjustaResultados, TF = window.TempoFantasma, MC = window.ModeloCena;
+  if (!AV || !TF) return;
+  function $(id) { return document.getElementById(id); }
+  function todos(sel) { return Array.prototype.slice.call(document.querySelectorAll(sel)); }
+  function num(x, casas) { return MC ? MC.formatar(x, casas) : x.toFixed(casas).replace('.', ','); }
+  function tem(o, k) { return !!o && Object.prototype.hasOwnProperty.call(o, k); }
+  var reduz = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+
+  // Cenário de sinal-ajusta-resultados.js que corresponde aos controles: controle + ajuda ('atuadoAviso'), na demanda escolhida.
+  var CENA = SR && SR.cenas && SR.cenas.sinalAjusta;
+  var cfg = { controle: 'atuado', ajuda: 'aviso', demanda: 'pouca', vel: 4, semente: 1 };
+  function cenarioAtual() { return cfg.controle + cfg.ajuda.charAt(0).toUpperCase() + cfg.ajuda.slice(1); }
+  function demandaAtual() { return CENA && tem(CENA.condicoes, cfg.demanda) ? CENA.condicoes[cfg.demanda] : null; }
+  // Sem o arquivo, as opções dos botões (as mesmas do gerador, experimentos-sinal-ajusta.js).
+  var AJUDAS = { hoje: {}, aviso: { fracaoAviso: 1 }, proposto: { fracaoAviso: 1, fracaoConectados: 0.25 } };
+  var POR_HORA = { pouca: 150, muita: AV.CENA_E.travessia.porHora };
+  // A cena ao vivo: rodada curta no navegador (ESCOLHA DO PROJETO), com as opções do cenário gerado; os números do
+  // cartão vêm do arquivo, nunca desta rodada.
+  var ABRE = 60, MOSTRA = 900; // s: a cena abre com a avenida já andando um minuto, mas parada; depois, 15 min de cena
+  function opcoesDaCena() {
+    var d = demandaAtual(), c = d && tem(d.cenarios, cenarioAtual()) ? d.cenarios[cenarioAtual()] : null;
+    var o = c && c.opcoes ? c.opcoes : Object.assign({ controle: cfg.controle }, AJUDAS[cfg.ajuda]);
+    var op = { semente: cfg.semente, travessia: true, travessiaPorHora: d ? d.porHora : POR_HORA[cfg.demanda], aquecimento: 0, medido: ABRE + MOSTRA, limiteExtra: 0 };
+    for (var k in o) if (tem(o, k)) op[k] = o[k];
+    return op;
+  }
+
+  // Parâmetros do semáforo que se ajusta escritos no texto: vêm de avenida.js (CONTROLE), nunca à mão.
+  todos('[data-parametro]').forEach(function (el) {
+    if (!MC) return;
+    var x = MC.ler(AV.CONTROLE, el.getAttribute('data-parametro'));
+    if (typeof x === 'number' && isFinite(x)) el.textContent = num(x, Math.round(x) === x ? 0 : 1);
+  });
+  // O verde e o ciclo do tempo fixo escritos no texto: vêm de avenida.js (PADRAO), nunca à mão.
+  todos('[data-padrao]').forEach(function (el) {
+    if (!MC) return;
+    var x = MC.ler(AV.PADRAO, el.getAttribute('data-padrao'));
+    if (typeof x === 'number' && isFinite(x)) el.textContent = num(x, Math.round(x) === x ? 0 : 1);
+  });
+  // Veredito de cada hipótese: o do arquivo, escrito pelo gerador com a regra escrita antes da rodada completa.
+  function hipotese(chave) { return SR && (SR.hipoteses || []).filter(function (x) { return x.chave === chave; })[0]; }
+  todos('[data-veredito]').forEach(function (el) {
+    var h = hipotese(el.getAttribute('data-veredito'));
+    if (h && typeof h.veredito === 'string') el.textContent = h.veredito;
+  });
+  // O porquê de uma hipótese só aparece se ela não se confirmou.
+  todos('[data-por-que]').forEach(function (el) {
+    var h = hipotese(el.getAttribute('data-por-que'));
+    el.hidden = !(h && typeof h.veredito === 'string' && h.veredito !== 'confirmada');
+  });
+
+  // ------------------------------------------------------------ modelo ao vivo
+  var DT = AV.PADRAO.dt, C = AV.PADRAO.comprimentoVia, CENTROS = AV.PADRAO.centros;
+  var sim = null, resto = 0, verdes = 0, corAntes = [];
+  function novaRodada() {
+    sim = AV.criarAvenida(opcoesDaCena());
+    resto = 0; verdes = 0; corAntes = CENTROS.map(function () { return null; });
+    var n = Math.round(ABRE / DT);
+    for (var i = 0; i < n && !sim.terminou(); i++) umPasso();
+    atualizarCartao();
+    desenhar();
+    contar();
+  }
+  function umPasso() {
+    sim.passo();
+    // verdes dados à rua que cruza depois que a cena abre: o semáforo que se ajusta pula o verde de quem não chegou
+    for (var c = 0; c < CENTROS.length; c++) {
+      var cor = sim.corLateral(c);
+      if (cor === 'verde' && corAntes[c] !== 'verde' && corAntes[c] !== null && sim.t > ABRE) verdes++;
+      corAntes[c] = cor;
+    }
+    // posição lateral de cada veículo, para a troca de faixa aparecer aos poucos, como em "Na avenida"
+    for (var k = 0; k < 2; k++) {
+      var se = sim.sentidos[k], l = se.veiculos;
+      for (var i = 0; i < l.length; i++) {
+        var v = l[i];
+        if (v.lat === undefined) v.lat = v.entraEm === null ? v.faixa : -1.3;
+        var virando = v.saiEm !== null && v.faixa === 0 && v.x > se.sinais[v.saiEm].x;
+        var alvo = virando ? -2 : v.faixa, ritmo = (virando ? 1.4 : v.lat < 0 && !v.onibus ? 0.9 : v.onibus ? 0.6 : 1 / AV.PADRAO.troca.duracao) * DT;
+        v.lat += Math.max(-ritmo, Math.min(ritmo, alvo - v.lat));
+      }
+    }
+  }
+  function avancar(segundos) {
+    resto += segundos;
+    while (resto >= DT - 1e-9) {
+      if (sim.terminou()) { resto = 0; break; }
+      umPasso(); resto -= DT;
+    }
+  }
+
+  // ------------------------------------------------------------ desenho: vista de cima dos três cruzamentos
+  var VISTA = [130, 670], NA_FILA = 8;
+  var COR = { fundo: '#23272B', calcada: '#3A3F44', via: '#30353A', canteiro: '#3F5B46', tracejado: 'rgba(255,255,255,.45)', linha: '#E8EAEC',
+    carro: '#B9BDC2', aviso: '#9B7BFF', conectado: '#2BC0D6', onibus: '#5B9BE6', texto: '#E8EAEC', freio: '#FF4D4D',
+    verde: '#34D27B', amarelo: '#F2B705', vermelho: '#FF4D4D' };
+  var M = {};
+  function medirCanvas() {
+    var cv = $('cena'), W = cv.clientWidth || 900, LF = W < 700 ? 15 : 18, passo = W < 700 ? 11 : 13;
+    var QH = NA_FILA * passo + 22, cal = 12, H = 2 * QH + 2 * cal + 4 * LF + 10;
+    var dpr = Math.min(2, window.devicePixelRatio || 1);
+    if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
+    if (cv.style) cv.style.height = H + 'px';
+    var k = W / (VISTA[1] - VISTA[0]);
+    // em tela estreita, a rua que cruza ganha largura mínima, para a fila dela caber
+    M = { W: W, H: H, LF: LF, passo: passo, QH: QH, cal: cal, dpr: dpr, k: k, rua: Math.max(AV.PADRAO.larguraCruzamento * k, 22) };
+  }
+  function px(x) { return (x - VISTA[0]) * M.k; }
+  function luz(ctx, x, y, cor) {
+    ctx.fillStyle = '#111'; ctx.beginPath(); ctx.arc(x, y, 5, 0, 2 * Math.PI); ctx.fill();
+    ctx.fillStyle = COR[cor] || COR.calcada; ctx.beginPath(); ctx.arc(x, y, 3.6, 0, 2 * Math.PI); ctx.fill();
+  }
+  // luz da rua que cruza: barra em pé, para não se confundir com a bolinha da avenida no mesmo canto
+  function luzTransversal(ctx, x, y, cor) {
+    ctx.fillStyle = '#111'; retangulo(ctx, x - 4, y - 8, 8, 16); ctx.fill();
+    ctx.fillStyle = COR[cor] || COR.calcada; retangulo(ctx, x - 2.5, y - 6.5, 5, 13); ctx.fill();
+  }
+  function retangulo(ctx, x, y, w, h) { ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x, y, w, h, 2); else ctx.rect(x, y, w, h); }
+  // fila da rua que cruza: carros empilhados a partir da linha, até NA_FILA; depois, só "+N"
+  function fila(ctx, xc, y0, dir, n) {
+    var w = Math.max(5, Math.min(M.LF * 0.55, 0.35 * M.rua)), h = M.passo - 3;
+    ctx.fillStyle = COR.carro;
+    for (var i = 0; i < Math.min(n, NA_FILA); i++) {
+      retangulo(ctx, xc - w / 2, dir > 0 ? y0 + i * M.passo : y0 - i * M.passo - h, w, h);
+      ctx.fill();
+    }
+    if (n > NA_FILA) {
+      var txt = '+' + (n - NA_FILA), y = y0 + dir * (NA_FILA * M.passo + 8);
+      ctx.font = '600 11px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      var tw = ctx.measureText(txt).width + 8;
+      ctx.fillStyle = 'rgba(17,17,17,.85)'; ctx.fillRect(xc - tw / 2, y - 8, tw, 16);
+      ctx.fillStyle = COR.texto; ctx.fillText(txt, xc, y);
+    }
+  }
+  function corDoVeiculo(v) { return v.onibus ? COR.onibus : v.tipo === 'aviso' ? COR.aviso : v.tipo === 'conectado' ? COR.conectado : COR.carro; }
+  function desenhar() {
+    var cv = $('cena'), ctx = cv.getContext && cv.getContext('2d');
+    if (!ctx || !sim) return;
+    var W = M.W, H = M.H, LF = M.LF;
+    var yTopo = M.QH + M.cal, yMeio = yTopo + 2 * LF, yIda = yMeio + 10, yFim = yIda + 2 * LF;
+    ctx.setTransform(M.dpr, 0, 0, M.dpr, 0, 0);
+    ctx.fillStyle = COR.fundo; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = COR.calcada; ctx.fillRect(0, M.QH, W, M.cal); ctx.fillRect(0, yFim, W, M.cal);
+    ctx.fillStyle = COR.via; ctx.fillRect(0, yTopo, W, yFim - yTopo);
+    ctx.fillStyle = COR.canteiro; ctx.fillRect(0, yMeio + 2, W, 6);
+    // faixas tracejadas da avenida: duas por sentido
+    ctx.strokeStyle = COR.tracejado; ctx.lineWidth = 1.5; ctx.setLineDash([10, 12]);
+    [yTopo + LF, yIda + LF].forEach(function (y) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); });
+    ctx.setLineDash([]);
+    // ruas que cruzam: a caixa do cruzamento, as duas filas e a luz de cada lado
+    CENTROS.forEach(function (cx, c) {
+      var m = px(cx), a = m - M.rua / 2, b = m + M.rua / 2;
+      if (b < 0 || a > W) return;
+      ctx.fillStyle = COR.via; ctx.fillRect(a, 0, b - a, H);
+      ctx.strokeStyle = COR.tracejado; ctx.lineWidth = 1; ctx.setLineDash([6, 6]);
+      [[0, M.QH], [yFim + M.cal, H]].forEach(function (s) { ctx.beginPath(); ctx.moveTo(m, s[0]); ctx.lineTo(m, s[1]); ctx.stroke(); });
+      ctx.setLineDash([]);
+      var tv = sim.travessia(c), lat = sim.corLateral(c);
+      if (!tv) return;
+      // de baixo, quem sobe usa a faixa da direita dele (à direita no desenho); de cima, quem desce, a da esquerda
+      ctx.fillStyle = COR.linha; ctx.fillRect(m, yFim + M.cal - 2, b - m, 2); ctx.fillRect(a, M.QH, m - a, 2);
+      fila(ctx, m + M.rua / 4, yFim + M.cal + 2, 1, tv.filaA);
+      fila(ctx, m - M.rua / 4, M.QH - 2, -1, tv.filaB);
+      luzTransversal(ctx, b + 7, yFim + M.cal / 2, lat);
+      luzTransversal(ctx, a - 7, M.QH + M.cal / 2, lat);
+    });
+    // linhas de parada e semáforos da avenida, na calçada de cada sentido
+    sim.sentidos.forEach(function (se, k) {
+      var ida = k === 0;
+      se.sinais.forEach(function (g, j) {
+        var x = px(ida ? g.x : C - g.x);
+        if (x < -10 || x > W + 10) return;
+        ctx.fillStyle = COR.linha; ctx.fillRect(x - 1, ida ? yIda : yTopo, 2, 2 * LF);
+        luz(ctx, ida ? x - 7 : x + 7, ida ? yFim + M.cal / 2 : M.QH + M.cal / 2, se.cor(j, sim.t));
+      });
+    });
+    // veículos da avenida, na cor da ajuda que cada um tem
+    sim.sentidos.forEach(function (se, k) {
+      var ida = k === 0;
+      se.veiculos.forEach(function (v) {
+        // em tela estreita o carro tem poucos px: comprimento mínimo de 4 px e altura até 3/4 do comprimento, para ele
+        // não virar um traço em pé, atravessado na faixa
+        var w = Math.max(v.L * M.k, 4), x1 = ida ? px(v.x) - w : px(C - v.x);
+        if (x1 > W || x1 + w < 0) return;
+        var lat = v.lat === undefined ? v.faixa : v.lat;
+        var y = ida ? yIda + (1 - lat + 0.5) * LF : yTopo + (lat + 0.5) * LF, h = Math.min((v.onibus ? 0.66 : 0.52) * LF, Math.max(3, 0.75 * w));
+        ctx.fillStyle = corDoVeiculo(v);
+        retangulo(ctx, x1, y - h / 2, w, h); ctx.fill();
+        if (v.v < 0.3) { ctx.fillStyle = COR.freio; ctx.fillRect(ida ? x1 : x1 + w - 2, y - h / 2, 2, h); } // parado: luz de freio atrás
+      });
+    });
+  }
+
+  // ------------------------------------------------------------ contadores (fora do desenho)
+  function relogio(s) { s = Math.max(0, s); var m = Math.floor(s / 60), r = Math.floor(s % 60); return m + ':' + (r < 10 ? '0' : '') + r; }
+  function carros(n) { return n + (n === 1 ? ' carro' : ' carros'); }
+  function tempoDaCena() { return sim ? sim.t - ABRE : 0; }
+  function contar() {
+    if (!sim) return;
+    var esperando = 0, parados = 0;
+    for (var c = 0; c < CENTROS.length; c++) { var tv = sim.travessia(c); if (tv) esperando += tv.filaA + tv.filaB; }
+    sim.sentidos.forEach(function (se) { se.veiculos.forEach(function (v) { if (v.v < 0.3) parados++; }); });
+    $('cParados').textContent = carros(parados);
+    $('cFila').textContent = carros(esperando);
+    $('cVerdes').textContent = String(verdes);
+    $('cTempo').textContent = relogio(tempoDaCena() + 1e-6);
+  }
+
+  // ------------------------------------------------------------ cartão e gráfico: números do cenário escolhido
+  function atualizarCartao() {
+    var d = demandaAtual(), k = cenarioAtual();
+    if (!d || !tem(d.cenarios, k)) return;
+    var c = d.cenarios[k];
+    todos('[data-campo]').forEach(function (el) {
+      el.setAttribute('data-numero', 'cenas.sinalAjusta.condicoes.' + cfg.demanda + '.cenarios.' + k + '.' + el.getAttribute('data-campo'));
+      el.textContent = '–';
+    });
+    todos('[data-campo-demanda]').forEach(function (el) {
+      el.setAttribute('data-numero', 'cenas.sinalAjusta.condicoes.' + cfg.demanda + '.' + el.getAttribute('data-campo-demanda'));
+      el.textContent = '–';
+    });
+    if (MC) MC.preencherNumeros(document, { 'sinal-ajusta': SR });
+    todos('[data-nome-cenario]').forEach(function (el) { el.textContent = c.nome; });
+    todos('[data-nome-demanda]').forEach(function (el) { el.textContent = d.nome.toLowerCase(); });
+    todos('[data-so-com-base]').forEach(function (el) { el.hidden = k === CENA.base; });
+    todos('[data-so-atuados]').forEach(function (el) { el.hidden = !c.cicloMedio; });
+    // o gráfico segue a demanda escolhida (sem o AVISO, o gráfico simulado não sai)
+    todos('[data-grafico]').forEach(function (el) {
+      if (el.getAttribute('data-condicao') === cfg.demanda) return;
+      el.setAttribute('data-condicao', cfg.demanda);
+      el.setAttribute('data-titulo', 'Atraso das duas ruas juntas (média dos sorteios), com ' + d.nome.toLowerCase());
+      if (MC && TF.AVISO) MC.desenharGraficos(document, null, window.Graficos, null, null, SR);
+    });
+  }
+
+  // ------------------------------------------------------------ animação: só pede quadro enquanto anda e à vista
+  var tocando = false, pedido = null, ultimo = null, visivel = true;
+  function pedir() { if (!pedido) pedido = window.requestAnimationFrame(laco); }
+  function laco(agora) {
+    pedido = null;
+    if (!tocando || !visivel) { ultimo = null; return; }
+    if (ultimo !== null) avancar(cfg.vel * Math.min(0.1, (agora - ultimo) / 1000)); // volta de pausa sem pular a cena
+    ultimo = agora;
+    desenhar(); contar();
+    if (sim.terminou()) { tocando = false; rotular(); $('estadoVivo').textContent = 'A cena acabou. Toque em Ver de novo para recomeçar.'; return; }
+    pedir();
+  }
+  var btComecar = $('btComecar');
+  // No fim da cena, "Continuar" ou "Avançar um minuto" não teriam o que fazer: o botão vira "Ver de novo" e recomeça.
+  function rotular() {
+    btComecar.textContent = sim && sim.terminou() ? 'Ver de novo' : reduz ? 'Avançar um minuto' : tocando ? 'Pausar' : sim && sim.t > ABRE + 1e-6 ? 'Continuar' : 'Começar';
+  }
+  btComecar.addEventListener('click', function () {
+    if (sim && sim.terminou()) {
+      reiniciar();
+      if (reduz) { $('estadoVivo').textContent = 'A cena recomeçou.'; return; }
+    }
+    if (reduz) { // sem animação: um salto de um minuto
+      avancar(60); desenhar(); contar(); rotular();
+      $('estadoVivo').textContent = sim.terminou() ? 'A cena acabou. Toque em Ver de novo para recomeçar.' : 'Relógio da cena: ' + relogio(tempoDaCena() + 1e-6);
+      return;
+    }
+    tocando = !tocando; ultimo = null; rotular();
+    if (tocando) {
+      pedir();
+      var c = $('cena').getBoundingClientRect();
+      if (c.bottom > (window.innerHeight || 0) && $('comandos').scrollIntoView) $('comandos').scrollIntoView({ block: 'start', behavior: 'auto' });
+    }
+  });
+  function reiniciar() { novaRodada(); rotular(); }
+  $('btRecomecar').addEventListener('click', reiniciar);
+  $('btOutros').addEventListener('click', function () { cfg.semente = 1 + Math.floor(Math.random() * 100000); reiniciar(); });
+
+  function marcar(attr, valor) { todos('[data-' + attr + ']').forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-' + attr) === valor)); }); }
+  [['controle', 'controle'], ['ajuda', 'ajuda'], ['demanda', 'demanda']].forEach(function (par) {
+    todos('button[data-' + par[0] + ']').forEach(function (b) {
+      b.addEventListener('click', function () { cfg[par[1]] = b.getAttribute('data-' + par[0]); marcar(par[0], cfg[par[1]]); reiniciar(); });
+    });
+  });
+  todos('[data-vel]').forEach(function (b) {
+    b.addEventListener('click', function () { cfg.vel = Number(b.getAttribute('data-vel')); marcar('vel', b.getAttribute('data-vel')); });
+  });
+
+  // para fora da tela (e volta sozinha quando a cena aparece de novo)
+  if (window.IntersectionObserver) {
+    new window.IntersectionObserver(function (es) { visivel = es[es.length - 1].isIntersecting; if (visivel && tocando) pedir(); }).observe($('cena'));
+  }
+  window.addEventListener('resize', function () { medirCanvas(); desenhar(); });
+
+  medirCanvas();
+  novaRodada();
+  rotular();
+})();
+</script>
+</body>
+</html>

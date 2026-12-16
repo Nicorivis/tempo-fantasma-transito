@@ -9,8 +9,13 @@ const path = require('node:path');
 
 const ler = (nome) => fs.readFileSync(path.join(__dirname, nome), 'utf8').replace(/\r\n/g, '\n'); // sem depender do fim de linha do Git
 const J = require('./junto.js');
+const Menu = require('./menu.js');
 const tudo = ler('tudo.html');
-const paginas = fs.readdirSync(__dirname).filter((f) => f.endsWith('.html') && f !== 'tudo.html');
+// As páginas que abrem sozinhas, fora de tudo.html (artigo e Fontes, foraDoTudo em menu.js), não entram na página única.
+const fora = Menu.PAGINAS.filter((p) => p.foraDoTudo).map((p) => p.arquivo);
+// Início virou só um atalho para o artigo e saiu do menu (Tarefa 10 do artigo vivo): também não entra.
+const ATALHOS = ['inicio.html'];
+const paginas = fs.readdirSync(__dirname).filter((f) => f.endsWith('.html') && f !== 'tudo.html' && !fora.includes(f) && !ATALHOS.includes(f));
 
 test('página única: toda página do simulador tem um lugar no menu, e só uma vez', () => {
   const noMenu = [...tudo.matchAll(/<a href="#([a-z-]+)" data-pagina="([a-z-]+\.html)"/g)];
@@ -66,6 +71,34 @@ test('ponte: só liga dentro de tudo.html; em outra moldura o menu continua', ()
   assert.equal(fora.classe, undefined);
   const dentro = janelaFalsa(J.NOME); J.ligar(dentro);
   assert.equal(dentro.classe, 'junto');
+});
+
+// Clique num link dentro de uma tela de tudo.html: devolve o que a ponte fez com ele.
+function clicar(href, alvo) {
+  const j = janelaFalsa(J.NOME), postados = [];
+  let ouvinte = null;
+  j.document.addEventListener = (t, fn) => { if (t === 'click') ouvinte = fn; };
+  j.parent.postMessage = (m) => postados.push(m);
+  J.ligar(j);
+  const a = { target: alvo || '', rel: '', getAttribute: () => href };
+  const ev = { target: { closest: () => a }, button: 0, defaultPrevented: false, preventDefault() { ev.defaultPrevented = true; } };
+  ouvinte(ev);
+  return { a, ev, postados };
+}
+
+test('ponte: artigo e Fontes abrem por cima de tudo.html, na mesma aba; outro site abre em aba nova', () => {
+  for (const href of ['artigo.html', 'fontes.html', './fontes.html', 'fontes.html#guia', 'artigo.html#experimentar']) {
+    const { a, ev, postados } = clicar(href);
+    assert.equal(a.target, '_top', href);
+    assert.equal(ev.defaultPrevented, false, href + ': o navegador segue o link');
+    assert.deepEqual(postados, [], href);
+  }
+  for (const href of ['https://exemplo.org/', '../docs/painel/index.html', 'dados.html']) {
+    assert.equal(clicar(href).a.target, '_blank', href);
+  }
+  assert.deepEqual(clicar('pico.html').postados, [{ irPara: 'pico' }]);
+  assert.equal(clicar('#parte').a.target, '', 'âncora da própria tela fica como está');
+  assert.equal(clicar('fontes.html', '_self').a.target, '_self', 'alvo escrito na página é respeitado');
 });
 
 test('ponte: tela escondida para de animar e retoma quando volta', () => {

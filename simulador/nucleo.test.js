@@ -552,3 +552,137 @@ test('conectado nunca arranca antes do carro da frente, mesmo com a fila espaça
     }
   }
 });
+
+// ---------------------------------------------------------------- reações de Fortaleza, motos e autônomo sem conexão
+
+test('parâmetros novos do semáforo têm os valores combinados e entram na tabela com a fonte', () => {
+  assert.deepEqual(P.moto, { comprimento: 2.2, atrasoExtra: [0.3, 0.7] });
+  assert.deepEqual(P.autonomo, { reacaoVerde: 1.01, reacao: 1.82, s0: 5.2 });
+  const F = P.reacaoFortaleza;
+  for (const k of ['mediana', 'sigma', 'medianaSeguidor', 'sigmaSeguidor']) assert.ok(F[k] > 0, k);
+  // Média de uma lognormal = mediana · exp(sigma²/2): tem de voltar a 1,9 s (1º da fila) e 1,5 s (seguintes).
+  assert.ok(Math.abs(F.mediana * Math.exp(F.sigma ** 2 / 2) - 1.9) < 0.02);
+  assert.ok(Math.abs(F.medianaSeguidor * Math.exp(F.sigmaSeguidor ** 2 / 2) - 1.5) < 0.02);
+  const nomes = TF.ORIGEM_PARAMETROS.map((l) => l.join(' | '));
+  assert.ok(nomes.some((l) => /Fortaleza/.test(l) && /Pedrosa/.test(l)), 'Fortaleza na tabela');
+  assert.ok(nomes.some((l) => /[Mm]oto/.test(l) && /Torquato/.test(l)), 'moto na tabela');
+  assert.ok(nomes.some((l) => /[Aa]utônomo/.test(l) && /Waymo/.test(l) && /5,2/.test(l)), 'autônomo na tabela');
+});
+
+test('opção reacoes: só aceita ngsim ou fortaleza', () => {
+  assert.throws(() => TF.simularSemaforo({ reacoes: 'paris' }), /reacoes/);
+});
+
+test('Fortaleza: com as mesmas sementes, passam menos carros por verde que com o NGSIM', () => {
+  const ngsim = [], fortaleza = [];
+  for (let semente = 1; semente <= 40; semente++) {
+    const base = { semente, N: 60, amostrarCada: 0 };
+    ngsim.push(TF.simularSemaforo(base).cruzaram);
+    fortaleza.push(TF.simularSemaforo(Object.assign({ reacoes: 'fortaleza' }, base)).cruzaram);
+  }
+  assert.ok(media(fortaleza) < media(ngsim), `${media(fortaleza)} contra ${media(ngsim)}`);
+  // reação do 1º da fila: a mesma pessoa, mais lenta com os números de Fortaleza
+  const r1 = TF.simularSemaforo({ semente: 3, fracaoDistraidos: 0 }).carros[0].reacao;
+  const f1 = TF.simularSemaforo({ semente: 3, fracaoDistraidos: 0, reacoes: 'fortaleza' }).carros[0].reacao;
+  assert.ok(f1 > r1, `${f1} contra ${r1}`);
+});
+
+test('motos: com fracaoMotos 0,3, o tempo perdido da fila cresce entre 0,3 e 0,7 s por moto à frente, em média', () => {
+  // Sem distraídos, para a demora de um não esconder a do outro. Mede a largada do último da fila.
+  const porMoto = [];
+  for (let semente = 1; semente <= 40; semente++) {
+    const base = { semente, N: 20, amostrarCada: 0, fracaoDistraidos: 0 };
+    const sem = TF.simularSemaforo(base);
+    const com = TF.simularSemaforo(Object.assign({ fracaoMotos: 0.3 }, base));
+    const c = com.carros;
+    assert.equal(c.filter((x) => x.veiculo === 'moto').length, 6);
+    const ultimo = c.length - 1;
+    let atras = 0; // carros logo atrás de uma moto, até o último
+    for (let i = 1; i <= ultimo; i++) if (c[i - 1].veiculo === 'moto' && c[i].veiculo === 'carro') atras += 1;
+    if (!atras) continue;
+    porMoto.push((c[ultimo].inicio - sem.carros[ultimo].inicio) / atras);
+  }
+  const m = media(porMoto);
+  assert.ok(porMoto.length > 30);
+  assert.ok(m >= 0.3 && m <= 0.7, `média de ${m} s por moto`);
+});
+
+test('motos: a moto é um veículo curto e a fila fica mais curta', () => {
+  const sim = TF.criarSemaforo({ semente: 2, N: 20, fracaoMotos: 0.3 });
+  const L = P.geometria.comprimento, s0 = P.geometria.s0;
+  const motos = sim.carros.filter((c) => c.veiculo === 'moto');
+  assert.ok(motos.length > 0);
+  motos.forEach((c) => assert.equal(c.comprimento, 2.2));
+  for (let i = 1; i < sim.carros.length; i++) {
+    const frente = sim.carros[i - 1], c = sim.carros[i];
+    assert.ok(Math.abs(frente.x - frente.comprimento - c.x - s0) < 1e-9, `vão parado do ${i + 1}º`);
+  }
+  assert.ok(sim.carros[19].x > -s0 - 19 * (L + s0));
+});
+
+test('motos: desligadas, a fila e a largada não mudam', () => {
+  for (let semente = 1; semente <= 5; semente++) {
+    const a = TF.simularSemaforo({ semente, N: 20 });
+    const b = TF.simularSemaforo({ semente, N: 20, fracaoMotos: 0, fracaoAutonomos: 0, reacoes: 'ngsim' });
+    assert.deepEqual(b, a);
+  }
+});
+
+test('autônomo sem conexão: uma fila só de autônomos passa menos carros por verde que uma só de humanos sem distração', () => {
+  const humanos = [], autonomos = [];
+  for (let semente = 1; semente <= 20; semente++) {
+    const base = { semente, N: 60, amostrarCada: 0 };
+    humanos.push(TF.simularSemaforo(Object.assign({ fracaoDistraidos: 0 }, base)).cruzaram);
+    const r = TF.simularSemaforo(Object.assign({ fracaoAutonomos: 1 }, base));
+    assert.ok(r.carros.every((c) => c.tipo === 'autonomo'), 'fila só de autônomos');
+    autonomos.push(r.cruzaram);
+  }
+  assert.ok(media(autonomos) < media(humanos), `${media(autonomos)} contra ${media(humanos)}`);
+});
+
+test('autônomo sem conexão: reações da Waymo, 5,2 m parado e nada de pelotão pela rede', () => {
+  const sim = TF.criarSemaforo({ semente: 1, N: 5, fracaoAutonomos: 1 });
+  sim.carros.forEach((c) => assert.equal(c.tipo, 'autonomo'));
+  for (let i = 1; i < 5; i++) {
+    const frente = sim.carros[i - 1], c = sim.carros[i];
+    assert.ok(Math.abs(frente.x - frente.comprimento - c.x - 5.2) < 1e-9, `vão parado do ${i + 1}º`);
+  }
+  const r = TF.simularSemaforo({ semente: 1, N: 5, fracaoAutonomos: 1 });
+  assert.equal(r.carros[0].reacao, 1.01);
+  for (let i = 1; i < 5; i++) assert.equal(r.carros[i].reacao, 1.82);
+  // Só sensor: o 1º sai 1,01 s depois do verde (não 0,2 s pela rede), e cada um sai depois do da frente.
+  assert.ok(r.carros[0].inicio >= 1.0 && r.carros[0].inicio < 1.1, `${r.carros[0].inicio}`);
+  for (let i = 1; i < 5; i++) assert.ok(r.carros[i].inicio - r.carros[i - 1].inicio >= 1.82, `intervalo do ${i + 1}º`);
+});
+
+test('opções novas desligadas: os números de hoje não mudam', () => {
+  // numeros-resultados.js do semáforo e do cruzamento é igual ao do main (conferido em 15/12/2026, antes da mudança).
+  const N = require('./numeros-resultados.js');
+  const X = require('./experimentos-numeros.js');
+  const arred = (x, c) => Math.round(x * 10 ** c) / 10 ** c;
+  for (const chave of ['semaforo', 'cruzamento']) {
+    const cena = X.CENAS.find((c) => c.chave === chave);
+    const guardada = N.cenas[chave];
+    for (const [cond] of cena.condicoes) {
+      const porAjuda = {};
+      for (const [ajuda] of X.ajudasDe(cena)) {
+        porAjuda[ajuda] = Array.from({ length: cena.dias }, (_, i) => X.medir({ cena: chave, cond, ajuda, semente: X.PRIMEIRA + i }));
+      }
+      for (const [ajuda] of X.ajudasDe(cena)) {
+        for (const m of cena.medidas) {
+          const v = porAjuda[ajuda].map((d) => d[m.chave]), r = X.resumo(v), q = m.casas + 1;
+          const cel = guardada.condicoes[cond].casas[ajuda][m.chave];
+          const rotulo = `${chave} ${cond} ${ajuda}`;
+          assert.equal(arred(r.media, q), cel.media, rotulo);
+          assert.equal(arred(r.p10, q), cel.p10, rotulo);
+          assert.equal(arred(r.p90, q), cel.p90, rotulo);
+          if (ajuda !== 'hoje') {
+            const k = X.comparar(v, porAjuda.hoje.map((d) => d[m.chave]), m.melhor);
+            assert.equal(arred(k.dif, q + 1), cel.dif, rotulo);
+            assert.equal(k.melhorou, cel.melhorou, rotulo);
+          }
+        }
+      }
+    }
+  }
+});

@@ -49,30 +49,47 @@
   @media (max-width: 360px) { .resumo-fixo { padding-left: 10px; padding-right: 10px; gap: 2px 6px; } .resumo-fixo b { font-size: 1rem; } }
   @media (prefers-reduced-motion: reduce) { .resumo-fixo { transition: none; } }
 </style>
+<script src="menu.js"></script>
 <script src="junto.js"></script>
 </head>
 <body>
+<header class="cabecalho">
+<a class="nome-site" href="artigo.html"><span class="icone-lugar" data-icone="semaforo" aria-hidden="true"></span>Tempo fantasma</a>
 <nav class="topo" aria-label="Páginas do projeto">
   <a href="tudo.html#pico">Tudo junto</a>
-  <a href="mapa.html">Mapa</a>
-  <a href="inicio.html">Início</a>
-  <a href="cruzamento.html">No semáforo</a>
-  <a href="duas-vias.html">No cruzamento</a>
-  <a href="avenida.html">Na avenida</a>
-  <a href="estrada.html">Na estrada</a>
-  <a href="pico.html" aria-current="page">No pico</a>
-  <a href="corredor.html">No corredor</a>
-  <a href="camera.html">Câmera real</a>
+  <a href="artigo.html">O artigo</a>
   <a href="numeros.html">Os números</a>
+  <a href="causas.html">O que trava</a>
+  <a href="cruzamento.html">No semáforo</a>
+  <a href="pico.html" aria-current="page">No pico</a>
+  <a href="duas-vias.html">No cruzamento</a>
+  <a href="ramos.html">Muitos ramos</a>
+  <a href="rotatoria.html">Na rotatória</a>
+  <a href="avenida.html">Na avenida</a>
+  <a href="fila-dupla.html">Fila dupla</a>
+  <a href="estrada.html">Na estrada</a>
+  <a href="gargalo.html">No gargalo</a>
+  <a href="corredor.html">No corredor</a>
+  <a href="sinal-ajusta.html">Semáforo que se ajusta</a>
+  <a href="cronometro.html">Cronômetro de campo</a>
+  <a href="camera.html">Câmera real</a>
   <a href="index.html">Versão técnica</a>
+  <a href="mapa.html">Mapa</a>
+  <a href="fontes.html">Fontes</a>
 </nav>
+</header>
 <main class="pagina">
   <h1>Quanto tempo você perde no semáforo no horário de pico</h1>
-  <p class="abertura">No pico a fila não cabe num verde só. Se há 30 carros à sua frente e passam uns 15 por verde, você espera o vermelho e mais dois ciclos inteiros. Cada segundo perdido na largada vira carro que fica para o próximo verde. Mude os controles e veja quanto isso soma no dia e no ano, hoje e com ajuda.</p>
+  <ul class="em-tres-linhas" aria-label="Em três linhas">
+    <li><strong>O que é:</strong> uma conta de quanto tempo se perde parado em semáforos cheios no horário de pico, feita com a fila simulada por computador.</li>
+    <li><strong>O que mostra:</strong> o tempo por dia e por ano, hoje e com ajuda, e por que, com a rua da frente parada, o <dfn data-termo="aviso">aviso</dfn> e os <dfn data-termo="conectado">carros conectados</dfn> quase não devolvem tempo.</li>
+    <li><strong>O que ainda não sabemos:</strong> o tamanho da fila, o ciclo e o número de semáforos de uma cidade de verdade: aqui são escolhas do projeto para dar escala.</li>
+  </ul>
+  <p class="abertura">No pico a fila não cabe num verde só. Se há 30 carros à sua frente e passam em média <span data-numero="cenas.semaforo.condicoes.v30.casas.hoje.carros.media">–</span> por verde, você espera o vermelho e mais dois ciclos inteiros. Cada segundo perdido na largada vira carro que fica para o próximo verde. Mude os controles e veja quanto isso soma no dia e no ano, hoje e com ajuda.</p>
 
   <div class="controles controles-pico">
     <div class="grupo" role="group" aria-label="Rua depois do semáforo">
-      <span>Rua da frente:</span>
+      <span><span class="icone-lugar" data-icone="carro" aria-hidden="true"></span>Rua da frente:</span>
       <button type="button" data-rua="livre" aria-pressed="true">Livre (a avenida escoa)</button>
       <button type="button" data-rua="cheia" aria-pressed="false">Cheia (engarrafamento total)</button>
     </div>
@@ -142,12 +159,33 @@
     <ul class="barras" id="barras" aria-label="Horas por ano paradas em semáforo, por cenário"></ul>
   </section>
 
+  <section class="resultado-cena" aria-labelledby="t-resultado">
+    <h2 id="t-resultado">O resultado da cena, em muitos sorteios</h2>
+    <div class="resultado-grade">
+      <section class="cartao-resultado" aria-labelledby="t-cartao">
+        <h3 id="t-cartao">O que esta cena mostra</h3>
+        <span class="selo-simulado"><span class="icone-lugar" data-icone="simulado" aria-hidden="true"></span>Simulado</span>
+        <p class="numero"><span data-numero="cenas.semaforo.condicoes.v30.casas.hoje.carros.media">–</span><small>carros por verde de 30 s, hoje</small></p>
+        <p>É a base da conta: com a rua da frente livre, uma fila de motoristas sorteados passa isto em cada verde. Com o aviso em todos os carros, <span data-numero="cenas.semaforo.condicoes.v30.casas.aviso100.carros.dif" data-sinal>–</span>; com todos conectados, <span data-numero="cenas.semaforo.condicoes.v30.casas.conectados100.carros.dif" data-sinal>–</span>. Com a rua da frente cheia, passam <span data-numero="cenas.semaforo.condicoes.cheia.casas.hoje.carros.media">–</span> hoje. Média de <span data-numero="cenas.semaforo.dias">–</span> sorteios. A conta de tempo desta tela sorteia as próprias filas e pode dar um pouco diferente.</p>
+        <p class="marcacao">ESTIMATIVA (conta do modelo) · SIMULAÇÃO</p>
+        <a href="numeros.html">Fonte: Os números, gerados por experimentos-numeros.js</a>
+        <p class="aviso-cartao" data-aviso>Simulação: carros desenhados por computador. Mostra o efeito do modelo, não mede o trânsito real.</p>
+      </section>
+      <figure class="grafico">
+        <div class="grafico-corpo" data-grafico data-cena="semaforo" data-medida="carros" data-condicao="v30" data-unidade="carros"
+          data-titulo="Carros a mais por verde de 30 s, comparado com hoje, com a rua da frente livre e cheia"
+          data-itens="v30:aviso100|v30:conectados25|v30:conectados50|v30:conectados100|cheia:aviso100|cheia:conectados25|cheia:conectados50|cheia:conectados100">O gráfico com todos os cenários aparece com o script ligado. Os mesmos números estão em <a href="numeros.html">Os números</a>.</div>
+        <figcaption class="limites">Mais é melhor. Com a rua da frente cheia, quem segura a fila é a falta de espaço, e a ajuda não muda quantos passam. O cenário "Aviso para todos e 1 em cada 4 conectado" desta tela não está em Os números.</figcaption>
+      </figure>
+    </div>
+  </section>
+
   <section class="secao" aria-labelledby="t-conta">
     <div>
       <h2 id="t-conta">Como a conta é feita</h2>
       <ol class="passos">
         <li>O simulador abre o sinal para uma fila de 60 carros, 100 vezes, com motoristas sorteados (uns reagem rápido, outros estão no celular). Anota quantos passam no verde e quando cada um passa a linha.</li>
-        <li>Você chega no começo do vermelho com os carros à sua frente. Se passam 15 por verde e você é o 31º, sai no 3º verde, como o 1º daquele verde.</li>
+        <li>Você chega no começo do vermelho com os carros à sua frente. Um exemplo com números redondos: se passassem 15 por verde e você fosse o 31º, sairia no 3º verde, como o 1º daquele verde.</li>
         <li>Espera = o vermelho + os ciclos inteiros que você vê passar + o tempo até você passar a linha no seu verde.</li>
         <li>Soma tudo: semáforos do caminho, ida e volta, 250 dias úteis.</li>
         <li>Repete para cada fila da faixa (de 10 carros a menos a 10 a mais) e tira a média.</li>
@@ -156,9 +194,9 @@
     </div>
     <div>
       <h2 id="t-limites">Onde a conta não vale</h2>
-      <p class="limites"><strong>Engarrafamento total:</strong> se a rua depois do semáforo está parada, quem segura a fila é a falta de espaço, não a reação. Aí passam uns 8 carros por verde em qualquer cenário, e a ajuda quase não devolve tempo. Para isso o que ajuda é outra coisa: semáforos coordenados entre si, menos carros na hora e não parar em cima do cruzamento.</p>
+      <p class="limites"><strong>Engarrafamento total:</strong> se a rua depois do semáforo está parada, quem segura a fila é a falta de espaço, não a reação. Aí passam <span data-numero="cenas.semaforo.condicoes.cheia.casas.hoje.carros.media">–</span> carros por verde em qualquer cenário, e a ajuda quase não devolve tempo. Para isso o que ajuda é outra coisa: semáforos coordenados entre si, menos carros na hora e não parar em cima do cruzamento.</p>
       <p class="limites"><strong>A conta anda aos saltos:</strong> um carro a mais na fila pode custar um ciclo inteiro. Com uma fila exata, o ganho pode ser quase zero ou um ciclo inteiro. Por isso a página mostra a média e, nos quadros, de quanto a quanto o ganho vai.</p>
-      <p class="limites"><strong>Aviso na hora:</strong> a conta supõe que o aviso chega junto com o verde. O dado aberto de Hamburgo chega uns 2 s depois (medido pelo projeto); aí o ganho do aviso é menor.</p>
+      <p class="limites"><strong>Aviso na hora:</strong> a conta supõe que o aviso chega junto com o verde. O dado aberto de Hamburgo chega <span data-numero="reacaoHamburgo.resumo.mediana" data-fonte="reais" data-casas="1">–</span> s depois (mediana, medido pelo projeto); aí o ganho do aviso é menor.</p>
       <p class="limites"><strong>Simplificações:</strong> todo ciclo repete a mesma largada; não há carros chegando no meio, motos, ônibus, conversões nem semáforo que se ajusta sozinho. Ciclo, fila, número de semáforos e dias são escolhas do projeto para dar escala; não vêm de uma cidade medida. O sistema nunca manda ninguém andar: só avisa o que já aconteceu, e o motorista decide.</p>
       <p class="limites">Veja a largada carro a carro em <a href="cruzamento.html">No semáforo</a>.</p>
     </div>
@@ -166,6 +204,10 @@
 
   <p class="aviso-sim" id="avisoSim"></p>
 </main>
+<footer class="rodape">
+  <p class="aviso" data-aviso>Simulação: carros desenhados por computador. Mostra o efeito do modelo, não mede o trânsito real.</p>
+  <p><a href="fontes.html">Fontes</a> · <a href="numeros.html">Os números</a> · <a href="index.html">Versão técnica</a></p>
+</footer>
 
 <script src="nucleo.js"></script>
 <script>
@@ -343,5 +385,12 @@
   setTimeout(proxima, 30);
 })();
 </script>
+<script src="icones.js"></script>
+<script src="graficos.js"></script>
+<script src="glossario.js"></script>
+<script src="numeros-resultados.js"></script>
+<script src="dados-reais.js"></script>
+<script src="modelo-cena.js"></script>
+<script>if (window.ModeloCena) window.ModeloCena.montar(window, 'pico');</script>
 </body>
 </html>

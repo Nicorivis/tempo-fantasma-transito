@@ -94,14 +94,45 @@
     .medindo .so-parado { display: none; }
   }
   [hidden] { display: none !important; }
+  /* Modelo de página, escrito aqui (arquivo único): cabeçalho com caminho de volta, resumo em 3 linhas e rodapé. */
+  .cabecalho { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; max-width: 1120px; margin: 0 auto; padding: 8px 14px 0; }
+  .cabecalho a { color: var(--tinta); font-weight: 600; text-decoration: none; min-height: 44px; display: inline-flex; align-items: center; }
+  .cabecalho .nome-site { font-weight: 800; }
+  .junto .cabecalho, .medindo .cabecalho { display: none; } /* na página única o menu de lá basta; medindo, nada empurra os botões */
+  .em-tres-linhas { display: grid; gap: 6px; margin: 12px 0; padding: 12px 14px; list-style: none; border: 1px solid var(--linha); border-left: 4px solid var(--ambar); border-radius: 8px; font-size: .95rem; }
+  .em-tres-linhas li { margin: 0; }
+  .rodape { max-width: 1120px; margin: 0 auto; padding: 16px 14px 40px; border-top: 1px solid var(--linha); color: var(--suave); font-size: .92rem; }
+  .rodape a { color: var(--tinta); font-weight: 600; min-height: 44px; display: inline-flex; align-items: center; }
 </style>
+<script>
+// Dentro de tudo.html (o nome dos quadros de junto.js): o menu de lá basta, e os links do rodapé para telas da página
+// única (data-tela) pedem a tela a tudo.html, como junto.js faz nos outros quadros, em vez de trocar a aba inteira.
+if (window.name === 'tela-tempo-fantasma') {
+  document.documentElement.classList.add('junto');
+  document.addEventListener('click', function (ev) {
+    var a = ev.target && ev.target.closest && ev.target.closest('a[data-tela]');
+    if (!a || ev.defaultPrevented || ev.button || ev.ctrlKey || ev.metaKey || ev.shiftKey) return;
+    ev.preventDefault();
+    window.parent.postMessage({ irPara: a.getAttribute('data-tela') }, '*'); // só o nome da tela; nada sigiloso
+  });
+}
+</script>
 </head>
 <body>
+<header class="cabecalho">
+<a class="nome-site" href="artigo.html" target="_top">Tempo fantasma</a>
+<a href="mapa.html" target="_top">Todas as páginas</a>
+</header>
 <main>
   <div class="esquerda">
   <div class="so-parado">
   <h1>Cronômetro de campo: o arranque da fila</h1>
   <p class="suave">Fique longe da guia. Sem foto, sem vídeo, sem placa: só tempos e tipo de veículo. Meça a rua, não a simulação.</p>
+  <ul class="em-tres-linhas" aria-label="Em três linhas">
+    <li><strong>O que é:</strong> um cronômetro para medir, da calçada, quanto a fila demora para sair quando o sinal abre. Use só parado na calçada, nunca dirigindo.</li>
+    <li><strong>O que mostra:</strong> a partida de cada carro, o tempo perdido na largada e quantas partidas são longas, guardados só neste aparelho.</li>
+    <li><strong>O que ainda não sabemos:</strong> como são as filas das ruas brasileiras. É isso que a medição vai dizer.</li>
+  </ul>
   <p class="alerta" id="semMemoria" hidden>Este navegador não deixa guardar os dados. Copie os dados antes de fechar a página.</p>
 
   <details id="local" open>
@@ -179,6 +210,10 @@
   </details>
   </div>
 </main>
+<footer class="rodape">
+  <p>Esta página não simula nada: mede a rua. Não usa câmera, localização nem internet.</p>
+  <p><a href="fontes.html" target="_top">Fontes</a> · <a href="numeros.html" target="_top" data-tela="numeros">Os números</a> · <a href="mapa.html" target="_top" data-tela="mapa">Mapa</a></p>
+</footer>
 
 <script id="contas">
 var Medicao = (function () {

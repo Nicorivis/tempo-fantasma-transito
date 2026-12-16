@@ -17,25 +17,42 @@
   .grade td.n { font-weight: 800; font-size: 1.25rem; white-space: nowrap; }
   @media (max-width: 820px) { .diagramas { grid-template-columns: minmax(0, 1fr); } }
 </style>
+<script src="menu.js"></script>
 <script src="junto.js"></script>
 </head>
 <body>
+<header class="cabecalho">
+<a class="nome-site" href="artigo.html"><span class="icone-lugar" data-icone="semaforo" aria-hidden="true"></span>Tempo fantasma</a>
 <nav class="topo" aria-label="Páginas do projeto">
   <a href="tudo.html#corredor">Tudo junto</a>
-  <a href="mapa.html">Mapa</a>
-  <a href="inicio.html">Início</a>
-  <a href="cruzamento.html">No semáforo</a>
-  <a href="duas-vias.html">No cruzamento</a>
-  <a href="avenida.html">Na avenida</a>
-  <a href="estrada.html">Na estrada</a>
-  <a href="pico.html">No pico</a>
-  <a href="corredor.html" aria-current="page">No corredor</a>
-  <a href="camera.html">Câmera real</a>
+  <a href="artigo.html">O artigo</a>
   <a href="numeros.html">Os números</a>
+  <a href="causas.html">O que trava</a>
+  <a href="cruzamento.html">No semáforo</a>
+  <a href="pico.html">No pico</a>
+  <a href="duas-vias.html">No cruzamento</a>
+  <a href="ramos.html">Muitos ramos</a>
+  <a href="rotatoria.html">Na rotatória</a>
+  <a href="avenida.html">Na avenida</a>
+  <a href="fila-dupla.html">Fila dupla</a>
+  <a href="estrada.html">Na estrada</a>
+  <a href="gargalo.html">No gargalo</a>
+  <a href="corredor.html" aria-current="page">No corredor</a>
+  <a href="sinal-ajusta.html">Semáforo que se ajusta</a>
+  <a href="cronometro.html">Cronômetro de campo</a>
+  <a href="camera.html">Câmera real</a>
   <a href="index.html">Versão técnica</a>
+  <a href="mapa.html">Mapa</a>
+  <a href="fontes.html">Fontes</a>
 </nav>
+</header>
 <main class="pagina">
   <h1>Três semáforos seguidos na mesma avenida</h1>
+  <ul class="em-tres-linhas" aria-label="Em três linhas">
+    <li><strong>O que é:</strong> três semáforos seguidos numa avenida desenhada por computador, com a fila que sai do primeiro.</li>
+    <li><strong>O que mostra:</strong> quanto cada carro se atrasa com e sem onda verde, hoje e com o <dfn data-termo="aviso">aviso</dfn> no celular ou com <dfn data-termo="conectado">carros conectados</dfn>.</li>
+    <li><strong>O que ainda não sabemos:</strong> se a conta vale numa avenida brasileira, com carros entrando pelas transversais, motos e ônibus. A comparação com a rua usa duas avenidas gravadas nos EUA.</li>
+  </ul>
   <p class="abertura">Numa avenida principal, quem sai de um semáforo logo encontra o seguinte. Se os verdes estão coordenados (a "onda verde"), a fila passa os três sem parar. Se não estão, ela para de novo em cada um, e o tempo fantasma da largada se repete. Escolha <strong>coordenados</strong> ou <strong>sem coordenação</strong> e compare a faixa de hoje com a faixa com ajuda: os mesmos motoristas, na mesma ordem.</p>
 
   <div class="camera">
@@ -77,19 +94,19 @@
 
   <div class="controles">
     <div class="grupo" role="group" aria-label="Semáforos da avenida">
-      <span>Semáforos:</span>
+      <span><span class="icone-lugar" data-icone="semaforo" aria-hidden="true"></span>Semáforos:</span>
       <button type="button" data-def="ondaVerde" aria-pressed="true">Coordenados (onda verde)</button>
       <button type="button" data-def="simultaneo" aria-pressed="false">Sem coordenação</button>
       <button type="button" data-def="contraOnda" aria-pressed="false">Contra a onda</button>
     </div>
     <div class="grupo" role="group" aria-label="Comparar hoje com">
-      <span>Comparar hoje com:</span>
+      <span><span class="icone-lugar" data-icone="conectado" aria-hidden="true"></span>Comparar hoje com:</span>
       <button type="button" data-cen="aviso" aria-pressed="false">Aviso no celular</button>
       <button type="button" data-cen="proposto" aria-pressed="true">Aviso + 1 em 4 conectado</button>
       <button type="button" data-cen="todos" aria-pressed="false">Todos conectados</button>
     </div>
     <div class="grupo" role="group" aria-label="Velocidade da animação">
-      <span>Velocidade:</span>
+      <span><span class="icone-lugar" data-icone="simulado" aria-hidden="true"></span>Velocidade:</span>
       <button type="button" data-vel="2" aria-pressed="false">2x</button>
       <button type="button" data-vel="5" aria-pressed="true">5x</button>
       <button type="button" data-vel="10" aria-pressed="false">10x</button>
@@ -126,6 +143,27 @@
     </div>
   </section>
 
+  <section class="resultado-cena" aria-labelledby="t-resultado">
+    <h2 id="t-resultado">O resultado da cena, em muitos sorteios</h2>
+    <div class="resultado-grade">
+      <section class="cartao-resultado" aria-labelledby="t-cartao">
+        <h3 id="t-cartao">O que esta cena mostra</h3>
+        <span class="selo-simulado"><span class="icone-lugar" data-icone="simulado" aria-hidden="true"></span>Simulado</span>
+        <p class="numero"><span data-numero="cenas.corredor.condicoes.ondaVerde.casas.aviso100.atraso.dif" data-sinal>–</span><small>s de atraso por carro</small></p>
+        <p>Com o aviso no celular em todos os carros e os semáforos em onda verde, comparado com hoje (hoje, <span data-numero="cenas.corredor.condicoes.ondaVerde.casas.hoje.atraso.media">–</span> s de atraso por carro). Intervalo de 95%: de <span data-numero="cenas.corredor.condicoes.ondaVerde.casas.aviso100.atraso.de" data-sinal>–</span> a <span data-numero="cenas.corredor.condicoes.ondaVerde.casas.aviso100.atraso.ate" data-sinal>–</span>. Com todos conectados, <span data-numero="cenas.corredor.condicoes.ondaVerde.casas.conectados100.atraso.dif" data-sinal>–</span> s. Média de <span data-numero="cenas.corredor.dias">–</span> sorteios. Os números usam sorteios fixos, os mesmos em todas as telas; os sorteios ao vivo desta cena, mais abaixo, usam outros motoristas e podem dar um pouco diferente.</p>
+        <p class="marcacao">ESTIMATIVA (conta do modelo) · SIMULAÇÃO</p>
+        <a href="numeros.html">Fonte: Os números, gerados por experimentos-numeros.js</a>
+        <p class="aviso-cartao" data-aviso>Simulação: carros desenhados por computador. Mostra o efeito do modelo, não mede o trânsito real.</p>
+      </section>
+      <figure class="grafico">
+        <div class="grafico-corpo" data-grafico data-cena="corredor" data-medida="atraso" data-condicao="ondaVerde" data-unidade="s"
+          data-titulo="Atraso por carro, em segundos, comparado com hoje (onda verde)"
+          data-itens="ondaVerde:aviso25|ondaVerde:aviso50|ondaVerde:aviso75|ondaVerde:aviso100|ondaVerde:conectados25|ondaVerde:conectados50|ondaVerde:conectados75|ondaVerde:conectados100">O gráfico com todos os cenários aparece com o script ligado. Os mesmos números estão em <a href="numeros.html">Os números</a>.</div>
+        <figcaption class="limites">Menos é melhor. Sem coordenação e contra a onda, os números estão em Os números. O cenário desta tela "Aviso + 1 em 4 conectado" não está em Os números.</figcaption>
+      </figure>
+    </div>
+  </section>
+
   <section class="secao" aria-labelledby="t-resumo">
     <div>
       <h2 id="t-resumo">Uma fila só pode enganar</h2>
@@ -143,11 +181,16 @@
       <p>Em duas avenidas gravadas do alto de prédios nos EUA, quem parou num semáforo parou de novo no seguinte em <strong>17%</strong> das vezes em Los Angeles (Lankershim Blvd, 2005) e em <strong>40%</strong> em Atlanta (Peachtree St, 2006). Em Atlanta isso muda com o sentido: de 1% a 11% num sentido e de 64% a 73% no outro, com os mesmos semáforos. <span class="marca">Medido em rua (NGSIM, docs/dados/ngsim-corredor.md)</span></p>
       <p>Com a distância, o ciclo e a defasagem reais de Atlanta, o modelo também faz um sentido parar muito mais que o outro, mas exagera no sentido bom (61% contra 40% no total). <span class="marca">Comparação, não calibração (docs/dados/corredor.md)</span></p>
       <p class="limites"><strong>O que este modelo não tem:</strong> uma faixa só; só a fila que saiu junto do 1º semáforo, sem carros entrando pelas transversais, conversões, motos, ônibus ou pedestres; semáforo de tempo fixo. Geometria e tempos são escolhas do projeto. O sistema nunca manda ninguém andar: só avisa o que já aconteceu, e o motorista decide. Coordenar os semáforos é decisão da prefeitura; o projeto só mostra quanto pesa.</p>
+      <p class="limites">Com duas faixas, carros entrando pelas ruas laterais e semáforo que se ajusta: veja <a href="sinal-ajusta.html">Semáforo que se ajusta</a>.</p>
     </div>
   </section>
 
   <p class="aviso-sim" id="avisoSim"></p>
 </main>
+<footer class="rodape">
+  <p class="aviso" data-aviso>Simulação: carros desenhados por computador. Mostra o efeito do modelo, não mede o trânsito real.</p>
+  <p><a href="fontes.html">Fontes</a> · <a href="numeros.html">Os números</a> · <a href="index.html">Versão técnica</a></p>
+</footer>
 
 <script src="nucleo.js"></script>
 <script src="corredor.js?v=corredor"></script>
@@ -471,5 +514,11 @@
   window.__teste = { avancar: function (s) { t = Math.min(tFim, t + s); narrarAte(t); desenhar(); if (t >= tFim) terminar(); return t; }, estado: function () { return { t: t, tFim: tFim, hoje: hoje.atrasoMedio, ajuda: ajuda.atrasoMedio }; } };
 })();
 </script>
+<script src="icones.js"></script>
+<script src="graficos.js"></script>
+<script src="glossario.js"></script>
+<script src="numeros-resultados.js"></script>
+<script src="modelo-cena.js"></script>
+<script>if (window.ModeloCena) window.ModeloCena.montar(window, 'corredor');</script>
 </body>
 </html>
